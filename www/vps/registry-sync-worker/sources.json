@@ -118,7 +118,8 @@
       "id": "tvl-triathlon-regular-offers",
       "group": "social",
       "adapter": "tvl-triathlon-offers",
-      "enabled": true,
+      "enabled": false,
+      "reason": "TV Lampertheim removed the triathlon schedule page (HTTP 404 since November 2026); /pages/triathlon-tvl publishes no training times. Re-enable with the new URL once the club republishes them.",
       "url": "https://www.tv-lampertheim.de/pages/trainingszeiten-tvl-triathlon",
       "interval_seconds": 21600,
       "max_age_seconds": 172800,
@@ -415,6 +416,8 @@
       "group": "waste",
       "adapter": "zakb",
       "enabled": true,
+      "run_budget_seconds": 900,
+      "run_timeout_seconds": 1800,
       "url": "https://www.zakb.de/abfallkalender",
       "municipalities": [
         "Bürstadt",

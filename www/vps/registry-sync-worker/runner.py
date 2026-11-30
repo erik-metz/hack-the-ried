@@ -65,6 +65,34 @@ from webcam_snapshots import validate_source as validate_webcam_source
 from zakb import import_zakb
 
 LOG = logging.getLogger(__name__)
+# A source run that neither finishes nor fails must not hold its advisory lock
+# and its loop forever. Adapters with their own run budget get a short grace.
+DEFAULT_RUN_TIMEOUT_SECONDS = 3 * 3600
+RUN_BUDGET_GRACE_SECONDS = 600
+
+
+class RunTimeout(Exception):
+    """The worker stopped a source run that exceeded its watchdog limit."""
+
+
+def run_timeout_seconds(source):
+    if source.get("run_timeout_seconds"):
+        return float(source["run_timeout_seconds"])
+    if source.get("run_budget_seconds"):
+        return float(source["run_budget_seconds"]) + RUN_BUDGET_GRACE_SECONDS
+    return float(DEFAULT_RUN_TIMEOUT_SECONDS)
+
+
+def error_stage(exc):
+    if isinstance(exc, httpx.HTTPError):
+        return "acquisition"
+    if isinstance(exc, RunTimeout):
+        return "processing"
+    if isinstance(exc, (psycopg.Error, OSError)):
+        return "storage"
+    return "processing"
+
+
 ADAPTERS = {
     "regional-reference": import_reference,
     "webcam-snapshot": import_webcam_snapshot,
@@ -129,6 +157,11 @@ def sources():
             raise ValueError("Invalid adapter/cadence")
         if source.get("enabled") and not source.get("url"):
             raise ValueError("Enabled source has no URL")
+        if "run_timeout_seconds" in source and not (
+            isinstance(source["run_timeout_seconds"], (int, float))
+            and source["run_timeout_seconds"] >= 30
+        ):
+            raise ValueError("Invalid run timeout")
         if source["adapter"] == "webcam-snapshot":
             validate_webcam_source(source)
     return result
@@ -148,6 +181,14 @@ async def register_source(conn, source):
             source["interval_seconds"],
             source.get("reason"),
         ),
+    )
+    await conn.commit()
+
+
+async def record_failure(conn, failure):
+    await conn.execute(
+        "INSERT INTO collection_attempts(source_id,status,error,error_stage) VALUES (%s,'failed',%s,%s)",
+        failure,
     )
     await conn.commit()
 
@@ -180,31 +221,44 @@ async def collect(source, settings):
                 follow_redirects=True,
                 headers={"User-Agent": "OpenRiedSens-Collector/2.0"},
             ) as client:
-                status = await ADAPTERS[source["adapter"]](conn, client, source)
+                watchdog = asyncio.timeout(run_timeout_seconds(source))
+                try:
+                    async with watchdog:
+                        status = await ADAPTERS[source["adapter"]](conn, client, source)
+                except TimeoutError as exc:
+                    if watchdog.expired():
+                        raise RunTimeout() from exc
+                    raise
             if social_token is not None:
                 await finish_social_diagnostics(conn, source, started)
             await finish_run(conn, run_id, status or 'success')
             return {"source_id": source["id"], "status": status or "success"}
         except Exception as exc:  # noqa: BLE001 - isolate source jobs; record failure without secret URLs
-            await conn.rollback()
-            await conn.execute(
-                "INSERT INTO collection_attempts(source_id,status,error,error_stage) VALUES (%s,'failed',%s,%s)",
-                (source["id"], acquisition_error(exc),
-                 "acquisition" if isinstance(exc, httpx.HTTPError) else
-                 "storage" if isinstance(exc, (psycopg.Error, OSError)) else "processing"),
-            )
-            await conn.commit()
-            await finish_run(conn, run_id, 'failed')
+            failure = (source["id"], acquisition_error(exc), error_stage(exc))
+            try:
+                await conn.rollback()
+                await record_failure(conn, failure)
+                await finish_run(conn, run_id, 'failed')
+            except psycopg.Error:
+                # A cancelled statement can leave the session unusable; the
+                # failure must still be visible in the collection status.
+                async with await psycopg.AsyncConnection.connect(**settings.db) as spare:
+                    await record_failure(spare, failure)
+                    await finish_run(spare, run_id, 'failed')
             # Do not log a credential-bearing request URL from the exception.
             LOG.error("Source %s failed (%s)", source["id"], acquisition_error(exc))
             return {"source_id": source["id"], "status": "failed"}
         finally:
             if social_token is not None:
                 CURRENT.reset(social_token)
-            await conn.execute(
-                "SELECT pg_advisory_unlock(hashtext(%s))", (source["id"],)
-            )
-            await conn.commit()
+            try:
+                await conn.execute(
+                    "SELECT pg_advisory_unlock(hashtext(%s))", (source["id"],)
+                )
+                await conn.commit()
+            except psycopg.Error:
+                # Closing the session below releases its advisory lock.
+                LOG.warning("Source %s lock release deferred to session close", source["id"])
 
 
 async def run_group(group, settings, dry_run=False):

@@ -329,7 +329,8 @@ def minimal_address_inventory(inventory):
     return {'elements':elements}
 
 
-async def calendar_for_address(conn, client, source, address, now, locations=None, *, refresh=False):
+async def cached_calendar(conn, source, address, now):
+    """Return a still-fresh stored calendar without contacting the provider."""
     key = address_key(source, address)
     cursor = await conn.execute(
         """SELECT c.parsed_data,c.payload_sha256,c.fetched_at,p.body FROM collection_checkpoints c
@@ -339,12 +340,22 @@ async def calendar_for_address(conn, client, source, address, now, locations=Non
     )
     cached = await cursor.fetchone()
     await conn.commit()
-    if cached and not refresh:
-        parsed, digest, fetched, old_body = cached
-        if parsed is not None:
-            return [{**event, **address} for event in parsed], digest, fetched, True
-        if old_body is not None:
-            return parse_ical(bytes(old_body), address), digest, fetched, True
+    if not cached:
+        return None
+    parsed, digest, fetched, old_body = cached
+    if parsed is not None:
+        return [{**event, **address} for event in parsed], digest, fetched, True
+    if old_body is not None:
+        return parse_ical(bytes(old_body), address), digest, fetched, True
+    return None
+
+
+async def calendar_for_address(conn, client, source, address, now, locations=None, *, refresh=False):
+    key = address_key(source, address)
+    if not refresh:
+        cached = await cached_calendar(conn, source, address, now)
+        if cached is not None:
+            return cached
 
     async def request(fields=None):
         # Pace every provider request, not just the gap between address workflows.
@@ -574,8 +585,13 @@ async def import_zakb(conn, client, source):
             continue
         counts = coverage[address["municipality"]]
         try:
+            # Reuse is local only: a missing proof is renewed below under the run
+            # budget instead of fetching it here outside that budget.
             async with asyncio.timeout(10):
-                calendars[key] = await calendar_for_address(conn, client, source, address, now, locations)
+                stored = await cached_calendar(conn, source, address, now)
+            if stored is None:
+                continue
+            calendars[key] = stored
             counts["attempted_calendars"] += 1
             counts["successful_calendars"] += 1
             counts["reused_calendars"] += 1

@@ -26,6 +26,7 @@ def notice_events(html, source, now):
     if len(invitations) != 1 or not source["event_titles"]:
         raise ValueError("Expected invitation or event selection missing")
     events = []
+    past = 0
     labels = {line.split(":", 1)[0]: source["event_titles"].get(line.split(":", 1)[0], line.split(":", 1)[0])
               for line in lines if re.match(r"(?:AG |Vereinsfrühschoppen:)", line)}
     for label, title in labels.items():
@@ -44,6 +45,7 @@ def notice_events(html, source, now):
             day + " " + clock, "%d.%m.%Y %H:%M" if ":" in clock else "%d.%m.%Y %H"
         ).replace(tzinfo=BERLIN)
         if start < now:
+            past += 1
             continue
         verified = source["verified_venues"].get(venue)
         if (
@@ -76,8 +78,9 @@ def notice_events(html, source, now):
                 "status": "past" if start < now else "scheduled",
             }
         )
-    if not events:
+    if not events and (not labels or past != len(labels)):
         raise ValueError("No published local upcoming meetings")
+    # A fully parsed notice whose dates have all passed is expired, not broken.
     return events
 
 

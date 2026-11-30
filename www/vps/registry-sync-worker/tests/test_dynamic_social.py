@@ -3,7 +3,7 @@
 from datetime import UTC, datetime
 from pathlib import Path
 from types import SimpleNamespace
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, patch
 
 import club_events
 import httpx
@@ -242,10 +242,23 @@ def test_conflicting_listing_can_only_be_repaired_with_explicit_valid_detail_per
         confirmed_detail_period({})
 
 
+class BeforeMarketSeason(datetime):
+    """Keep the 2026 fixture markets in the future regardless of the test date."""
+
+    @classmethod
+    def now(cls, tz=None):
+        moment = datetime(2026, 11, 1, tzinfo=UTC)
+        return moment if tz else moment.replace(tzinfo=None)
+
+
 class DynamicPublicationDatabaseTests(DatabaseCase):
     async def test_changed_market_date_replaces_only_future_own_rows(self):
         html = body("lampertheim-district-christmas.html")
         source = SOURCES["lampertheim-district-christmas-markets"]
+        with patch("verified_christmas_markets.datetime", BeforeMarketSeason):
+            await self._replace_market_dates(html, source)
+
+    async def _replace_market_dates(self, html, source):
         async with httpx.AsyncClient(
             transport=httpx.MockTransport(lambda r: httpx.Response(200, text=html))
         ) as client:

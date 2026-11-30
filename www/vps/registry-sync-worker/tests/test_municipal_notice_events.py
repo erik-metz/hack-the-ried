@@ -57,6 +57,15 @@ def test_changed_or_unverified_notice_is_rejected(old, new):
         notice_events(BODY.replace(old, new), SOURCE, NOW)
 
 
+def test_fully_expired_notice_is_empty_not_failed():
+    after = datetime(2026, 11, 30, tzinfo=UTC)
+    assert notice_events(BODY, SOURCE, after) == []
+    # Upcoming meetings at unverified venues still fail instead of looking expired.
+    unverified = {**SOURCE, "verified_venues": {}}
+    with pytest.raises(ValueError):
+        notice_events(BODY, unverified, NOW)
+
+
 class MunicipalNoticeDatabaseTests(DatabaseCase):
     async def test_archived_import_replays_without_duplicates_and_failure_keeps_good_data(
         self,
