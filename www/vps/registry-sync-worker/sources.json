@@ -715,6 +715,187 @@
       "http_retries": 2
     },
     {
+      "id": "heimatverein-nordheim-events",
+      "group": "social",
+      "enabled": true,
+      "interval_seconds": 21600,
+      "max_age_seconds": 172800,
+      "http_retries": 2,
+      "adapter": "tribe-events",
+      "url": "https://heimatverein-nordheim.de/wp-json/tribe/events/v1/events",
+      "event_id_prefix": "hv-nordheim",
+      "description": "Öffentlicher Veranstaltungskalender des Heimatvereins Nordheim (The Events Calendar); nur Termine mit Ort in den vier Kommunen."
+    },
+    {
+      "id": "filminsel-biblis-events",
+      "group": "social",
+      "enabled": true,
+      "interval_seconds": 21600,
+      "max_age_seconds": 172800,
+      "http_retries": 2,
+      "adapter": "tribe-events",
+      "url": "https://filminsel-biblis.de/wp-json/tribe/events/v1/events",
+      "event_id_prefix": "filminsel",
+      "description": "Programm der Filminsel – Kommunales Kino Biblis (The Events Calendar); nur Termine mit Ort in den vier Kommunen."
+    },
+    {
+      "id": "bv-lampertheim-events",
+      "group": "social",
+      "enabled": true,
+      "interval_seconds": 21600,
+      "max_age_seconds": 172800,
+      "http_retries": 2,
+      "adapter": "tribe-events",
+      "url": "https://www.bvlampertheim.de/wp-json/tribe/events/v1/events",
+      "event_id_prefix": "bvl",
+      "description": "Spiel- und Vereinstermine des Badmintonvereins Lampertheim; Auswärtsspiele außerhalb der vier Kommunen werden verworfen."
+    },
+    {
+      "id": "sf-buerstadt-events",
+      "group": "social",
+      "enabled": true,
+      "interval_seconds": 21600,
+      "max_age_seconds": 172800,
+      "http_retries": 2,
+      "adapter": "tribe-events",
+      "url": "https://www.sf-buerstadt.de/wp-json/tribe/events/v1/events",
+      "event_id_prefix": "sfb",
+      "description": "Termine der Schachfreunde Bürstadt; nur Termine mit ausdrücklichem Ort in den vier Kommunen."
+    },
+    {
+      "id": "pbc-buerstadt-calendar",
+      "group": "social",
+      "enabled": true,
+      "interval_seconds": 21600,
+      "max_age_seconds": 172800,
+      "http_retries": 2,
+      "adapter": "ical-feed",
+      "url": "https://calendar.google.com/calendar/ical/pbc.termine%40gmail.com/public/basic.ics",
+      "page_url": "https://pbcbuerstadt.de/",
+      "organizer": "Pfeil- und Bogen-Club Bürstadt 1995 e.V.",
+      "verified_venue_names": {
+        "PBC Halle": {
+          "venue_name": "Bogensporthalle PBC Bürstadt, Bubenlachring 73A gegenüber, 68642 Bürstadt",
+          "municipality": "Bürstadt",
+          "evidence": "Derselbe öffentliche Vereinskalender nennt die Halle mit dieser Anschrift."
+        }
+      },
+      "description": "Öffentlicher Google-Kalender des PBC Bürstadt (auf pbcbuerstadt.de eingebettet); Turniere außerhalb der vier Kommunen werden verworfen."
+    },
+    {
+      "id": "ekhn-dekanat-bergstrasse-termine",
+      "group": "social",
+      "enabled": true,
+      "interval_seconds": 21600,
+      "max_age_seconds": 172800,
+      "http_retries": 2,
+      "adapter": "ekhn-termine",
+      "url": "https://termine.ekhn.de/json?vid=125",
+      "organizer": "Evangelisches Dekanat Bergstraße",
+      "description": "Exportschnittstelle von termine.ekhn.de für das Ev. Dekanat Bergstraße; nur Orte mit PLZ/Ort in den vier Kommunen."
+    },
+    {
+      "id": "riedbogen-gottesdienste",
+      "group": "social",
+      "enabled": true,
+      "interval_seconds": 21600,
+      "max_age_seconds": 172800,
+      "http_retries": 2,
+      "adapter": "ekd-text-events",
+      "url": "https://riedbogen.ekhn.de/aktuelles/gottesdienste",
+      "extra_urls": [
+        "https://riedbogen.ekhn.de/aktuelles/termine-veranstaltungen"
+      ],
+      "organizer": "Ev. Kirchengemeinden im Riedbogen",
+      "description": "Gottesdienste und Termine der ev. Gemeinden im Riedbogen (Biblis, Nordheim, Groß-Rohrheim, Hofheim, Bürstadt); nur Einträge mit genau einem vollständigen Datum und Ortsangabe."
+    },
+    {
+      "id": "pfarrei-suedliches-ried-gottesdienste",
+      "group": "social",
+      "enabled": true,
+      "interval_seconds": 21600,
+      "max_age_seconds": 172800,
+      "http_retries": 2,
+      "adapter": "mercury-events",
+      "url": "https://bistummainz.de/region-suedhessen/pfarrei/suedliches-ried/Aktuelles/Gottesdienste/",
+      "organizer": "Kath. Pfarrei Alfred Delp Südliches Ried",
+      "max_pages": 12,
+      "request_spacing_seconds": 3,
+      "description": "Gottesdienstliste der Pfarrei Alfred Delp Südliches Ried; Ort aus dem Kirchennamen der Liste, nur Kirchen in den vier Kommunen."
+    },
+    {
+      "id": "pfarrei-suedliches-ried-termine",
+      "group": "social",
+      "enabled": true,
+      "interval_seconds": 21600,
+      "max_age_seconds": 172800,
+      "http_retries": 2,
+      "adapter": "mercury-events",
+      "url": "https://bistummainz.de/region-suedhessen/pfarrei/suedliches-ried/Aktuelles/Termine-u-Veranstaltungen/",
+      "organizer": "Kath. Pfarrei Alfred Delp Südliches Ried",
+      "max_pages": 12,
+      "request_spacing_seconds": 3,
+      "venue_from_detail": true,
+      "description": "Termine und Veranstaltungen der Pfarrei Alfred Delp Südliches Ried; Ort aus der strukturierten Adresse der Detailseite."
+    },
+    {
+      "id": "drk-blutspende-termine",
+      "group": "social",
+      "enabled": true,
+      "interval_seconds": 21600,
+      "max_age_seconds": 172800,
+      "http_retries": 2,
+      "adapter": "blood-donation",
+      "url": "https://www.blutspende.de/blutspendetermine/termine.rss",
+      "postcodes": [
+        "68623",
+        "68642",
+        "68647",
+        "68649"
+      ],
+      "description": "Öffentliche Blutspendetermine des DRK-Blutspendedienstes (RSS) für die Postleitzahlen der vier Kommunen."
+    },
+    {
+      "id": "biblis-council-meetings",
+      "group": "social",
+      "enabled": true,
+      "interval_seconds": 21600,
+      "max_age_seconds": 172800,
+      "http_retries": 2,
+      "adapter": "council-meetings",
+      "format": "oparl",
+      "url": "https://rim.ekom21.de/biblis/webservice/oparl/v1.1/body/1/meeting",
+      "page_url": "https://rim.ekom21.de/biblis/",
+      "organizer": "Gemeinde Biblis",
+      "description": "Öffentliche Sitzungen der Gemeindevertretung, Ausschüsse und Ortsbeiräte (OParl); Gemeindevorstand ausgenommen."
+    },
+    {
+      "id": "lampertheim-council-meetings",
+      "group": "social",
+      "enabled": true,
+      "interval_seconds": 21600,
+      "max_age_seconds": 172800,
+      "http_retries": 2,
+      "adapter": "council-meetings",
+      "format": "rim",
+      "url": "https://rim.ekom21.de/lampertheim/termine",
+      "organizer": "Stadt Lampertheim",
+      "description": "Öffentliche Sitzungen aus dem Ratsinformationssystem der Stadt Lampertheim; Magistrat ausgenommen."
+    },
+    {
+      "id": "gross-rohrheim-council-meetings",
+      "group": "social",
+      "enabled": true,
+      "interval_seconds": 21600,
+      "max_age_seconds": 172800,
+      "http_retries": 2,
+      "adapter": "council-meetings",
+      "format": "rim",
+      "url": "https://rim.ekom21.de/gross-rohrheim/termine",
+      "organizer": "Gemeinde Groß-Rohrheim",
+      "description": "Öffentliche Sitzungen aus dem Ratsinformationssystem der Gemeinde Groß-Rohrheim; Gemeindevorstand ausgenommen."
+    },
+    {
       "id": "gross-rohrheim-community-notice-events",
       "group": "social",
       "adapter": "municipal-notice-events",

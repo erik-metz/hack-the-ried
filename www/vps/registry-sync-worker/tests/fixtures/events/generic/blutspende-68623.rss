@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>DRK-Blutspendetermine</title>
+    <description>Sie sehen Blutspendetermine vom 10.12.2026 bis zum 28.12.2026</description>
+    <link>https://www.blutspende.de/blutspendetermine/termine</link>
+    <language>de-de</language>
+    <item>
+      <guid>https://www.blutspende.de/blutspendetermine/termine/437546</guid>
+      <link>https://www.blutspende.de/blutspendetermine/termine/437546</link>
+      <title>68642 Bürstadt am 10.12.2026, 15:30 Uhr bis 19:30 Uhr</title>
+      <description>- Wolfstr. 23 - Erich-Kästner-Schule / Sporthalle</description>
+    </item>
+    <item>
+      <guid>https://www.blutspende.de/blutspendetermine/termine/440488</guid>
+      <link>https://www.blutspende.de/blutspendetermine/termine/440488</link>
+      <title>68623 Lampertheim am 28.12.2026, 14:45 Uhr bis 19:30 Uhr</title>
+      <description>- Carl-Lepper-Str. 5 - Alfred-Delp-Schule / Mensa</description>
+    </item>
+  </channel>
+</rss>

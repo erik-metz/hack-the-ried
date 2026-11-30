@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>DRK-Blutspendetermine</title>
+    <description>Sie sehen Blutspendetermine vom 09.12.2026 bis zum 02.01.2027</description>
+    <link>https://www.blutspende.de/blutspendetermine/termine</link>
+    <language>de-de</language>
+    <item>
+      <guid>https://www.blutspende.de/blutspendetermine/termine/437527</guid>
+      <link>https://www.blutspende.de/blutspendetermine/termine/437527</link>
+      <title>64579 Gernsheim am 09.12.2026, 15:30 Uhr bis 19:30 Uhr</title>
+      <description>- Georg-Schäfer-Platz - Stadthalle</description>
+    </item>
+    <item>
+      <guid>https://www.blutspende.de/blutspendetermine/termine/437546</guid>
+      <link>https://www.blutspende.de/blutspendetermine/termine/437546</link>
+      <title>68642 Bürstadt am 10.12.2026, 15:30 Uhr bis 19:30 Uhr</title>
+      <description>- Wolfstr. 23 - Erich-Kästner-Schule / Sporthalle</description>
+    </item>
+    <item>
+      <guid>https://www.blutspende.de/blutspendetermine/termine/440488</guid>
+      <link>https://www.blutspende.de/blutspendetermine/termine/440488</link>
+      <title>68623 Lampertheim am 28.12.2026, 14:45 Uhr bis 19:30 Uhr</title>
+      <description>- Carl-Lepper-Str. 5 - Alfred-Delp-Schule / Mensa</description>
+    </item>
+    <item>
+      <guid>https://www.blutspende.de/blutspendetermine/termine/440523</guid>
+      <link>https://www.blutspende.de/blutspendetermine/termine/440523</link>
+      <title>64653 Lorsch am 30.12.2026, 14:00 Uhr bis 19:30 Uhr</title>
+      <description>- Kiefernstr. 2 - Werner von Siemens Schule / Sporthalle</description>
+    </item>
+    <item>
+      <guid>https://www.blutspende.de/blutspendetermine/termine/417539</guid>
+      <link>https://www.blutspende.de/blutspendetermine/termine/417539</link>
+      <title>64589 Stockstadt/Rhein am 02.01.2027, 11:00 Uhr bis 15:30 Uhr</title>
+      <description>- Insel Kühkopfstr. 1 - Altrheinhalle</description>
+    </item>
+  </channel>
+</rss>

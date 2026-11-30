@@ -26,6 +26,14 @@ from config import Settings
 from ecostress import import_ecostress
 from elections import import_elections
 from firms import import_firms
+from generic_events import (
+    import_blood_donation,
+    import_council_meetings,
+    import_ekd_text_events,
+    import_ekhn_termine,
+    import_ical_feed,
+    import_mercury_events,
+)
 from groundwater import import_groundwater
 from gtfs import import_gtfs
 from hessen import import_hessen
@@ -130,6 +138,12 @@ ADAPTERS = {
     "buerstadt-lauftreff": import_buerstadt_lauftreff,
     "rompin-stompin-offers": import_rompin_stompin,
     "club-events": import_club_events,
+    "ical-feed": import_ical_feed,
+    "ekhn-termine": import_ekhn_termine,
+    "mercury-events": import_mercury_events,
+    "ekd-text-events": import_ekd_text_events,
+    "blood-donation": import_blood_donation,
+    "council-meetings": import_council_meetings,
     "tiles": import_tiles,
     "gtfs-rt": import_realtime,
     "zakb": import_zakb,
