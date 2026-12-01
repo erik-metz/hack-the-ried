@@ -23,6 +23,7 @@ from budgets import import_biblis_budget
 from chargers import import_chargers
 from club_events import import_club_events
 from config import Settings
+from drinking_water import import_ewr_drinking_water
 from ecostress import import_ecostress
 from elections import import_elections
 from firms import import_firms
@@ -148,6 +149,7 @@ ADAPTERS = {
     "gtfs-rt": import_realtime,
     "zakb": import_zakb,
     "hlnug-groundwater": import_groundwater,
+    "ewr-drinking-water": import_ewr_drinking_water,
     "invekos": import_invekos,
     "sentinel-satellite": import_satellite,
     "ecostress": import_ecostress,

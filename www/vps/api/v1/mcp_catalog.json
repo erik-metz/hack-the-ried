@@ -74,6 +74,12 @@
   "environment/groundwater": [
     "environment-published-source"
   ],
+  "environment/drinking-water/status": [
+    "ewr-drinking-water"
+  ],
+  "environment/drinking-water/analysis": [
+    "ewr-drinking-water"
+  ],
   "social/indicators/summary": [
     "social-published-source"
   ],

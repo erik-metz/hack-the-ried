@@ -1134,6 +1134,19 @@
       "http_retries": 2
     },
     {
+      "id": "ewr-drinking-water",
+      "group": "environment",
+      "adapter": "ewr-drinking-water",
+      "enabled": true,
+      "url": "https://www.ewr-netz.de/unternehmen/ueber-uns/standorte/wasserwerk/",
+      "interval_seconds": 21600,
+      "max_age_seconds": 172800,
+      "analysis_max_age_seconds": 34560000,
+      "http_retries": 2,
+      "attribution": "EWR Netz GmbH · Wasserwerk Bürstadt",
+      "note": "Trinkwasser-Ampel der EWR für das Wasserwerk Bürstadt (Bürstadt, Lampertheim, Worms ohne die über Osthofen versorgten Stadtteile) und die verlinkte Trinkwasseranalyse. Die Ampel beschreibt die Versorgungslage, keine Grundwasserstände."
+    },
+    {
       "id": "invekos-agriculture",
       "group": "environment",
       "adapter": "invekos",

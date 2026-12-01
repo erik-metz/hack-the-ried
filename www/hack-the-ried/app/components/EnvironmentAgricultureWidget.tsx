@@ -5,6 +5,8 @@ import Link from "next/link";
 const datasets = [
   ["environment/agriculture/stats", "Landwirtschaft"],
   ["environment/groundwater", "Grundwasser"],
+  ["environment/drinking-water/status", "Trinkwasser-Ampel"],
+  ["environment/drinking-water/analysis", "Trinkwasseranalyse"],
   ["environment/protected-areas", "Naturschutz"],
   ["environment/flood/gauges", "Pegelstände"],
 ] as const;
