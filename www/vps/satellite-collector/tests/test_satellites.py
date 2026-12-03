@@ -103,6 +103,16 @@ def test_idempotency_same_epoch_publications_corrections_and_positions(database,
     assert conn.execute('SELECT count(*) FROM readings').fetchone()[0] == 8
 
 
+def test_isolated_invalid_elements_are_skipped_but_a_broken_feed_is_rejected(database, raw):
+    conn, _ = database
+    now = datetime(2019, 12, 9, 21, tzinfo=UTC)
+    broken = {**raw, 'MEAN_MOTION': None}
+    good = [{**raw, 'NORAD_CAT_ID': 30000 + n} for n in range(10)]
+    assert ingest(conn, [*good, broken], None, now) == 10
+    with pytest.raises(ValueError):
+        ingest(conn, [raw, broken], None, now)
+
+
 def test_cooldown_survives_failed_request(database):
     conn, _ = database
     async def check():

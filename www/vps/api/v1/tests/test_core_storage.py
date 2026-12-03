@@ -437,6 +437,26 @@ class CoreStorageTests(DatabaseCase):
         await self.conn.execute("SELECT mirror_coordinate_publication(d) FROM collected_datasets d WHERE dataset='waste/address-inventory'")
         self.assertEqual(await self.scalar('SELECT count(*) FROM readings'),2)
 
+    async def test_waste_calendar_resolves_each_address_once_and_restores_exactly(self):
+        async def publish():
+            await self.conn.execute("SELECT mirror_coordinate_publication(d) FROM collected_datasets d WHERE dataset='waste/calendar'")
+            cells=await (await self.conn.execute("SELECT path,measurement_id,observed_at FROM measurement_publication_cells ORDER BY path")).fetchall()
+            return cells,await self.scalar("SELECT template FROM measurement_publications WHERE dataset='waste/calendar'")
+        await self.cutover()
+        await self.conn.execute("INSERT INTO collected_payloads(sha256,content_type) VALUES(%s,'application/json')",('a'*64,))
+        data=[{'date':f'2026-12-{day:02}','municipality':'Biblis','street':street,'house_number':'1',
+               'latitude':latitude,'longitude':8.1,'fraction':'Papier'}
+              for day in range(1,8) for street,latitude in (('A',49.123456789),('B',None))]
+        await self.conn.execute("""INSERT INTO collected_datasets(dataset,source_id,source_url,source_updated_at,fetched_at,expires_at,payload_sha256,data)
+            VALUES('waste/calendar','zakb-calendar','https://example.org',%s,%s,%s,%s,%s)""",
+            (self.now,self.now,self.now+timedelta(days=1),'a'*64,Jsonb(data)))
+        expected=await publish()
+        await self.conn.execute((MIGRATIONS/'20261203_waste_calendar_coordinates.sql').read_text())
+        self.assertEqual(await publish(),expected)
+        self.assertEqual(len(expected[0]),28)
+        self.assertEqual(await self.scalar('SELECT count(*) FROM readings'),4)
+        self.assertTrue(await self.scalar("SELECT d.data=read_coordinate_publication(d.dataset) FROM collected_datasets d WHERE dataset='waste/calendar'"))
+
     async def test_ship_heading_and_navigation_state_remain_numeric_measurements(self):
         await self.cutover()
         data={'entity_id':'ship-one','timestamp':self.now.isoformat(),'kind':'ship','basis':'observed',

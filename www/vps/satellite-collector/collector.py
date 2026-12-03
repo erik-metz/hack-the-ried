@@ -12,7 +12,7 @@ from pathlib import Path
 import httpx
 import psycopg
 from psycopg.types.json import Jsonb
-from satellite_orbits import element, regional_position, utc
+from satellite_orbits import MAX_ELEMENT_AGE, element, regional_position, utc
 
 LOG = logging.getLogger("satellite-collector")
 SOURCE = "space-track"
@@ -42,14 +42,25 @@ def ingest(conn, records, ids, now=None):
     accepted = 0
     if not isinstance(records, list) or len(records) > 100000:
         raise ValueError("Invalid OMM collection")
-    with conn.transaction():
-        for raw in records:
+    valid, rejected = [], []
+    for raw in records:
+        try:
             norad, epoch, _, version = element(raw)
-            if ids is not None and norad not in ids:
-                continue
             published = utc(raw.get("CREATION_DATE", raw["EPOCH"]))
             if epoch > now + timedelta(days=1) or published > now + timedelta(minutes=5):
                 raise ValueError("Future element publication")
+            valid.append((raw, norad, epoch, version, published))
+        except (KeyError, TypeError, ValueError) as exc:
+            rejected.append(f"{type(exc).__name__}: {exc}"[:120])
+    if rejected:
+        LOG.warning("Rejected %s of %s element sets, first reason: %s", len(rejected), len(records), rejected[0])
+        # Isolated bad records must not block the catalog; a broken feed must.
+        if len(rejected) * 10 > len(records):
+            raise ValueError("Too many invalid element sets")
+    with conn.transaction():
+        for raw, norad, epoch, version, published in valid:
+            if ids is not None and norad not in ids:
+                continue
             key = f"satellite:{norad}"
             conn.execute("""INSERT INTO entities(id,name,entity_type,metadata)
                 VALUES (%s,%s,'satellite',%s) ON CONFLICT(id) DO UPDATE SET
@@ -64,11 +75,27 @@ def ingest(conn, records, ids, now=None):
             accepted += 1
     return accepted
 
-def load_elements(conn):
-    rows = conn.execute("""SELECT d.entity_id,r.provenance FROM measurement_definitions d
-        JOIN entities e ON e.id=d.entity_id JOIN latest_readings r ON r.measurement_id=d.id
+def latest_join(conn):
+    """Latest value per definition without hashing the whole readings history.
+
+    In core storage latest_readings is a view over all readings; joining it to
+    many definitions exhausts the database's shared memory.
+    """
+    if not conn.execute("SELECT to_regclass('measurement_heads') IS NOT NULL").fetchone()[0]:
+        return "JOIN latest_readings r ON r.measurement_id=d.id"
+    return """JOIN measurement_heads h ON h.measurement_id=d.id CROSS JOIN LATERAL (
+        SELECT x.value,x.provenance FROM readings x
+        WHERE x.measurement_id=h.measurement_id AND x.observed_at=h.observed_at LIMIT 1) r"""
+
+def load_elements(conn, now=None):
+    join = latest_join(conn)
+    # Elements are published after their epoch: older heads can no longer propagate.
+    fresh = "AND h.observed_at>=%s" if "measurement_heads" in join else "AND %s::timestamptz IS NOT NULL"
+    rows = conn.execute(f"""SELECT d.entity_id,r.provenance FROM measurement_definitions d
+        JOIN entities e ON e.id=d.entity_id {join}
         WHERE d.metric='orbital_elements' AND d.source_id='space-track'
-        AND COALESCE(e.metadata->>'decayed','false') != 'true'""").fetchall()
+        AND COALESCE(e.metadata->>'decayed','false') != 'true' {fresh}""",
+        ((now or datetime.now(UTC)) - MAX_ELEMENT_AGE,)).fetchall()
     compiled = []
     for key, provenance in rows:
         try:
@@ -77,8 +104,15 @@ def load_elements(conn):
             LOG.warning("Invalid stored orbit for %s", key)
     return compiled
 
-def store_positions(conn, now, compiled=None):
+def load_presence(conn):
+    return {row[0] for row in conn.execute(f"""SELECT d.entity_id FROM measurement_definitions d
+        {latest_join(conn)} WHERE d.metric='regional_presence'
+        AND d.source_id='space-track' AND r.value=1""").fetchall()}
+
+def store_positions(conn, now, compiled=None, previous=None):
+    """Store regional samples; `previous` is the caller's presence set, updated on commit."""
     compiled = load_elements(conn) if compiled is None else compiled
+    previous = load_presence(conn) if previous is None else previous
     inside = 0
     present = set()
     with conn.transaction():
@@ -93,12 +127,11 @@ def store_positions(conn, now, compiled=None):
                              (key, metric, unit, SOURCE, now, sample[metric], now,
                               Jsonb({"element_version": sample["element_version"],
                                      "element_epoch": sample["element_epoch"], "propagator": "sgp4-2.25"})))
-        previous = {row[0] for row in conn.execute("""SELECT d.entity_id FROM measurement_definitions d
-            JOIN latest_readings r ON r.measurement_id=d.id WHERE d.metric='regional_presence'
-            AND d.source_id='space-track' AND r.value=1""").fetchall()}
         for key in present ^ previous:
             conn.execute("SELECT write_measurement(%s,'regional_presence','1',%s,'model','{}',%s,%s::numeric,%s,%s)",
                          (key, SOURCE, now, int(key in present), now, Jsonb({"region": "ried", "sampling_seconds": 10})))
+    previous.clear()
+    previous.update(present)
     return inside
 
 def ingest_catalog(conn, records, now):
@@ -114,6 +147,8 @@ def ingest_catalog(conn, records, now):
         for norad, raw in validated:
             decayed = bool(raw.get("DECAY"))
             key = f"satellite:{norad}"
+            # The entity keeps the last catalog record; no history lookup needed.
+            previous = conn.execute("SELECT metadata->'catalog' FROM entities WHERE id=%s", (key,)).fetchone()
             conn.execute("""INSERT INTO entities(id,name,entity_type,metadata)
                 VALUES (%s,%s,'satellite',%s) ON CONFLICT(id) DO UPDATE SET
                 name=EXCLUDED.name,metadata=entities.metadata||EXCLUDED.metadata,updated_at=NOW()""",
@@ -121,9 +156,6 @@ def ingest_catalog(conn, records, now):
                  Jsonb({"norad_id": norad, "source": SOURCE, "decayed": decayed,
                         "catalog_seen_at": now.isoformat(), "catalog": raw})))
             # Only changed catalog records create a new historical reading.
-            previous = conn.execute("""SELECT r.provenance->'catalog' FROM latest_readings r
-                JOIN measurement_definitions d ON d.id=r.measurement_id
-                WHERE d.entity_id=%s AND d.metric='catalog_status' AND d.source_id=%s""", (key, SOURCE)).fetchone()
             if previous is None or previous[0] != raw:
                 conn.execute("SELECT write_measurement(%s,'catalog_status','1',%s,'reported','{}',%s,%s::numeric,%s,%s)",
                              (key, SOURCE, now, 0 if decayed else 1, now, Jsonb({"catalog": raw})))
@@ -189,19 +221,18 @@ async def run(args):
             records.sort(key=lambda r: utc(r.get("CREATION_DATE", r["EPOCH"])))
             LOG.info("Imported %s historical elements", ingest(conn, records, ids))
             return
+        # This process holds the writer lock, so only its own imports change these.
         compiled = load_elements(conn)
-        loaded_at = datetime.now(UTC)
+        presence = load_presence(conn)
         while True:
             try:
                 if await refresh(conn, ids, identity, password):
                     compiled = load_elements(conn)
-            except (httpx.HTTPError, ValueError, KeyError, TypeError):
-                LOG.warning("Space-Track import failed; retaining previous elements, retry after cooldown")
+            except (httpx.HTTPError, ValueError, KeyError, TypeError) as exc:
+                LOG.warning("Space-Track import failed (%s); retaining previous elements, retry after cooldown",
+                            type(exc).__name__)
             now = datetime.now(UTC).replace(microsecond=0)
-            if now - loaded_at >= timedelta(seconds=60):
-                compiled = load_elements(conn)
-                loaded_at = now
-            inside = store_positions(conn, now, compiled)
+            inside = store_positions(conn, now, compiled, presence)
             Path("/tmp/satellite-heartbeat").touch()
             LOG.info("Regional sample: %s satellites inside Ried, %s orbits loaded", inside, len(compiled))
             await asyncio.sleep(10)
