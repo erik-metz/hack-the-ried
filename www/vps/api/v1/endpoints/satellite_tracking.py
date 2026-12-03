@@ -36,13 +36,22 @@ def instant(value):
 async def elements(pool, norad=None, at=None):
     async with pool.connection() as conn:
         if at is None:
-            cursor = await conn.execute("""SELECT e.id,e.name,r.provenance
-                FROM entities e JOIN measurement_definitions d ON d.entity_id=e.id
-                JOIN latest_readings r ON r.measurement_id=d.id
+            cursor = await conn.execute("SELECT to_regclass('measurement_heads') IS NOT NULL AS ready")
+            # In core storage latest_readings is a view over the whole history.
+            # Elements are published after their epoch, so recent heads suffice.
+            latest = ("""JOIN measurement_heads h ON h.measurement_id=d.id AND h.observed_at>=%(since)s
+                CROSS JOIN LATERAL (SELECT x.provenance FROM readings x
+                    WHERE x.measurement_id=h.measurement_id AND x.observed_at=h.observed_at
+                    AND x.observed_at>=%(since)s LIMIT 1) r"""
+                if (await cursor.fetchone())['ready']
+                else "JOIN latest_readings r ON r.measurement_id=d.id")
+            cursor = await conn.execute(f"""SELECT e.id,e.name,r.provenance
+                FROM entities e JOIN measurement_definitions d ON d.entity_id=e.id {latest}
                 WHERE e.entity_type='satellite' AND d.metric='orbital_elements'
-                AND d.source_id='space-track' AND (%s::text IS NULL OR e.id=%s)
+                AND d.source_id='space-track' AND (%(id)s::text IS NULL OR e.id=%(id)s)
                 AND COALESCE(e.metadata->>'decayed','false') != 'true'
-                ORDER BY e.id""", (None if norad is None else f"satellite:{norad}", f"satellite:{norad}"))
+                ORDER BY e.id""", {"id": None if norad is None else f"satellite:{norad}",
+                                   "since": datetime.now(UTC) - MAX_ELEMENT_AGE})
         else:
             cursor = await conn.execute("""SELECT e.id,e.name,r.provenance FROM entities e
                 JOIN measurement_definitions d ON d.entity_id=e.id JOIN readings r ON r.measurement_id=d.id

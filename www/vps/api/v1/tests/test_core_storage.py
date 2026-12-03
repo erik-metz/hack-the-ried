@@ -39,6 +39,7 @@ class CoreStorageTests(DatabaseCase):
         await super().asyncSetUp()
         await install(self.conn)
         await self.conn.execute((MIGRATIONS/'20261103_core_storage.sql').read_text())
+        await self.conn.execute((MIGRATIONS/'20261203_observation_cache_expiry.sql').read_text())
         self.now=datetime(2026,11,2,tzinfo=UTC)
         await self.conn.execute("INSERT INTO sensor_metadata(id,friendly_name) VALUES('test','Test')")
         await self.conn.execute("INSERT INTO entities(id,name,entity_type) VALUES('sensor:test','Test','sensor')")
@@ -249,7 +250,9 @@ class CoreStorageTests(DatabaseCase):
             locked.transaction(),
         ):
             await locked.execute("SELECT 1 FROM nextbike_observations WHERE observed_at=%s FOR UPDATE",(old,))
-            self.assertEqual(await self.scalar("SELECT expire_observation_cache('nextbike_observations',true)"),5000)
+            # A row in use takes a slot of the bounded batch; the next run continues.
+            self.assertEqual(await self.scalar("SELECT expire_observation_cache('nextbike_observations',true)"),4999)
+            self.assertEqual(await self.scalar("SELECT expire_observation_cache('nextbike_observations',true)"),1)
             self.assertEqual(await self.scalar('SELECT count(*) FROM nextbike_observations'),2)
             self.assertEqual(await self.scalar("SELECT expire_observation_cache('nextbike_observations',true)"),0)
         await self.conn.execute('SET lock_timeout=DEFAULT')
