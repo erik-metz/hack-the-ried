@@ -14,6 +14,9 @@ import httpx
 from health import check_health, read_status, record_status
 
 LOG = logging.getLogger(__name__)
+CYCLE_TIMEOUT_SECONDS = 210
+# Long pauses let the provider's response cache expire and make the next request slower.
+MAX_BACKOFF_SECONDS = 900
 
 
 def retry_after(value, now):
@@ -29,7 +32,7 @@ def retry_after(value, now):
 
 
 def retry_delay(interval, failures, error):
-    delay = max(interval, min(3600, interval * 2 ** min(failures, 10)))
+    delay = max(interval, min(MAX_BACKOFF_SECONDS, interval * 2 ** min(failures, 10)))
     if isinstance(error, httpx.HTTPStatusError):
         delay = max(
             delay,
@@ -55,7 +58,7 @@ async def run(settings, cycle, service, *, once=False, dry_run=False, input_file
                     raw = (
                         json.loads(Path(input_file).read_text()) if input_file else None
                     )
-                    async with asyncio.timeout(75):
+                    async with asyncio.timeout(CYCLE_TIMEOUT_SECONDS):
                         details = await cycle(
                             client, settings, raw=raw, dry_run=dry_run
                         )

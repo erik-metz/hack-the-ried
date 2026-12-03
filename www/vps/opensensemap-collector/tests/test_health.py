@@ -42,3 +42,4 @@ class HealthTests(unittest.TestCase):
         )
         self.assertGreaterEqual(retry_delay(60, 1, error), 1000)
         self.assertGreaterEqual(retry_delay(60, 1, ValueError()), 60)
+        self.assertLessEqual(retry_delay(300, 10, ValueError()), 910)

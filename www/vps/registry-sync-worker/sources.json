@@ -847,6 +847,7 @@
       "http_retries": 2,
       "adapter": "blood-donation",
       "url": "https://www.blutspende.de/blutspendetermine/termine.rss",
+      "intermediate_ca": "rapidssl-g5-tls-rsa4096-sha384-2022-ca1.pem",
       "postcodes": [
         "68623",
         "68642",

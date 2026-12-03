@@ -30,9 +30,17 @@ def clean(value):
 
 def parse_workbook(body, municipalities):
     book = openpyxl.load_workbook(io.BytesIO(body), data_only=True)
-    edition = str(book["Hessische Gemeindestatistik"]["A1"].value)
-    if not re.fullmatch(r"Ausgabe 20\d{2}", edition):
+    # The cover places the edition in A1 (2025) or below the title image (2026).
+    editions = {
+        clean(cell.value)
+        for row in book["Hessische Gemeindestatistik"].iter_rows()
+        for cell in row
+        if cell.value is not None
+        and re.fullmatch(r"Ausgabe 20\d{2}", clean(cell.value))
+    }
+    if len(editions) != 1:
         raise ValueError("Unexpected HSL publication identity")
+    edition = editions.pop()
     # Publication month comes from the publisher, not workbook filesystem metadata.
     imprint = " ".join(str(c.value or "") for row in book["Impressum"] for c in row)
     match = re.search(r"Erschienen im (\w+) (20\d{2})", imprint)
@@ -59,7 +67,13 @@ def parse_workbook(body, municipalities):
         for number in numbers:
             sheet = book[number]
             first = next(
-                (r for r in range(2, 20) if str(sheet.cell(r, 1).value) == "000000"),
+                (
+                    r
+                    for r in range(2, 20)
+                    # The state row lost its "000000" key in the 2026 edition.
+                    if str(sheet.cell(r, 1).value) == "000000"
+                    or clean(sheet.cell(r, 2).value) == "Land Hessen"
+                ),
                 None,
             )
             if first is None:

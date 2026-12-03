@@ -43,6 +43,19 @@ async def poll_cycle(client, settings, *, raw=None, dry_run=False):
         raise
 
 
+async def fail_receipts(settings, source, exc):
+    """A downloaded but rejected response is a failure, not a pending receipt."""
+    try:
+        async with await psycopg.AsyncConnection.connect(**settings.db) as conn:
+            await conn.execute(
+                """UPDATE collection_attempts SET status='failed',error=%s,error_stage=%s
+                WHERE source_id=%s AND status='received'""",
+                (type(exc).__name__, 'storage' if isinstance(exc, psycopg.Error) else 'processing', source),
+            )
+    except psycopg.Error:
+        logging.getLogger(__name__).exception("Could not record the %s failure", source)
+
+
 async def _poll_cycle(client, settings, *, raw=None, dry_run=False, cycle_started=None, replay=False):
     started = cycle_started if cycle_started is not None else monotonic()
     if dry_run and raw is None:
@@ -135,6 +148,8 @@ async def _poll_cycle(client, settings, *, raw=None, dry_run=False, cycle_starte
             logging.getLogger(__name__).exception("Soil acquisition/import failed; existing environment writes retained")
             summary["complete"] = False
             summary["soil"] = {"status": "failed", "error_category": type(exc).__name__}
+            if not replay:
+                await fail_receipts(settings, soil.SOURCE, exc)
         summary["soil"]["poll_seconds"] = settings.soil_poll_seconds
     summary["pollen"] = {"status": "disabled"}
     if settings.enable_pollen:
@@ -157,6 +172,8 @@ async def _poll_cycle(client, settings, *, raw=None, dry_run=False, cycle_starte
             logging.getLogger(__name__).exception("Pollen import failed; other environment writes retained")
             summary["complete"] = False
             summary["pollen"] = {"status": "failed", "error_category": type(exc).__name__}
+            if not replay:
+                await fail_receipts(settings, pollen.SOURCE, exc)
         summary["pollen"]["poll_seconds"] = settings.pollen_poll_seconds
     summary["gbif"] = {"status": "disabled"}
     if settings.enable_gbif:
@@ -180,6 +197,8 @@ async def _poll_cycle(client, settings, *, raw=None, dry_run=False, cycle_starte
             logging.getLogger(__name__).exception("GBIF import failed; other environment writes retained")
             summary["complete"] = False
             summary["gbif"] = {"status": "failed", "error_category": type(exc).__name__}
+            if not replay:
+                await fail_receipts(settings, gbif.SOURCE, exc)
         summary["gbif"]["poll_seconds"] = settings.gbif_poll_seconds
     summary["discharge"] = {"status": "disabled"}
     if settings.enable_discharge:
@@ -202,6 +221,8 @@ async def _poll_cycle(client, settings, *, raw=None, dry_run=False, cycle_starte
             logging.getLogger(__name__).exception("Discharge import failed; other environment writes retained")
             summary["complete"] = False
             summary["discharge"] = {"status": "failed", "error_category": type(exc).__name__}
+            if not replay:
+                await fail_receipts(settings, discharge.SOURCE, exc)
         summary["discharge"]["poll_seconds"] = settings.discharge_poll_seconds
     summary["entsoe"] = {"status": "disabled"}
     if settings.enable_entsoe:
@@ -218,6 +239,8 @@ async def _poll_cycle(client, settings, *, raw=None, dry_run=False, cycle_starte
             except Exception as exc:  # noqa: BLE001 -- independent provider failure boundary
                 # Credential-bearing HTTP exceptions never escape the adapter.
                 logging.getLogger(__name__).warning("ENTSO-E %s import failed (%s); other writes retained", product, type(exc).__name__)
+                if not replay:
+                    await fail_receipts(settings, entsoe.source(product), exc)
                 return {"status": "failed", "accepted": 0, "error_category": type(exc).__name__}
         outcomes = await asyncio.gather(*(collect_product(p) for p in entsoe.PRODUCTS))
         products = dict(zip(entsoe.PRODUCTS, outcomes, strict=True))

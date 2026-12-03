@@ -1,5 +1,5 @@
 import pytest
-from budgets import parse_summary
+from budgets import budget_links, parse_summary
 
 COVER = 'Haushaltsplan für das Haushaltsjahr 2026 Beschluss vom 11.02.2026'
 
@@ -41,6 +41,15 @@ def test_reconciled_plan_and_zero_are_accepted():
 def test_ambiguous_or_draft_document_is_rejected(cover,page,year):
     with pytest.raises(ValueError):
         parse_summary(cover,page,year)
+
+
+def test_plan_is_found_in_escaped_download_widget_without_drafts_or_previews():
+    base = 'https://www.biblis.eu/rathaus/ortsrecht/haushaltsplan/'
+    widget = (f'<x :items="[{{&quot;filePathName&quot;:&quot;haushaltsplan-2026.pdf&quot;,'
+              f'&quot;downloadHref&quot;:&quot;{base}haushaltsplan-2026.pdf?cid=ha1&quot;,'
+              f'&quot;previewImageHref&quot;:&quot;{base}haushaltsplan-2026.pdf/preview-001.jpg?cid=h2y&quot;}},'
+              f'{{&quot;downloadHref&quot;:&quot;{base}haushaltsentwurf-2027.pdf?cid=ina&quot;}}]">')
+    assert budget_links(widget) == [(base + 'haushaltsplan-2026.pdf?cid=ha1', '2026')]
 
 
 @pytest.mark.asyncio

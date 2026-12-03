@@ -5,12 +5,14 @@ import hashlib
 import json
 
 MAX_BYTES = 30 * 1024 * 1024
+# The provider streams an uncached region for up to a minute.
+FETCH_TIMEOUT_SECONDS = 150
 
 
 async def fetch(client, settings):
     bbox_str = f"{settings.min_lon},{settings.min_lat},{settings.max_lon},{settings.max_lat}"
     url = f"{settings.opensensemap_url}?bbox={bbox_str}&full=true"
-    async with asyncio.timeout(60), client.stream("GET", url) as response:
+    async with asyncio.timeout(FETCH_TIMEOUT_SECONDS), client.stream("GET", url) as response:
         response.raise_for_status()
         body = bytearray()
         async for part in response.aiter_bytes():

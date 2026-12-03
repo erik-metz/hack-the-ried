@@ -69,13 +69,22 @@ def validation_error(issues, values):
     return ','.join(details) or None
 
 
+def budget_links(html):
+    """Annual plan downloads from anchors or the download widget's escaped JSON.
+
+    Drafts (haushaltsentwurf-*), summaries and preview images never match.
+    """
+    return re.findall(r'["\']([^"\'\s<>]+/haushaltsplan-(20\d{2})\.pdf(?:\?[^"\'\s<>]*)?)["\']',
+                      unescape(html).replace('\\/','/'))
+
+
 async def import_biblis_budget(conn, client, source):
     listing, _, _ = await acquire(conn,client,source)
-    links = re.findall(r'href=["\']([^"\']+haushaltsplan-(20\d{2})\.pdf(?:\?[^"\']*)?)["\']',listing.text)
+    links = budget_links(listing.text)
     if not links:
         raise ValueError('No official annual budget document found')
     year = max(int(year) for _,year in links)
-    urls = {urljoin(source['url'],unescape(link)) for link,y in links if int(y)==year}
+    urls = {urljoin(source['url'],link) for link,y in links if int(y)==year}
     if len(urls)!=1:
         raise ValueError('Ambiguous current budget document')
     url = urls.pop()

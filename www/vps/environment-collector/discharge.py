@@ -49,6 +49,11 @@ async def acquire(client, settings, conn, now=None):
     return {'_body': body, 'data': json.loads(body), 'attempt_id': row[0], 'snapshot_at': row[1].isoformat(), 'sha256': digest}
 
 
+# Every statistic is rounded to 0.01 m³/s on its own, so a mean of identical
+# members can print one step outside their range.
+ROUNDING = .015
+
+
 def normalize(bundle):
     response = bundle['data']
     snapshot = datetime.fromisoformat(bundle['snapshot_at'])
@@ -91,7 +96,7 @@ def normalize(bundle):
         if known != sorted(known):
             raise ValueError('Discharge ensemble statistics are inconsistent')
         low, high, mean = daily[VARIABLES['min']][index], daily[VARIABLES['max']][index], daily[VARIABLES['mean']][index]
-        if mean is not None and ((low is not None and mean < low) or (high is not None and mean > high)):
+        if mean is not None and ((low is not None and mean < low - ROUNDING) or (high is not None and mean > high + ROUNDING)):
             raise ValueError('Discharge ensemble mean outside range')
     return {'latitude': lat, 'longitude': lon, 'rows': rows}
 

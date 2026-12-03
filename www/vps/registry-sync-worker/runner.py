@@ -7,9 +7,11 @@ import logging
 import os
 import random
 import signal
+import ssl
 from datetime import UTC, datetime
 from pathlib import Path
 
+import certifi
 import httpx
 import psycopg
 from adapters import import_cross7, import_lampertheim_events, import_tiles
@@ -90,6 +92,20 @@ def run_timeout_seconds(source):
     if source.get("run_budget_seconds"):
         return float(source["run_budget_seconds"]) + RUN_BUDGET_GRACE_SECONDS
     return float(DEFAULT_RUN_TIMEOUT_SECONDS)
+
+
+def tls_verification(source):
+    """Full verification, plus an intermediate a provider fails to send itself."""
+    if not source.get("intermediate_ca"):
+        return True
+    context = ssl.create_default_context(cafile=certifi.where())
+    # The intermediate only completes the chain: without partial-chain trust,
+    # the certificate must still lead to a root in the public trust store.
+    context.verify_flags &= ~ssl.VERIFY_X509_PARTIAL_CHAIN
+    context.load_verify_locations(
+        cafile=Path(__file__).with_name("certs") / source["intermediate_ca"]
+    )
+    return context
 
 
 def error_stage(exc):
@@ -234,6 +250,7 @@ async def collect(source, settings):
         try:
             async with httpx.AsyncClient(
                 timeout=120,
+                verify=tls_verification(source),
                 follow_redirects=True,
                 headers={"User-Agent": "OpenRiedSens-Collector/2.0"},
             ) as client:

@@ -48,3 +48,22 @@ class PublicSourceTests(unittest.TestCase):
         self.assertEqual([r['value'] for r in values],[1.5,None,0])
         self.assertEqual(values[0]['label'],'Fläche in Hektar')
         self.assertEqual(values[1]['source_marker'],'•')
+
+    def test_workbook_2026_layout_without_state_key_and_with_moved_edition(self):
+        book=openpyxl.Workbook()
+        book.active.title='Hessische Gemeindestatistik'
+        book.active['A45']='Ausgabe 2026'
+        book.create_sheet('Impressum')['B21']='Erschienen im November 2026'
+        for name in {n for names in TABLES.values() for n in names}:
+            sheet=book.create_sheet(name)
+            sheet.append(['Teststatistik 2025'])
+            sheet.append(['Schlüssel','Gebiet','Fläche in Hektar'])
+            sheet.append([None,'Land Hessen',100])
+            sheet.append(['431005','Teststadt',1.5])
+        buffer=io.BytesIO();book.save(buffer)
+        date,data=parse_workbook(buffer.getvalue(),{'431005':'teststadt'})
+        self.assertEqual(date,datetime(2026,11,1,tzinfo=UTC))
+        publication=data['statistics/environment']
+        self.assertEqual(publication['edition'],'Ausgabe 2026')
+        self.assertEqual(publication['tables'][0]['records'][0]['values'][0],
+                         {'label':'Fläche in Hektar','value':1.5,'source_marker':None,'cell':'C4'})

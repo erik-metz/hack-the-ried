@@ -57,6 +57,15 @@ class DischargeParsingTests(unittest.TestCase):
         for sample in changes:
             with self.assertRaises(ValueError): normalize(sample)
 
+    def test_independent_rounding_of_identical_members_is_accepted(self):
+        sample = bundle()
+        for variable in VARIABLES.values(): sample['data']['daily'][variable][0] = 806.24
+        mean = sample['data']['daily']['river_discharge_mean']
+        mean[0] = 806.23
+        self.assertTrue(normalize(sample)['rows'])
+        mean[0] = 806.2
+        with self.assertRaises(ValueError): normalize(sample)
+
     def test_daily_interval_and_health_are_independent(self):
         from health import check_health, record_status
         with patch.dict('os.environ', {'DISCHARGE_POLL_SECONDS':'300'}), self.assertRaises(ValueError): Settings.from_env()
@@ -143,6 +152,15 @@ class DischargeStorageTests(DatabaseCase):
 
 
 class DischargePipelineTests(unittest.IsolatedAsyncioTestCase):
+    async def test_rejected_download_is_recorded_as_processing_failure(self):
+        from main import fail_receipts
+        conn=AsyncMock();conn.__aenter__.return_value=conn
+        with patch('main.psycopg.AsyncConnection.connect',AsyncMock(return_value=conn)):
+            await fail_receipts(Settings(db={}),'environment-discharge-glofas',ValueError())
+        query,params=conn.execute.await_args.args
+        self.assertIn("status='received'",query)
+        self.assertEqual(params,('ValueError','processing','environment-discharge-glofas'))
+
     async def test_failure_keeps_other_environment_writes(self):
         from main import poll_cycle
         conn=AsyncMock();conn.__aenter__.return_value=conn
