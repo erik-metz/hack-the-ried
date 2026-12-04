@@ -1,5 +1,8 @@
 # Sensorgehäuse R7 — lösbare Sensorclips
 
+> **Die `tray_*`-Halter nicht drucken.** Ihre Rastnasen sind nicht sauber druckbar
+> und ein Teil der Federarme ist blockiert. Ersatz: [Halterproben](../holder-trials/README.md).
+
 R7 ersetzt R6. Der LTR sitzt jetzt in einer seitlich einschiebbaren PETG-Kassette
 mit einer von der Deckelöffnung erreichbaren Rastlasche. Die verdeckten
 LTR-Steckclips entfallen. Andere Sensoraufnahmen, Antennenführung und
