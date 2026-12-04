@@ -12,8 +12,8 @@ fest. In Einschubrichtung bleibt sie für den Prüfaufbau lösbar.
 
 Die Endungen 25, 40 und 55 geben die Druckzugabe in Hundertstelmillimetern
 an. Mit 40 beginnen. Für jede Probe jeweils die Grundplatte und die beiden
-Clips A und B derselben Variante drucken. Beim SHT41 auch den zugehörigen
-Anschlag (`end_stop`) drucken. Die STLs liegen bereits in ihrer
+Clips A und B derselben Variante drucken. Beim SHT41 auch die drei
+Anschläge (`end_stop_*`) drucken. Die STLs liegen bereits in ihrer
 Drucklage. Die Grundplatte liegt flach auf dem Bett und die Clips liegen auf
 der Seite. Die Clipfedern arbeiten damit in der Druckebene.
 
@@ -26,11 +26,10 @@ vollflächigen Platte Material und Druckzeit, ohne die beiden Schwalbenschwanz-
 Aufnahmen zu schwächen. Die berechnete Ersparnis steht je Variante in
 `checks.json` unter `base_plate_material_saving_percent`.
 
-Die rechteckige Öffnung für den SHT41-Anschlag hat 0,3 mm Spiel je Seite
-um den 2,85 × 1,25-mm-Zapfen. Die erste Probe mit 0,1 mm war zu eng. Eine
-45°-Schräge am Anschlag setzt genau an der Plattenoberkante auf und zentriert
-ihn. Der Zapfen endet 0,2 mm über der Plattenunterseite, die Grundplatte
-liegt also weiter plan auf.
+Der SHT41-Anschlag liegt in drei Passungen bei: `tight`, `medium` und `loose`
+mit 0,10, 0,15 und 0,20 mm Spiel je Seite. Der längste ist der engste. Den
+engsten verwenden, der sich ganz einstecken lässt. Zwei Schultern liegen auf der
+Grundplatte auf und halten den Anschlag gegen Kippen. Er wird liegend gedruckt.
 
 Clip A und B jeweils an der Außenseite der passenden Führung ansetzen
 und bis zum Anschlag einschieben. Beim SHT41 danach den Steckanschlag in

@@ -8,10 +8,11 @@ import cadquery as cq
 import numpy as np
 import trimesh
 
-# SHT41 end-stop peg and its per-side clearance in the base socket.  The first
-# print with 0.1 mm per side was too tight for the upright-printed peg.
-STOP_PEG = (2.85, 1.25)
-STOP_CLEARANCE = 0.3
+# SHT41 end stop: one base socket and three pegs to find the press fit.  The
+# total height identifies the peg after printing: the tallest is the tightest.
+STOP_SOCKET = (3.45, 1.85)
+STOP_WIDTH = 3.2
+STOP_FITS = {"tight": (0.10, 10.2), "medium": (0.15, 9.6), "loose": (0.20, 9.0)}
 
 
 def block(extents, center):
@@ -86,6 +87,24 @@ def rotate_pair(mesh):
     )
 
 
+def make_stop(y, clearance, top):
+    """Extrude the stop along X so it prints lying down without overhangs."""
+    half = STOP_SOCKET[1] / 2 - clearance
+    # Shoulders rest on the plate on both sides and keep the stop from tipping.
+    outline = [
+        (y - half + 0.3, 0.1), (y + half - 0.3, 0.1), (y + half, 0.4),
+        (y + half, 1.6), (y + 1.7, 1.6), (y + 1.7, 2.6), (y + 0.9, 2.6),
+        (y + 0.9, top), (y - 0.7, top), (y - 0.7, 2.6), (y - 1.7, 2.6),
+        (y - 1.7, 1.6), (y - half, 1.6), (y - half, 0.4),
+    ]
+    solid = (
+        cq.Workplane("YZ", origin=(-STOP_WIDTH / 2, 0, 0))
+        .polyline(outline).close().extrude(STOP_WIDTH).val()
+    )
+    vertices, faces = solid.tessellate(0.02, 0.1)
+    return trimesh.Trimesh([v.toTuple() for v in vertices], faces)
+
+
 def make_carrier(profile, spec):
     half = spec["opening"] / 2
     outer = (spec["length"] + spec["allowance"]) / 2 + 1.5
@@ -133,36 +152,16 @@ def make_carrier(profile, spec):
         parts.append(rotate_pair(rail_clip) if mirrored else rail_clip)
         feet.append(rotate_pair(seat) if mirrored else seat)
     base = trimesh.boolean.union([plate, *feet], engine="manifold")
-    stop = None
+    stops = {}
     if spec["name"] == "SHT41":
         y = spec["length"] / 2 + 0.9
-        # Seated geometry: a 1:1 tapered shoulder grows from the peg size and
-        # reaches the socket width exactly at the plate top (z = 1.6).  It
-        # centres the stop and keeps the upright print free of overhangs.
-        taper_start = 1.6 - STOP_CLEARANCE
-        taper_end = taper_start + (4.6 - STOP_PEG[0]) / 2
-        peg = block(
-            (*STOP_PEG, taper_start - 0.2), (0, y, (taper_start + 0.2) / 2)
-        )
-        corners = [
-            (sx * w / 2, y + sy * d / 2, z)
-            for w, d, z in ((*STOP_PEG, taper_start), (4.6, 2.4, taper_end))
-            for sx in (-1, 1)
-            for sy in (-1, 1)
-        ]
-        shoulder = trimesh.convex.convex_hull(corners)
-        body = block((3, 1.4, 9 - taper_end), (0, y, (9 + taper_end) / 2))
-        stop = trimesh.boolean.union([peg, shoulder, body], engine="manifold")
-        socket = block(
-            (
-                STOP_PEG[0] + 2 * STOP_CLEARANCE,
-                STOP_PEG[1] + 2 * STOP_CLEARANCE,
-                2,
-            ),
-            (0, y, 0.65),
-        )
+        stops = {
+            tag: make_stop(y, clearance, top)
+            for tag, (clearance, top) in STOP_FITS.items()
+        }
+        socket = block((*STOP_SOCKET, 2), (0, y, 0.65))
         base = trimesh.boolean.difference([base, socket], engine="manifold")
-    return base, parts, stop
+    return base, parts, stops
 
 
 def print_clip(mesh, mirrored):
@@ -190,20 +189,21 @@ def main():
         spec = json.loads(path.read_text())
         profile = trimesh.load_mesh(path.with_name(path.stem + "_clip.stl"))
         profile.fix_normals()
-        base, clips, stop = make_carrier(profile, spec)
+        base, clips, stops = make_carrier(profile, spec)
         printed = [base, print_clip(clips[0], False), print_clip(clips[1], True)]
         tags = ["base", "clip_A", "clip_B"]
-        if stop is not None:
-            tags.append("end_stop")
-            # Print upright on the short locating peg.
-            printed.append(
-                stop.copy().apply_translation((0, 0, -stop.bounds[0, 2]))
+        for tag, stop in stops.items():
+            tags.append(f"end_stop_{tag}")
+            part = stop.copy().apply_transform(
+                trimesh.transformations.rotation_matrix(np.pi / 2, (0, 1, 0))
             )
+            part.apply_translation(-part.bounds[0])
+            printed.append(part)
         for tag, part in zip(tags, printed, strict=True):
             if not part.is_volume or len(part.split()) != 1:
                 raise ValueError(f"Invalid printable part: {path.stem}_{tag}")
             part.export(args.output / f"{path.stem}_{tag}.stl")
-        installed = [base, *clips] + ([stop] if stop is not None else [])
+        installed = [base, *clips] + ([stops["medium"]] if stops else [])
         carrier = trimesh.util.concatenate(installed)
         insertion_overlap = max(
             abs(
@@ -227,20 +227,22 @@ def main():
         if insertion_overlap > 0.01 or lift_overlap <= 0.01:
             raise ValueError(f"Invalid slide or vertical capture: {path.stem}")
         stop_checks = {}
-        if stop is not None:
+        if stops:
             stop_overlap = max(
                 abs(
                     trimesh.boolean.intersection(
                         [stop, other], engine="manifold"
                     ).volume
                 )
-                for other in (base, *clips)
+                for stop in stops.values()
+                for other in (base, *clips, boards[spec["name"]][0].copy().apply_translation((0, 0, 8)))
             )
             if stop_overlap > 0.01:
                 raise ValueError(f"End stop collides with carrier: {path.stem}")
             stop_checks = {
-                "end_stop_peg_mm": list(STOP_PEG),
-                "end_stop_clearance_per_side_mm": STOP_CLEARANCE,
+                "end_stop_clearance_per_side_mm": {
+                    tag: fit[0] for tag, fit in STOP_FITS.items()
+                },
                 "end_stop_max_overlap_mm3": round(stop_overlap, 5),
             }
         mesh, approximated = boards[spec["name"]]
