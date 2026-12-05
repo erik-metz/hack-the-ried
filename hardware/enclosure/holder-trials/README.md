@@ -4,6 +4,16 @@ Diese Proben ersetzen die R7-Halter. Deren Rastnasen hatten waagerechte
 Unterseiten. Beim SPS30 war der Federarm außerdem mit dem Befestigungsring
 verschmolzen und konnte nicht federn.
 
+## Teststand für R8
+
+| Halter | Stand |
+| --- | --- |
+| RAK (RayDIY, [raydiy-trials](../raydiy-trials/README.md)) | passt, für R8 übernehmen |
+| SPS30 (Grundplatte + 4 Clips) | passt, für R8 übernehmen |
+| N-Panel-Probe | passt |
+| Mikrofon, LTR, SHT41, SGP41, BME688, SCD41, INA226 | Testdruck V3 offen |
+| Busplatine (Lochraster) | Größe fehlt noch, Halter folgt |
+
 ## Gemeinsamer Haltertyp
 
 Mikrofon, LTR-Kassette, SHT41, SGP41, BME688, SCD41 und INA226 nutzen einen
