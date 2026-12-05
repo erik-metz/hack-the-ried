@@ -8,7 +8,7 @@ verschmolzen und konnte nicht federn.
 
 | Halter | Stand |
 | --- | --- |
-| RAK (RayDIY, [raydiy-trials](../raydiy-trials/README.md)) | passt, für R8 übernehmen |
+| RAK (RayDIY, [raydiy-trials](../raydiy-trials/README.md), Variante 40) | passt, für R8 übernehmen |
 | SPS30 (Grundplatte + 4 Clips) | passt, für R8 übernehmen |
 | N-Panel-Probe | passt |
 | Mikrofon, LTR, SHT41, SGP41, BME688, SCD41, INA226 | Testdruck V3 offen |
