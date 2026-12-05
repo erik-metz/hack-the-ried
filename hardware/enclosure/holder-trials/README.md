@@ -1,18 +1,67 @@
-# Halterproben SPS30, Mikrofon und LTR390
+# Halterproben für alle Sensorplatinen
 
 Diese Proben ersetzen die R7-Halter. Deren Rastnasen hatten waagerechte
 Unterseiten. Beim SPS30 war der Federarm außerdem mit dem Befestigungsring
-verschmolzen und konnte nicht federn. Die übrigen R7-Träger mit Ringen bei
-`w / 2 + 4` nutzen dieselbe Konstruktion und werden nicht mehr gedruckt.
+verschmolzen und konnte nicht federn.
 
-- **SPS30:** Grundplatte und vier liegend gedruckte Clips im Schwalbenschwanz.
-- **Mikrofon und LTR-Kassette:** freie Federarme, Nasen mit 45°-Unterseite.
-- **LTR-Führung:** R7-Schienen ohne Gehäuse, aufrecht gedruckt. Die Raste ist
-  eine rund 4 mm lange, beidseitig aufliegende Brücke.
+## Gemeinsamer Haltertyp
+
+Mikrofon, LTR-Kassette, SHT41, SGP41, BME688, SCD41 und INA226 nutzen einen
+gemeinsamen Haltertyp:
+
+- **Federarme:** Zwei Arme laufen an den Längskanten der Platine entlang und
+  federn in der Druckebene. Außen bleiben 1,2 mm Federweg frei.
+- **Rastnasen:** Die Unterseite ist eine 45°-Schräge durch die Oberkante der
+  Platine. Die dünnste angegebene Platine sitzt spielfrei. Dickere Platinen
+  bis 0,7 mm mehr drücken die Arme nach außen und werden dadurch
+  niedergehalten.
+- **Längsanschläge:** Niedrige Anschläge an den Platinenenden mit 0,3 mm
+  Spiel. Sie reichen nicht über die Platinenoberseite.
+- **Einbau:** Grundfläche, Platinenhöhe (2,4 mm) und TPU-Clip-Ringe
+  entsprechen R7. Die Halter passen damit in die R7-Aufnahmen.
+
+| Platine | Maße (mm) | Platinendicke (mm) |
+| --- | --- | --- |
+| Mikrofon | Ø 12,85 (gemessen) | 1,2–1,9 |
+| LTR390 | 18,4 × 14 | 1,0–1,7 |
+| SHT41, SGP41 | 10,5 × 13 | 0,75–1,45 |
+| BME688 | 16,5 × 18,5 | 1,35–2,05 |
+| SCD41 | 13,7 × 21,5 | 1,25–1,95 |
+| INA226 | 20,2 × 21 | 1,25–1,95 |
+
+Außer dem Mikrofondurchmesser stammen alle Maße aus der Fusion-Referenz und
+sind ungeprüft.
+
+### LTR-Kassette
+
+- **Rastnasen:** Sie sitzen jetzt an den Längskanten, 3,5 mm zur Stiftseite
+  hin versetzt. Der UV-Sensor an der einen Stirnseite und die Stiftleiste an
+  der anderen bleiben frei.
+- **Raste:** Der Federbalken ist 1,6 statt 1,2 mm dick. Der Riegel in der
+  Führung ist 2,0 statt 1,1 mm breit und greift 1,6 statt 1,0 mm tief.
+- **Spiel:** Zwei Noppen an der Stirnseite begrenzen das Längsspiel auf
+  etwa 0,4 mm.
+- **R8:** Die Gehäuseaufnahme muss den neuen Riegel übernehmen.
+
+## SPS30
+
+Grundplatte und vier liegend gedruckte Clips im Schwalbenschwanz.
+
+## LTR-Führung
+
+R7-Schienen ohne Gehäuse, aufrecht gedruckt. Der Riegel ist eine rund 4 mm
+lange, beidseitig aufliegende Brücke.
 
 ```sh
 python build.py /pfad/zum/R7-paket /pfad/ausgabe
 ```
 
-Das Skript prüft freie Überhänge je Schicht, Kollisionen, Halt beim Anheben und
-den Einschubweg der Kassette. Federkraft und Passung zeigt erst der Druck.
+Das Skript prüft in `checks.json`:
+
+- freie Überhänge je Schicht
+- Kollisionen
+- Platinenhalt mit der dünnsten Platine: frei im Sitz, gefangen beim Anheben
+  um 0,3 mm
+- Einschubweg und Raste der LTR-Kassette
+
+Federkraft und Passung zeigt erst der Druck.

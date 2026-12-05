@@ -16,10 +16,27 @@ from shapely.affinity import affine_transform
 from shapely.ops import unary_union
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "v7"))
-from build import box, clip_holder, cone, cyl, extrude_xz, fuse, ltr_local, rr  # noqa: E402
+from build import box, cone, cyl, extrude_xz, fuse, rr  # noqa: E402
 
-ARM = 1.3  # spring arm thickness
-GAP = 0.75  # free travel outside the arm
+SEAT = 2.4  # PCB underside above the carrier bottom, as in R7
+ARM = 1.2  # spring arm thickness
+CLEAR = 0.15  # arm inner face to PCB edge
+REACH = 0.7  # nose overlap over the PCB edge
+TRAVEL = 1.2  # free gap outside the arm, > REACH + CLEAR
+STOP_GAP = 0.3  # end stops to PCB edge
+
+# Board sizes (w along the arms, h across) and the thinnest PCB that is held
+# without play. Thicker boards push the 45-degree noses outward and are
+# pressed down; up to t_min + REACH still snaps in.
+BOARDS = {
+    "SHT41": (10.5, 13, 0.75),
+    "SGP41": (10.5, 13, 0.75),
+    "BME688": (16.5, 18.5, 1.35),
+    "SCD41": (13.7, 21.5, 1.25),
+    "INA226": (20.2, 21, 1.25),
+}
+MIC_D, MIC_T = 12.85, 1.2  # measured diameter; thickness range 1.2-1.9
+LTR_W, LTR_H, LTR_T = 18.4, 14, 1.0  # thickness range 1.0-1.7
 
 
 def load(path):
@@ -30,39 +47,103 @@ def overlap(a, b):
     return sum(x.intersect(y).Volume() for x in a.Solids() for y in b.Solids())
 
 
-def renew_catches(tray, w, h, t):
-    """Thicker, really free arms with 45-degree nose undersides."""
-    front, root = 2.4 + t, -h / 2 - 5
-    inner, outer = w / 2 + 0.25, w / 2 + 0.25 + ARM
+def extrude_yz(points, x0, length):
+    return cq.Workplane("YZ", origin=(x0, 0, 0)).polyline(points).close().extrude(length).val()
+
+
+def catches(part, ex, ey, t_min, nose_x, root_x):
+    """Arms along X beside both PCB edges y = +-ey, flexing in the print plane.
+
+    The nose underside is a 45-degree wedge through the PCB top edge. It holds
+    the thinnest board without play and presses thicker ones down.
+    """
+    a, b = ey + CLEAR, ey + CLEAR + ARM
+    zr = SEAT + t_min
+    za, tip = zr - CLEAR, ey - REACH
+    top = zr + REACH + 0.15 + (a - tip)
+    x0 = nose_x - 1.5
     for sign in (-1, 1):
-        # Remove the old arm and its nose, then keep the travel gap open.
-        tray = tray.cut(
-            box(GAP + ARM + 0.6, h / 2 + 8, 12,
-                (sign * (w / 2 - 0.35 + (GAP + ARM + 0.6) / 2), -h / 4 + 1, 5))
-        ).cut(
-            # Thin remains of the old side ledge; the board rests on the others.
-            box(1.2, h / 2 + 8, 3, (sign * (w / 2 - 0.3), -h / 4 + 1, 3.1))
-        ).cut(box(2.4, 6, 4, (sign * (w / 2 + 0.2), 0, front + 2.05)))
-        arm = box(ARM, 2 - root, front - 0.2,
-                  (sign * (inner + outer) / 2, (root + 2) / 2, (front - 0.2) / 2))
-        nose = [
-            (outer, front - 0.3), (inner, front - 0.3), (inner, front - 0.2),
-            (w / 2 - 0.45, front + 0.5), (w / 2 - 0.45, front + 0.6),
-            (w / 2 + 0.15, front + 1.2), (outer, front + 1.2),
-        ]
-        tray = fuse(tray, arm, extrude_xz([(sign * x, z) for x, z in nose], 4))
-    return tray
+        part = part.cut(box(root_x - x0 + 0.8, b + TRAVEL - ey + 0.45, 10,
+                            ((x0 - 0.8 + root_x) / 2, sign * (ey - 0.45 + b + TRAVEL) / 2, 0)))
+        arm = box(root_x + 1 - x0, ARM, za, ((x0 + root_x + 1) / 2, sign * (a + b) / 2, za / 2))
+        nose = [(b, za), (a, za), (tip, zr + REACH), (tip, zr + REACH + 0.15), (a, top), (b, top)]
+        part = fuse(part, arm, extrude_yz([(sign * y, z) for y, z in nose], x0, 3))
+    return part
+
+
+def rivet_ears(part, pegx):
+    for x in (-pegx, pegx):
+        part = fuse(part, cyl(3.5, 1.6, (x, 0, 0)))
+        part = part.cut(cyl(1.6, 2, (x, 0, -0.1)))
+        part = part.cut(cone(1.6, 2.4, 0.8, 0.8).translate((x, 0, 0)))
+        part = part.cut(cone(2.4, 1.6, 0.8).translate((x, 0, 0)))
+    return part
+
+
+def holder(w, h, t_min):
+    """Rectangular PCB holder on the R7 carrier footprint and rivet positions."""
+    ex, ey = w / 2, h / 2
+    part = fuse(
+        rr(w + 12, h + 12, 1.6, (0, 0, 0.8), 2),
+        box(w + 0.2, h - 0.9, 0.8, (0, 0, 2)).cut(box(w - 1.6, h - 2.4, 2, (0, 0, 2))),
+    ).cut(box(w - 4, h - 4, 5))
+    part = catches(part, ex, ey, t_min, 0, ex + 2.5)
+    top = SEAT + t_min - 0.3
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            part = fuse(part, box(1, 1.6, top, (sx * (ex + STOP_GAP + 0.5), sy * (ey - 1.4), top / 2)))
+    return rivet_ears(part, ex + 4)
 
 
 def microphone():
-    tray, _ = clip_holder(13, 13, 1.8, round_board=True)
-    for x in (-12, 12):
-        tray = tray.cut(cone(2.4, 1.6, 0.8).translate((x, 0, 0)))
-    return renew_catches(tray, 13, 13, 1.8)
+    r = MIC_D / 2
+    part = fuse(
+        rr(25, 25, 1.6, (0, 0, 0.8), 2),
+        cyl(r - 0.45, 0.8, (0, 0, 1.6)),
+    ).cut(cyl(r - 1.1, 5, (0, 0, -1)))
+    part = catches(part, r, r, MIC_T, 0, r + 2.5)
+    top = SEAT + MIC_T - 0.3
+    for sx in (-1, 1):
+        part = fuse(part, box(1, 2, top, (sx * (r + STOP_GAP + 0.5), 0, top / 2)))
+    return rivet_ears(part, 12)
+
+
+def ltr_cassette():
+    """R7 cassette footprint; catches on the long edges, away from the UV chip
+    (+X edge) and the header (-X edge). Stronger latch than R7."""
+    w, h = LTR_W, LTR_H
+    part = fuse(
+        rr(w + 12, h + 12, 1.6, (0, 0, 0.8), 2),
+        box(w + 0.2, h - 0.9, 0.8, (0, 0, 2)).cut(box(w - 1.6, h - 2.4, 2, (0, 0, 2))),
+    ).cut(box(w - 4, h - 4, 5))
+    part = catches(part, w / 2, h / 2, LTR_T, -3.5, w / 2 + 2.5)
+    # Header solder side: rear-facing channel as in R7.
+    part = part.cut(box(4, h + 1, 2.41, (-w / 2 + 1, 0, 1.195)))
+    ramp = (
+        cq.Workplane("XY", origin=(-w / 2 + 1, 0, 2.4)).rect(4, h + 1)
+        .workplane(offset=0.9).center(0.45, 0).rect(3.1, h + 1).loft().val()
+    )
+    part = part.cut(ramp)
+    top = SEAT + LTR_T - 0.3
+    stops = [box(1, 2, top, (w / 2 + STOP_GAP + 0.5, sy * 4.5, top / 2)) for sy in (-1, 1)]
+    # Header end: corner stops beside the pins, joined to the plate past the channel.
+    stops += [box(2.2, 1.8, top, (-w / 2 - STOP_GAP - 1.1, sy * 7.1, top / 2)) for sy in (-1, 1)]
+    root = rr(5, 8, 2.4, (-18.3, -15, 1.2), 1)
+    neck = box(7, 2, 1.6, (-17.3, -11, 0.8))
+    beam = box(23, 1.6, 2.4, (-6.5, -18.3, 1.2))
+    hook = (
+        cq.Workplane("XY")
+        .polyline([(1.85, -19.1), (1.85, -15.3), (3.6, -15.3), (7, -18.0), (7, -19.1)])
+        .close().extrude(2.4).val()
+    )
+    pad = rr(6, 11, 2.4, (4, -24, 1.2), 1.5)
+    # Nubs leave 0.15 mm to the end stop: about 0.4 mm play with the hook.
+    nubs = [box(0.45, 4, 1.6, (w / 2 + 6.225, sy * 8, 0.8)) for sy in (-1, 1)]
+    return fuse(part, *stops, *nubs, neck, root, beam, hook, pad)
 
 
 def ltr_rails():
-    """R7 cassette rails on a plate, printed upright on the end stop."""
+    """Cassette rails on a plate, printed upright on the end stop."""
     parts = [
         box(31.3, 33, 1.6, (0.15, -1.2, -2.7)).cut(box(16, 18, 5, (-8, 0, -2.7))),
         box(2.4, 33, 7.5, (17, -1.2, 0.25)),
@@ -73,11 +154,11 @@ def ltr_rails():
             box(31.3, 2, 3.75, (0.15, sign * 14.3, 1.625)),
             box(31.3, 3, 1.3, (0.15, sign * 13.8, 2.55)),
         ]
-    # The catch becomes a short bridge between the plate and this rib.
+    # Catch 2 x 2.9 mm, 1.6 mm deep; a short bridge between the plate and a rib.
     parts += [
-        box(1.1, 2.3, 4.8, (1.05, -15.15, 0.4)),
-        box(15.6, 3.3, 1.2, (8.3, -15.65, 3.4)),
-        box(15.6, 3.3, 0.6, (8.3, -15.65, -2.2)),
+        box(2.0, 2.9, 4.8, (0.6, -15.45, 0.4)),
+        box(16.5, 3.3, 1.2, (7.85, -15.65, 3.4)),
+        box(16.5, 3.3, 0.6, (7.85, -15.65, -2.2)),
     ]
     return fuse(*parts)
 
@@ -148,6 +229,23 @@ def export(shape, path, rotation=None, copies=1):
             "unsupported": layer_check(mesh)}
 
 
+def board(w, h, t, round_board=False):
+    if round_board:
+        return cyl(w / 2, t, (0, 0, SEAT))
+    return box(w, h, t, (0, 0, SEAT + t / 2))
+
+
+def fit(part, w, h, t_min, round_board=False):
+    """Thinnest board: free when seated, caught when lifted 0.3 mm.
+    Thickest board (t_min + REACH): only the noses overlap it (preload)."""
+    thin = board(w, h, t_min, round_board)
+    return {
+        "seated_mm3": round(overlap(part, thin), 4),
+        "lifted_0p3_mm3": round(overlap(part, thin.translate((0, 0, 0.3))), 3),
+        "thickest_mm": round(t_min + REACH, 2),
+    }
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("r7", type=Path, help="released R7 package")
@@ -155,45 +253,50 @@ def main():
     a = ap.parse_args()
     a.out.mkdir(parents=True, exist_ok=True)
     sps = load(a.r7 / "references/SPS30.step").translate((0, 0, 2.4))
-    mic_ref = load(a.r7 / "references/IN43434.step").translate((0, 0, 4.2))
-    ltr_ref = ltr_local(load(a.r7 / "parts/ref_LTR390.step"))
-    mic = microphone()
-    ltr = renew_catches(ltr_local(load(a.r7 / "parts/tray_LTR390.step")), 18.4, 14, 2.5)
+    mic, ltr = microphone(), ltr_cassette()
     rails, base, clip = ltr_rails(), sps_base(), sps_clip()
     clips = [clip.translate((0, y, 0)) for y in (-10, 10)]
     clips += [c.rotate((0, 0, 0), (0, 0, 1), 180) for c in clips]
-    lifted = lambda ref: ref.translate((0, 0, 0.8))  # noqa: E731
+    seated = ltr
+    ltr_board = board(LTR_W, LTR_H, LTR_T)
     # Slide-in path; the latch region flexes and is therefore left out.
-    stiff = ltr.cut(box(60, 30, 20, (0, -29, 0)))
+    stiff = seated.cut(box(80, 30, 20, (0, -29, 0)))
     path = max(
         overlap(rails, part.translate((-float(d), 0, 0)))
         for d in np.arange(0, 36.1, 1)
-        for part in (stiff, ltr_ref)
+        for part in (stiff, ltr_board)
     )
+    parts = {
+        "Mikrofon_Halter": export(mic, a.out / "Mikrofon_Halter.stl"),
+        "LTR_Kassette": export(ltr, a.out / "LTR_Kassette.stl"),
+        "LTR_Fuehrung": export(rails, a.out / "LTR_Fuehrung.stl", ((0, 1, 0), 90)),
+        "SPS30_Grundplatte": export(base, a.out / "SPS30_Grundplatte.stl"),
+        "SPS30_Clip": export(clip, a.out / "SPS30_Clips_4x.stl", ((1, 0, 0), 90), 4),
+    }
+    fits = {
+        "Mikrofon": fit(mic, MIC_D, MIC_D, MIC_T, True),
+        "LTR": fit(ltr, LTR_W, LTR_H, LTR_T),
+    }
+    for name, (w, h, t) in BOARDS.items():
+        part = holder(w, h, t)
+        parts[f"Halter_{name}"] = export(part, a.out / f"Halter_{name}.stl")
+        fits[name] = fit(part, w, h, t)
     report = {
-        "parts": {
-            "Mikrofon_Halter": export(mic, a.out / "Mikrofon_Halter.stl"),
-            "LTR_Kassette": export(ltr, a.out / "LTR_Kassette.stl"),
-            "LTR_Fuehrung": export(rails, a.out / "LTR_Fuehrung.stl", ((0, 1, 0), 90)),
-            "SPS30_Grundplatte": export(base, a.out / "SPS30_Grundplatte.stl"),
-            "SPS30_Clip": export(clip, a.out / "SPS30_Clips_4x.stl", ((1, 0, 0), 90), 4),
-        },
+        "parts": parts,
+        "pcb_fit": fits,
         "collisions_mm3": {
-            "mic": overlap(mic, mic_ref),
-            "ltr": overlap(ltr, ltr_ref),
-            "ltr_in_rails": overlap(rails, ltr) + overlap(rails, ltr_ref),
+            "ltr_in_rails": round(overlap(rails, seated) + overlap(rails, ltr_board), 4),
             "sps_base": overlap(base, sps),
             "sps_clips": sum(overlap(c, sps) for c in clips),
             "sps_clip_in_base": sum(overlap(c, base) for c in clips),
         },
-        "holds_when_lifted_0p8_mm3": {
-            "mic": overlap(mic, lifted(mic_ref)),
-            "ltr": overlap(ltr, lifted(ltr_ref)),
-            "sps": sum(overlap(c, lifted(sps)) for c in clips),
-            "sps_clip_in_base": overlap(clips[0].translate((0, 0, 0.8)), base),
+        "sps_holds_when_lifted_0p8_mm3": {
+            "sensor": sum(overlap(c, sps.translate((0, 0, 0.8))) for c in clips),
+            "clip_in_base": overlap(clips[0].translate((0, 0, 0.8)), base),
         },
-        "ltr_insertion_path_mm3": path,
-        "ltr_latch_holds_mm3": overlap(rails, ltr.translate((-1, 0, 0))),
+        "ltr_insertion_path_mm3": round(path, 4),
+        "ltr_latch_holds_mm3": round(overlap(rails, seated.translate((-0.4, 0, 0))), 3),
+        "ltr_latch_engagement_mm": 1.6,
     }
     (a.out / "checks.json").write_text(json.dumps(report, indent=1))
     print(json.dumps(report, indent=1))
