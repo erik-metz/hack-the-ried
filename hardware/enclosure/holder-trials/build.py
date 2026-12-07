@@ -208,13 +208,15 @@ def wire_septum(membrane=0.8):
     """TPU grommet for the 2.4 mm wall, Ø 8 hole. The inner collar is a
     45-degree cone that seats in a 0.8 mm countersink on the inside of the
     wall; it also guides the plug in. The flat collar stays outside and
-    carries a thin membrane (printed on the bed) that the cable is pushed
-    through; a Ø 5 funnel behind it lets the membrane stretch around it."""
+    carries a thin membrane (printed on the bed) with a Ø 1.5 pilot hole that
+    the cable stretches open; a Ø 5 funnel behind it gives room to stretch.
+    The printed perimeter round the hole tears less than a needle puncture."""
     plug = fuse(cyl(5.5, 0.8, (0, 0, -0.8)), cyl(4, 1.6), cone(4, 5.5, 1.5, 1.6),
                 cyl(5.5, 0.3, (0, 0, 3.1)))
     z0 = -0.8 + membrane
     return (plug.cut(cyl(2.5, 2.2 - z0, (0, 0, z0)))
-            .cut(cone(2.5, 3.5, 1.2, 2.2)).cut(cyl(3.5, 1, (0, 0, 3.39))))
+            .cut(cone(2.5, 3.5, 1.2, 2.2)).cut(cyl(3.5, 1, (0, 0, 3.39)))
+            .cut(cyl(0.75, 2, (0, 0, -1))))
 
 
 def septum_wall():
