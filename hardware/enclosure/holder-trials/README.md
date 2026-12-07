@@ -84,6 +84,11 @@ sind jetzt 45°-Schrägen:
 - **R8:** Das Gehäuse braucht die Senkung an der Kabeldurchführung sowie die
   kegelige Tasche und Senkung am Quarzfenster, wie in den Wandproben.
 
+## Für R8 entfallen
+
+- **Antennendichtung (`antenna_bulkhead_seal`):** Die N-Buchse bringt ihren
+  eigenen Dichtring mit. Das Gehäuse braucht dort nur eine ebene Dichtfläche.
+
 ## SPS30
 
 Grundplatte und vier liegend gedruckte Clips im Schwalbenschwanz.
