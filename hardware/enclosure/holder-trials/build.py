@@ -204,19 +204,23 @@ def sps_clip():
     return fuse(extrude_xz(body, 7), extrude_xz(shoe, 7))
 
 
+CABLE_D = 4.0  # cable through the wire septum
+SEPTUM_HOLE = 3.0
+
+
 def wire_septum(membrane=0.8):
     """TPU grommet for the 2.4 mm wall, Ø 8 hole. The inner collar is a
     45-degree cone that seats in a 0.8 mm countersink on the inside of the
     wall; it also guides the plug in. The flat collar stays outside and
-    carries a thin membrane (printed on the bed) with a Ø 1.5 pilot hole that
-    the cable stretches open; a Ø 5 funnel behind it gives room to stretch.
-    The printed perimeter round the hole tears less than a needle puncture."""
+    carries a thin membrane (printed on the bed) with a Ø 3 hole for the
+    Ø 4 cable (about 30 % stretch). The Ø 6 funnel behind it leaves 1 mm
+    round the cable for the membrane to fold into."""
     plug = fuse(cyl(5.5, 0.8, (0, 0, -0.8)), cyl(4, 1.6), cone(4, 5.5, 1.5, 1.6),
                 cyl(5.5, 0.3, (0, 0, 3.1)))
     z0 = -0.8 + membrane
-    return (plug.cut(cyl(2.5, 2.2 - z0, (0, 0, z0)))
-            .cut(cone(2.5, 3.5, 1.2, 2.2)).cut(cyl(3.5, 1, (0, 0, 3.39)))
-            .cut(cyl(0.75, 2, (0, 0, -1))))
+    return (plug.cut(cyl(CABLE_D / 2 + 1, 2.2 - z0, (0, 0, z0)))
+            .cut(cone(3, 4, 1, 2.2)).cut(cyl(4, 1, (0, 0, 3.19)))
+            .cut(cyl(SEPTUM_HOLE / 2, 2, (0, 0, -1))))
 
 
 def septum_wall():
@@ -374,6 +378,7 @@ def main():
         "ltr_latch_engagement_mm": 1.6,
         "tpu_in_wall_mm3": {
             "septum": round(overlap(septum, sw), 4),
+        "cable_gap_to_funnel_mm": (CABLE_D / 2 + 1) - CABLE_D / 2,
             "grommet": round(overlap(grommet, qw), 4),
             "glass_in_grommet": round(overlap(grommet, cyl(10, 2, (0, 0, -2))), 4),
             "glass_caught_lifted_0p3": round(overlap(grommet, cyl(10, 2, (0, 0, -1.7))), 3),

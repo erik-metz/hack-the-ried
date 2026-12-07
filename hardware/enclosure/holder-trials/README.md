@@ -75,9 +75,9 @@ sind jetzt 45°-Schrägen:
 - **Kabeldurchführung:** Der innere Kragen ist ein Kegel und sitzt in einer
   0,8 mm tiefen Senkung an der Wandinnenseite. Beim Eindrücken von außen führt
   er den Stopfen. Statt eines 4 mm dicken Vollstopfens gibt es außen eine
-  Membran, 0,6 oder 1,0 mm dick, mit einem Trichter (Ø 5) dahinter. Ein
-  gedrucktes Loch (Ø 1,5) wird vom Kabel aufgedehnt. Die Membran liegt danach
-  eng an.
+  Membran, 0,6 oder 1,0 mm dick. Sie hat ein gedrucktes Loch (Ø 3) für das
+  Kabel (Ø 4), das es um gut 30 % aufdehnt. Der Trichter dahinter (Ø 6) lässt
+  der umgeklappten Membran 1 mm Platz.
 - **Quarzglas-Dichtring:** Hinterer Kragen, äußerer Kragen und die Lippe über
   dem Glas sind kegelig. Die Lippe steht 0,6 statt 0,4 mm vor und deckt das
   Glas 0,55 mm ab.
