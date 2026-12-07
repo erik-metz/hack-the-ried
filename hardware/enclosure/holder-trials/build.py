@@ -204,12 +204,17 @@ def sps_clip():
     return fuse(extrude_xz(body, 7), extrude_xz(shoe, 7))
 
 
-def wire_septum():
-    """Solid TPU plug for the 2.4 mm wall, Ø 8 hole. The inner collar is a
+def wire_septum(membrane=0.8):
+    """TPU grommet for the 2.4 mm wall, Ø 8 hole. The inner collar is a
     45-degree cone that seats in a 0.8 mm countersink on the inside of the
-    wall; it also guides the plug in. The flat collar stays outside."""
-    return fuse(cyl(5.5, 0.8, (0, 0, -0.8)), cyl(4, 1.6), cone(4, 5.5, 1.5, 1.6),
+    wall; it also guides the plug in. The flat collar stays outside and
+    carries a thin membrane (printed on the bed) that the cable is pushed
+    through; a Ø 5 funnel behind it lets the membrane stretch around it."""
+    plug = fuse(cyl(5.5, 0.8, (0, 0, -0.8)), cyl(4, 1.6), cone(4, 5.5, 1.5, 1.6),
                 cyl(5.5, 0.3, (0, 0, 3.1)))
+    z0 = -0.8 + membrane
+    return (plug.cut(cyl(2.5, 2.2 - z0, (0, 0, z0)))
+            .cut(cone(2.5, 3.5, 1.2, 2.2)).cut(cyl(3.5, 1, (0, 0, 3.39))))
 
 
 def septum_wall():
@@ -330,9 +335,13 @@ def main():
     tpu = a.out / "TPU"
     tpu.mkdir(exist_ok=True)
     septum, grommet = wire_septum(), quartz_grommet()
+    parts_tpu = {}
+    for m in ("0p6", "1p0"):
+        name = f"Kabeldurchfuehrung_Membran_{m}"
+        parts_tpu["TPU/" + name] = export(wire_septum(float(m.replace("p", "."))), tpu / f"{name}.stl")
     sw, qw = septum_wall(), quartz_wall()
     parts |= {
-        "TPU/Kabeldurchfuehrung": export(septum, tpu / "Kabeldurchfuehrung.stl"),
+        **parts_tpu,
         "TPU/Quarzglas_Dichtring": export(grommet, tpu / "Quarzglas_Dichtring.stl"),
         "Kabeldurchfuehrung_Wandprobe": export(sw, a.out / "Kabeldurchfuehrung_Wandprobe.stl"),
         "Quarzglas_Wandprobe": export(qw, a.out / "Quarzglas_Wandprobe.stl"),
