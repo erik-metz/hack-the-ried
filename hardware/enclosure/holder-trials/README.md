@@ -13,9 +13,9 @@ verschmolzen und konnte nicht federn.
 | N-Panel-Probe | passt |
 | Mikrofon, LTR-Kassette und -Führung, SCD41 | passt (V3) |
 | SHT41/SGP41 (gleiche Platine, ein Halter) | passt (V3) |
-| BME688 | V3 um 90° verdreht; V4 offen |
-| INA226 | V3 stieß an Lötbrücke; V4 offen |
-| Busplatine (Lochraster) | Größe fehlt noch, Halter folgt |
+| BME688 | passt (V4) |
+| INA226 | passt (V4) |
+| Busplatine (Lochraster, ca. 33 × 24 × 1,5) | kein Halter: Tasche im R8-Gehäuse, eingeklebt |
 
 ## Gemeinsamer Haltertyp
 
