@@ -11,7 +11,10 @@ verschmolzen und konnte nicht federn.
 | RAK (RayDIY, [raydiy-trials](../raydiy-trials/README.md), Variante 40) | passt, für R8 übernehmen |
 | SPS30 (Grundplatte + 4 Clips) | passt, für R8 übernehmen |
 | N-Panel-Probe | passt |
-| Mikrofon, LTR, SHT41, SGP41, BME688, SCD41, INA226 | Testdruck V3 offen |
+| Mikrofon, LTR-Kassette und -Führung, SCD41 | passt (V3) |
+| SHT41/SGP41 (gleiche Platine, ein Halter) | passt (V3) |
+| BME688 | V3 um 90° verdreht; V4 offen |
+| INA226 | V3 stieß an Lötbrücke; V4 offen |
 | Busplatine (Lochraster) | Größe fehlt noch, Halter folgt |
 
 ## Gemeinsamer Haltertyp
@@ -35,12 +38,21 @@ gemeinsamen Haltertyp:
 | Mikrofon | Ø 12,85 (gemessen) | 1,2–1,9 |
 | LTR390 | 18,4 × 14 | 1,0–1,7 |
 | SHT41, SGP41 | 10,5 × 13 | 0,75–1,45 |
-| BME688 | 16,5 × 18,5 | 1,35–2,05 |
+| BME688 | 18,5 (Stiftleiste → Sensorlasche) × 16,5 | 1,35–2,05 |
 | SCD41 | 13,7 × 21,5 | 1,25–1,95 |
 | INA226 | 20,2 × 21 | 1,25–1,95 |
 
-Außer dem Mikrofondurchmesser stammen alle Maße aus der Fusion-Referenz und
-sind ungeprüft.
+Die Maße stammen aus der Fusion-Referenz, der Mikrofondurchmesser ist
+gemessen. Bei SHT41, SGP41, SCD41 und LTR390 hat der Druck sie bestätigt.
+
+### BME688 und INA226
+
+- **BME688:** Die Federarme laufen von der Stiftleiste zur Sensorlasche. Die
+  Ecken neben der Lasche sind ausgeklinkt, deshalb sitzt der Anschlag dort
+  mittig an der Lasche. Die TPU-Öse liegt 0,5 mm vor der Lasche.
+- **Freistellung:** Bei BME688 und INA226 sind Auflagering und Boden an beiden
+  Stirnseiten offen. Die Platine liegt nur an den Längskanten auf. Lötstellen
+  und die Adress-Lötbrücke des INA226 hängen frei.
 
 ### LTR-Kassette
 

@@ -28,12 +28,14 @@ STOP_GAP = 0.3  # end stops to PCB edge
 # Board sizes (w along the arms, h across) and the thinnest PCB that is held
 # without play. Thicker boards push the 45-degree noses outward and are
 # pressed down; up to t_min + REACH still snaps in.
+# BME688: arms along header -> sensor tab; INA226: arms beside the header.
+# Both get the end relief (solder joints, jumper blob); the BME688 sensor tab
+# needs a centre stop because the corners beside it are notched.
 BOARDS = {
-    "SHT41": (10.5, 13, 0.75),
-    "SGP41": (10.5, 13, 0.75),
-    "BME688": (16.5, 18.5, 1.35),
-    "SCD41": (13.7, 21.5, 1.25),
-    "INA226": (20.2, 21, 1.25),
+    "SHT41_SGP41": (10.5, 13, 0.75, {}),
+    "BME688": (18.5, 16.5, 1.35, {"relief": True, "tab_stop": True}),
+    "SCD41": (13.7, 21.5, 1.25, {}),
+    "INA226": (20.2, 21, 1.25, {"relief": True}),
 }
 MIC_D, MIC_T = 12.85, 1.2  # measured diameter; thickness range 1.2-1.9
 LTR_W, LTR_H, LTR_T = 18.4, 14, 1.0  # thickness range 1.0-1.7
@@ -80,16 +82,26 @@ def rivet_ears(part, pegx):
     return part
 
 
-def holder(w, h, t_min):
-    """Rectangular PCB holder on the R7 carrier footprint and rivet positions."""
+def holder(w, h, t_min, relief=False, tab_stop=False):
+    """Rectangular PCB holder on the R7 carrier footprint and rivet positions.
+
+    relief: no seat or floor under the board ends (|y| < h/2 - 2.6), so solder
+    joints and jumper blobs there hang free; the board rests on the long edges.
+    tab_stop: +X end stop in the middle instead of at the corners.
+    """
     ex, ey = w / 2, h / 2
     part = fuse(
         rr(w + 12, h + 12, 1.6, (0, 0, 0.8), 2),
         box(w + 0.2, h - 0.9, 0.8, (0, 0, 2)).cut(box(w - 1.6, h - 2.4, 2, (0, 0, 2))),
     ).cut(box(w - 4, h - 4, 5))
+    if relief:
+        part = part.cut(box(w + 0.4, h - 5.2, 5))
     part = catches(part, ex, ey, t_min, 0, ex + 2.5)
     top = SEAT + t_min - 0.3
     for sx in (-1, 1):
+        if tab_stop and sx > 0:
+            part = fuse(part, box(1, 3, top, (ex + STOP_GAP + 0.5, 0, top / 2)))
+            continue
         for sy in (-1, 1):
             part = fuse(part, box(1, 1.6, top, (sx * (ex + STOP_GAP + 0.5), sy * (ey - 1.4), top / 2)))
     return rivet_ears(part, ex + 4)
@@ -277,8 +289,8 @@ def main():
         "Mikrofon": fit(mic, MIC_D, MIC_D, MIC_T, True),
         "LTR": fit(ltr, LTR_W, LTR_H, LTR_T),
     }
-    for name, (w, h, t) in BOARDS.items():
-        part = holder(w, h, t)
+    for name, (w, h, t, opts) in BOARDS.items():
+        part = holder(w, h, t, **opts)
         parts[f"Halter_{name}"] = export(part, a.out / f"Halter_{name}.stl")
         fits[name] = fit(part, w, h, t)
     report = {
