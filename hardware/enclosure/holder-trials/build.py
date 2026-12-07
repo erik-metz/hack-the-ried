@@ -16,7 +16,7 @@ from shapely.affinity import affine_transform
 from shapely.ops import unary_union
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "v7"))
-from build import box, cone, cyl, extrude_xz, fuse, rr  # noqa: E402
+from build import box, cone, cyl, extrude_xz, fuse, ring, rr  # noqa: E402
 
 SEAT = 2.4  # PCB underside above the carrier bottom, as in R7
 ARM = 1.2  # spring arm thickness
@@ -204,6 +204,48 @@ def sps_clip():
     return fuse(extrude_xz(body, 7), extrude_xz(shoe, 7))
 
 
+def wire_septum():
+    """Solid TPU plug for the 2.4 mm wall, Ø 8 hole. The inner collar is a
+    45-degree cone that seats in a 0.8 mm countersink on the inside of the
+    wall; it also guides the plug in. The flat collar stays outside."""
+    return fuse(cyl(5.5, 0.8, (0, 0, -0.8)), cyl(4, 1.6), cone(4, 5.5, 1.5, 1.6),
+                cyl(5.5, 0.3, (0, 0, 3.1)))
+
+
+def septum_wall():
+    """Wall coupon, outside face down."""
+    return (box(16, 16, 2.4, (0, 0, 1.2)).cut(cyl(4, 5, (0, 0, -1)))
+            .cut(cone(4, 4.8, 0.8, 1.6)).cut(cyl(4.8, 1, (0, 0, 2.4))))
+
+
+ROOF_T = 6 / 2.96 ** 0.5  # R7 roof over the quartz window
+BACK = -ROOF_T - 0.8
+
+
+def quartz_grommet():
+    """R7 grommet (z = 0 is the outer roof face, glass Ø 20 x 2 flush) with
+    every step turned into a 45-degree slope: conical back flange, conical
+    outer collar in a countersink, conical lip over the glass."""
+    part = fuse(
+        cone(12, 11.2, 0.8, BACK),
+        cyl(11.2, -1.0 - BACK, (0, 0, BACK)),
+        cone(11.2, 12, 0.8, -1.0),
+        cyl(12, 0.2, (0, 0, -0.2)),
+        cone(12, 11.2, 0.6, 0),
+    )
+    return (part.cut(cyl(8.8, -1.9 - BACK + 0.1, (0, 0, BACK - 0.1)))
+            .cut(cyl(10.05, 2, (0, 0, -2)))
+            .cut(cone(10.05, 9.45, 0.6, 0)).cut(cyl(9.45, 1, (0, 0, 0.5))))
+
+
+def quartz_wall():
+    """Roof coupon with the R7 back ring, printed on the back ring."""
+    z0 = BACK - 1.6
+    part = cyl(13.5, -z0, (0, 0, z0)).cut(cyl(8.8, 10, (0, 0, z0 - 1)))
+    part = part.cut(cone(12.05, 11.2, 0.85, BACK)).cut(cyl(11.2, 10, (0, 0, BACK)))
+    return part.cut(cone(11.2, 12.0, 0.8, -1.0)).cut(cyl(12.0, 0.2, (0, 0, -0.2)))
+
+
 def layer_check(mesh, height=0.2):
     """Return unsupported area that starts in mid-air or hangs out > 0.3 mm."""
     previous, worst = None, []
@@ -285,6 +327,16 @@ def main():
         "SPS30_Grundplatte": export(base, a.out / "SPS30_Grundplatte.stl"),
         "SPS30_Clip": export(clip, a.out / "SPS30_Clips_4x.stl", ((1, 0, 0), 90), 4),
     }
+    tpu = a.out / "TPU"
+    tpu.mkdir(exist_ok=True)
+    septum, grommet = wire_septum(), quartz_grommet()
+    sw, qw = septum_wall(), quartz_wall()
+    parts |= {
+        "TPU/Kabeldurchfuehrung": export(septum, tpu / "Kabeldurchfuehrung.stl"),
+        "TPU/Quarzglas_Dichtring": export(grommet, tpu / "Quarzglas_Dichtring.stl"),
+        "Kabeldurchfuehrung_Wandprobe": export(sw, a.out / "Kabeldurchfuehrung_Wandprobe.stl"),
+        "Quarzglas_Wandprobe": export(qw, a.out / "Quarzglas_Wandprobe.stl"),
+    }
     fits = {
         "Mikrofon": fit(mic, MIC_D, MIC_D, MIC_T, True),
         "LTR": fit(ltr, LTR_W, LTR_H, LTR_T),
@@ -309,6 +361,12 @@ def main():
         "ltr_insertion_path_mm3": round(path, 4),
         "ltr_latch_holds_mm3": round(overlap(rails, seated.translate((-0.4, 0, 0))), 3),
         "ltr_latch_engagement_mm": 1.6,
+        "tpu_in_wall_mm3": {
+            "septum": round(overlap(septum, sw), 4),
+            "grommet": round(overlap(grommet, qw), 4),
+            "glass_in_grommet": round(overlap(grommet, cyl(10, 2, (0, 0, -2))), 4),
+            "glass_caught_lifted_0p3": round(overlap(grommet, cyl(10, 2, (0, 0, -1.7))), 3),
+        },
     }
     (a.out / "checks.json").write_text(json.dumps(report, indent=1))
     print(json.dumps(report, indent=1))

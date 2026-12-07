@@ -11,6 +11,7 @@ verschmolzen und konnte nicht federn.
 | RAK (RayDIY, [raydiy-trials](../raydiy-trials/README.md), Variante 40) | passt, für R8 übernehmen |
 | SPS30 (Grundplatte + 4 Clips) | passt, für R8 übernehmen |
 | N-Panel-Probe | passt |
+| TPU-Niet, Dichtungen, Kabeldurchführung, Quarzglas-Dichtring | Testdruck V5 offen |
 | Mikrofon, LTR-Kassette und -Führung, SCD41 | passt (V3) |
 | SHT41/SGP41 (gleiche Platine, ein Halter) | passt (V3) |
 | BME688 | passt (V4) |
@@ -64,6 +65,21 @@ gemessen. Bei SHT41, SGP41, SCD41 und LTR390 hat der Druck sie bestätigt.
 - **Spiel:** Zwei Noppen an der Stirnseite begrenzen das Längsspiel auf
   etwa 0,4 mm.
 - **R8:** Die Gehäuseaufnahme muss den neuen Riegel übernehmen.
+
+## Kabeldurchführung und Quarzglas-Dichtring (TPU)
+
+Die R7-Teile ließen sich nicht ohne Stützen drucken: Die Kabeldurchführung hat
+einen 1,5 mm breiten waagerechten Kragen, der Dichtring zwei Stufen. Alle Stufen
+sind jetzt 45°-Schrägen:
+
+- **Kabeldurchführung:** Der innere Kragen ist ein Kegel und sitzt in einer
+  0,8 mm tiefen Senkung an der Wandinnenseite. Beim Eindrücken von außen führt
+  er den Stopfen.
+- **Quarzglas-Dichtring:** Hinterer Kragen, äußerer Kragen und die Lippe über
+  dem Glas sind kegelig. Die Lippe steht 0,6 statt 0,4 mm vor und deckt das
+  Glas 0,55 mm ab.
+- **R8:** Das Gehäuse braucht die Senkung an der Kabeldurchführung sowie die
+  kegelige Tasche und Senkung am Quarzfenster, wie in den Wandproben.
 
 ## SPS30
 
