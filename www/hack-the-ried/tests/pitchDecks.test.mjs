@@ -13,7 +13,7 @@ test("Pitch data defines all required stakeholder decks and structure", () => {
   );
 
   // Check required stakeholder slugs (politik, schulen, vhs, wirtschaft)
-  const expectedSlugs = ["politik", "presse", "schulen", "vhs", "wirtschaft"];
+  const expectedSlugs = ["allgemein", "general", "politik", "presse", "schulen", "vhs", "wirtschaft"];
 
   for (const slug of expectedSlugs) {
     assert.ok(
@@ -100,7 +100,7 @@ test("Core Team members (Rüdiger Engert, Michael Binzen, Erik Metz) are feature
 test("Every pitch deck (Politik, Schulen, VHS, Wirtschaft) contains the Core Team slide", async () => {
   const { PITCH_DECKS } = await import("../lib/pitchData.ts");
 
-  assert.equal(PITCH_DECKS.length, 5, "Must have exactly 5 stakeholder pitch decks");
+  assert.equal(PITCH_DECKS.length, 7, "Must have exactly 7 pitch decks");
 
   for (const deck of PITCH_DECKS) {
     const teamSlide = deck.slides.find((s) => s.layout === "team-showcase");
@@ -124,6 +124,37 @@ test("Every pitch deck (Politik, Schulen, VHS, Wirtschaft) contains the Core Tea
       teamSlide.teamMembers.some((m) => m.name === "Erik Metz"),
       `Deck '${deck.slug}' must include Erik Metz`
     );
+  }
+});
+
+test("General deck exists in German and English with matching structure and a hackathon invitation", async () => {
+  const { ALLGEMEIN_DECK, GENERAL_DECK, getPitchDeckBySlug } = await import("../lib/pitchData.ts");
+  assert.equal(getPitchDeckBySlug("allgemein"), ALLGEMEIN_DECK);
+  assert.equal(getPitchDeckBySlug("general"), GENERAL_DECK);
+  assert.equal(ALLGEMEIN_DECK.language, "de");
+  assert.equal(GENERAL_DECK.language, "en");
+  assert.equal(ALLGEMEIN_DECK.slides.length, GENERAL_DECK.slides.length);
+  for (const [index, slide] of ALLGEMEIN_DECK.slides.entries()) {
+    const english = GENERAL_DECK.slides[index];
+    assert.equal(english.layout, slide.layout, `slide ${index + 1} layout must match`);
+    assert.equal(english.imageVisual?.src, slide.imageVisual?.src);
+    assert.equal(english.website?.src, slide.website?.src);
+    assert.equal(english.specificAsks?.length, slide.specificAsks?.length);
+  }
+  for (const deck of [ALLGEMEIN_DECK, GENERAL_DECK]) {
+    const outlook = deck.slides.find(slide => slide.layout === "event-outlook");
+    assert.ok(outlook.outlook.firstStep, `${deck.slug} must not announce the past info event`);
+    assert.match(outlook.outlook.hackathonMonth, /2027/);
+    assert.ok(deck.slides.every(slide => slide.specificAsks?.every(ask => !/Politik|Bürgermeister/.test(ask.title)) ?? true));
+  }
+  assert.doesNotMatch(JSON.stringify(GENERAL_DECK), /Folie|Unser Team|Mitmachen|Daten verbinden|Kostenlos/);
+});
+
+test("Shared slide components are localized for English decks", () => {
+  for (const file of ["[slug]/PitchDeckClient.tsx", "OutlookSlide.tsx", "DataConnectionsDiagram.tsx", "CollectedDataEvidence.tsx", "PresentationSticker.tsx"]) {
+    const source = fs.readFileSync(path.join(__dirname, "../app/pitch", file), "utf8");
+    assert.match(source, /PitchLanguage/, `${file} must accept a presentation language`);
+    assert.match(source, /\ben: \{/, `${file} must define English strings`);
   }
 });
 

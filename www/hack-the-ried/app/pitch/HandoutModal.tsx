@@ -189,10 +189,10 @@ export default function HandoutModal({ deck, onClose }: HandoutModalProps) {
           >
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
-                Unsere konkreten Bitten
+                {deck.category === "allgemein" ? "Mitmachen im Ried" : "Unsere konkreten Bitten"}
               </h3>
               <span className="text-[11px] font-semibold text-slate-500">
-                Für das Kooperationsgespräch
+                {deck.category === "allgemein" ? "Hackathon am 19.–20. Februar 2027" : "Für das Kooperationsgespräch"}
               </span>
             </div>
 

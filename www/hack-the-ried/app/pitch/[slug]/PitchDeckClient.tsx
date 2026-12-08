@@ -4,18 +4,31 @@ import { useCallback, useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowLeft, ChevronLeft, ChevronRight, Maximize2, Minimize2, Copy, Check } from "lucide-react";
-import type { PitchDeck, PitchSlide } from "@/lib/pitchData";
+import type { PitchDeck, PitchLanguage, PitchSlide } from "@/lib/pitchData";
 import DataConnectionsDiagram from "../DataConnectionsDiagram";
 import CollectedDataEvidence from "../CollectedDataEvidence";
 import PresentationSticker from "../PresentationSticker";
 import OutlookSlide from "../OutlookSlide";
 
-function SlideBody({ slide, startedAt }: { slide: PitchSlide; startedAt: number }) {
-  if (slide.layout === "event-outlook" && slide.outlook) return <OutlookSlide outlook={slide.outlook} />;
-  if (slide.layout === "data-connections") return <DataConnectionsDiagram />;
+const UI = {
+  de: {
+    back: "Zurück zur Pitch-Übersicht", showSlides: "Folien anzeigen", allSlides: "Alle Folien",
+    copyLink: "Präsentationslink kopieren", fullscreen: "Vollbild umschalten", slide: "Folie",
+    jumpTo: "Zu Folie", previous: "Zurück", next: "Weiter", takeAway: "HackTheRied zum Mitnehmen",
+  },
+  en: {
+    back: "Back to the pitch overview", showSlides: "Show slides", allSlides: "All slides",
+    copyLink: "Copy presentation link", fullscreen: "Toggle full screen", slide: "Slide",
+    jumpTo: "Go to slide", previous: "Back", next: "Next", takeAway: "HackTheRied to take away",
+  },
+} satisfies Record<PitchLanguage, Record<string, string>>;
+
+function SlideBody({ slide, startedAt, language }: { slide: PitchSlide; startedAt: number; language: PitchLanguage }) {
+  if (slide.layout === "event-outlook" && slide.outlook) return <OutlookSlide outlook={slide.outlook} language={language} />;
+  if (slide.layout === "data-connections") return <DataConnectionsDiagram language={language} />;
   if (slide.layout === "collected-evidence") return <div className="grid items-end gap-8 lg:grid-cols-[minmax(0,1fr)_15rem]">
-    <CollectedDataEvidence startedAt={startedAt} />
-    <aside aria-label="HackTheRied zum Mitnehmen" className="justify-self-center lg:justify-self-end"><PresentationSticker compact /></aside>
+    <CollectedDataEvidence startedAt={startedAt} language={language} />
+    <aside aria-label={UI[language].takeAway} className="justify-self-center lg:justify-self-end"><PresentationSticker compact language={language} /></aside>
   </div>;
   if (slide.website) return <iframe
     src={slide.website.src} title={slide.website.title}
@@ -65,6 +78,8 @@ export default function PitchDeckClient({ deck }: { deck: PitchDeck }) {
   // This timestamp stays fixed throughout the presentation, including slide changes.
   const [startedAt] = useState(() => Date.now());
   const slide = deck.slides[index];
+  const language = deck.language ?? "de";
+  const t = UI[language];
   const next = useCallback(() => setIndex((value) => Math.min(value + 1, deck.slides.length - 1)), [deck.slides.length]);
   const previous = useCallback(() => setIndex((value) => Math.max(value - 1, 0)), []);
   const fullscreen = useCallback(() => {
@@ -90,17 +105,17 @@ export default function PitchDeckClient({ deck }: { deck: PitchDeck }) {
     setCopied(true);
     setTimeout(() => setCopied(false), 2500);
   }
-  return <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col">
+  return <div lang={language} className="min-h-screen bg-slate-950 text-slate-100 flex flex-col">
     <header className="sticky top-0 z-40 bg-slate-950/95 border-b border-slate-800 print:hidden">
       <div className="max-w-7xl mx-auto h-16 px-4 sm:px-6 flex items-center justify-between gap-4">
         <div className="flex min-w-0 items-center gap-3">
-          <Link href="/pitch" aria-label="Zurück zur Pitch-Übersicht" className="rounded-lg border border-slate-700 p-2"><ArrowLeft className="h-4 w-4" /></Link>
+          <Link href="/pitch" aria-label={t.back} className="rounded-lg border border-slate-700 p-2"><ArrowLeft className="h-4 w-4" /></Link>
           <h1 className="truncate text-base font-semibold">{deck.title}</h1>
         </div>
         <div className="flex shrink-0 items-center gap-2">
-          <button type="button" onClick={() => setScrollMode((value) => !value)} className="rounded-lg border border-slate-700 px-3 py-2 text-sm">{scrollMode ? "Folien anzeigen" : "Alle Folien"}</button>
-          <button type="button" onClick={copyLink} aria-label="Präsentationslink kopieren" className="rounded-lg border border-slate-700 p-2">{copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}</button>
-          <button type="button" onClick={fullscreen} aria-label="Vollbild umschalten" className="hidden sm:block rounded-lg border border-slate-700 p-2">{isFullscreen ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}</button>
+          <button type="button" onClick={() => setScrollMode((value) => !value)} className="rounded-lg border border-slate-700 px-3 py-2 text-sm">{scrollMode ? t.showSlides : t.allSlides}</button>
+          <button type="button" onClick={copyLink} aria-label={t.copyLink} className="rounded-lg border border-slate-700 p-2">{copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}</button>
+          <button type="button" onClick={fullscreen} aria-label={t.fullscreen} className="hidden sm:block rounded-lg border border-slate-700 p-2">{isFullscreen ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}</button>
         </div>
       </div>
       {!scrollMode && <div className="h-1 bg-slate-900"><div className="h-1 bg-emerald-500 transition-all" style={{ width: `${(index + 1) / deck.slides.length * 100}%` }} /></div>}
@@ -109,20 +124,20 @@ export default function PitchDeckClient({ deck }: { deck: PitchDeck }) {
       {scrollMode ? <div className="space-y-16">{deck.slides.map((item) => <section key={item.id} className="space-y-5 border-b border-slate-800 pb-12">
         <p className="text-sm text-emerald-400">{item.stepLabel} · {deck.badge}</p>
         <h2 className="text-3xl font-bold">{item.title}</h2><p className="text-lg text-slate-300">{item.lead}</p>
-        <SlideBody slide={item} startedAt={startedAt} />
+        <SlideBody slide={item} startedAt={startedAt} language={language} />
       </section>)}</div> : <section key={slide.id} className={slide.layout === "event-outlook" ? "space-y-4" : "space-y-5"}>
-        <div className="flex justify-between gap-4 text-sm text-emerald-400"><span>{slide.stepLabel} · {deck.badge}</span><span className="text-slate-400">Folie {index + 1} / {deck.slides.length}</span></div>
+        <div className="flex justify-between gap-4 text-sm text-emerald-400"><span>{slide.stepLabel} · {deck.badge}</span><span className="text-slate-400">{t.slide} {index + 1} / {deck.slides.length}</span></div>
         <h2 className={`text-3xl md:text-4xl ${["collected-evidence", "event-outlook"].includes(slide.layout) ? "lg:text-4xl" : "lg:text-5xl"} font-bold leading-tight`}>{slide.title}</h2>
         {slide.lead && <p className="max-w-6xl text-lg leading-relaxed text-slate-300">{slide.lead}</p>}
-        <SlideBody slide={slide} startedAt={startedAt} />
+        <SlideBody slide={slide} startedAt={startedAt} language={language} />
       </section>}
     </main>
     {!scrollMode && <footer className="sticky bottom-0 z-30 bg-slate-950/95 border-t border-slate-800 py-3 px-4 print:hidden">
       <div className="max-w-7xl mx-auto flex justify-between items-center gap-4">
         <span className="text-sm text-slate-400">{index + 1} / {deck.slides.length}</span>
-        <div className="hidden md:flex gap-2">{deck.slides.map((item, position) => <button key={item.id} type="button" onClick={() => setIndex(position)} aria-label={`Zu Folie ${position + 1} springen`} aria-current={position === index ? "step" : undefined} className={`h-2 rounded-full ${position === index ? "w-8 bg-emerald-400" : "w-2 bg-slate-700"}`} />)}</div>
-        <div className="flex gap-2"><button type="button" onClick={previous} disabled={index === 0} className="flex items-center gap-1 rounded-lg border border-slate-700 px-3 py-2 disabled:opacity-40"><ChevronLeft className="h-4 w-4" />Zurück</button>
-          <button type="button" onClick={next} disabled={index === deck.slides.length - 1} className="flex items-center gap-1 rounded-lg bg-emerald-500 px-3 py-2 font-semibold text-slate-950 disabled:opacity-40">Weiter<ChevronRight className="h-4 w-4" /></button></div>
+        <div className="hidden md:flex gap-2">{deck.slides.map((item, position) => <button key={item.id} type="button" onClick={() => setIndex(position)} aria-label={`${t.jumpTo} ${position + 1}`} aria-current={position === index ? "step" : undefined} className={`h-2 rounded-full ${position === index ? "w-8 bg-emerald-400" : "w-2 bg-slate-700"}`} />)}</div>
+        <div className="flex gap-2"><button type="button" onClick={previous} disabled={index === 0} className="flex items-center gap-1 rounded-lg border border-slate-700 px-3 py-2 disabled:opacity-40"><ChevronLeft className="h-4 w-4" />{t.previous}</button>
+          <button type="button" onClick={next} disabled={index === deck.slides.length - 1} className="flex items-center gap-1 rounded-lg bg-emerald-500 px-3 py-2 font-semibold text-slate-950 disabled:opacity-40">{t.next}<ChevronRight className="h-4 w-4" /></button></div>
       </div>
     </footer>}
   </div>;

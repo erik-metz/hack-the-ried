@@ -29,7 +29,7 @@ export async function generateMetadata({
   }
 
   return {
-    title: `${deck.title} · Pitch-Präsentation | HackTheRied`,
+    title: `${deck.title} · ${deck.language === "en" ? "Pitch presentation" : "Pitch-Präsentation"} | HackTheRied`,
     description: deck.summary,
     robots: {
       index: false,

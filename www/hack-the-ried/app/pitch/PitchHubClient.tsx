@@ -48,6 +48,8 @@ export default function PitchHubClient() {
         return <Users className="w-6 h-6 text-teal-400" />;
       case "wirtschaft":
         return <Briefcase className="w-6 h-6 text-amber-400" />;
+      case "allgemein":
+        return <Sparkles className="w-6 h-6 text-emerald-400" />;
       case "umwelt":
         return <Sprout className="w-6 h-6 text-emerald-400" />;
       default:
@@ -203,7 +205,7 @@ export default function PitchHubClient() {
                     </button>
                   </div>
 
-                  <button type="button" onClick={() => setHandoutDeck(deck)} className="flex items-center justify-center gap-2 rounded-xl border border-slate-700 py-2.5 text-sm text-slate-200" aria-label={`One-Pager-Handout: ${deck.badge}`}><FileText className="h-4 w-4" />One-Pager-Handout</button>
+                  {(deck.language ?? "de") === "de" && <button type="button" onClick={() => setHandoutDeck(deck)} className="flex items-center justify-center gap-2 rounded-xl border border-slate-700 py-2.5 text-sm text-slate-200" aria-label={`One-Pager-Handout: ${deck.badge}`}><FileText className="h-4 w-4" />One-Pager-Handout</button>}
                   <div className="flex items-center justify-between text-[11px] text-slate-400 px-1 pt-1">
                     <span className="font-mono text-slate-400">/pitch/{deck.slug}</span>
                     <Link

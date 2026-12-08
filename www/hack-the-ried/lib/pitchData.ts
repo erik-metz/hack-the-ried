@@ -127,6 +127,8 @@ export interface PitchSlide {
   lead: string;
   layout: SlideLayout;
   outlook?: {
+    /** Optional replacement for the default info-event card. */
+    firstStep?: { kicker: string; title: string; note: string };
     infoMonth: string;
     infoTiming: string;
     hackathonDays: string;
@@ -159,12 +161,16 @@ export interface PitchSlide {
   };
 }
 
+export type PitchLanguage = "de" | "en";
+
 export interface PitchDeck {
   slug: string;
   title: string;
   subtitle: string;
   targetAudience: string;
-  category: "politik" | "bildung" | "wirtschaft" | "presse";
+  category: "politik" | "bildung" | "wirtschaft" | "presse" | "allgemein";
+  /** Presentation language, German unless stated otherwise. */
+  language?: PitchLanguage;
   badge: string;
   accentColor: "emerald" | "sky" | "violet" | "amber";
   estimatedMinutes: number;
@@ -1079,7 +1085,424 @@ export const WIRTSCHAFT_DECK: PitchDeck = {
   ],
 };
 
+export const ALLGEMEIN_DECK: PitchDeck = {
+  slug: "allgemein",
+  title: "HackTheRied: Offene Daten, eigene Sensoren und ein Hackathon fürs Ried",
+  subtitle:
+    "Eine Bürgerinitiative für das Ried: vorhandene Daten nutzen, eigene Sensoren bauen und beim Hackathon gemeinsam Ideen entwickeln.",
+  targetAudience: "Alle Interessierten, Netzwerktreffen und Veranstaltungen",
+  category: "allgemein",
+  language: "de",
+  badge: "Allgemein · Deutsch",
+  accentColor: "emerald",
+  estimatedMinutes: 8,
+  summary:
+    "Das Projekt im Überblick und eine Einladung zum Hackathon am 19.–20. Februar 2027. Ohne Bitte an eine bestimmte Zielgruppe, für Vorstellungsrunden, Netzwerktreffen und Veranstaltungen.",
+  slides: [
+    {
+      id: "allgemein-team",
+      stepNumber: 1,
+      stepLabel: "01",
+      eyebrow: "HackTheRied",
+      title: "Unser Team im Ried",
+      lead: "Wir sind drei Menschen aus der Region und möchten gemeinsam einen Hackathon für das Ried organisieren.",
+      layout: "team-showcase",
+      teamMembers: CORE_TEAM_MEMBERS,
+      bullets: [],
+    },
+    {
+      id: "allgemein-hackathon",
+      stepNumber: 2,
+      stepLabel: "02",
+      eyebrow: "HackTheRied",
+      title: "Was ist ein Hackathon?",
+      lead: "Ein Hackathon bringt Menschen zusammen, um für eine begrenzte Zeit gemeinsam an Ideen für unsere Region zu arbeiten.",
+      layout: "story",
+      bullets: [
+        {
+          title: "Gemeinsam an regionalen Fragen arbeiten",
+          description:
+            "Bürger, Jugendliche, Entwickler und Fachleute lernen voneinander und entwickeln erste Prototypen.",
+        },
+        {
+          title: "Offen für unterschiedliche Erfahrungen",
+          description:
+            "Programmieren ist keine Voraussetzung. Ortskenntnis, Fachwissen, Gestaltung und Neugier sind genauso gefragt.",
+        },
+      ],
+      imageVisual: {
+        src: "/pitch/hackathon-kamue-community.jpg",
+        alt: "Illustration gemeinsamer Projektarbeit beim Hackathon",
+        caption: "Idee für das gemeinsame Arbeiten im KAMÜ",
+      },
+    },
+    {
+      id: "allgemein-origin",
+      stepNumber: 3,
+      stepLabel: "03",
+      eyebrow: "HackTheRied",
+      title: "Der Ausgangspunkt: das Smart-City-Projekt",
+      lead: "Bürstadt und Lampertheim erheben bereits Messdaten. Wir möchten verstehen, was Bürger mit solchen Daten selbst entwickeln können.",
+      layout: "website",
+      website: {
+        src: "https://smartcity-system.de/buerstadt/dashboard_uebersicht",
+        title: "Smart-City-Dashboard Bürstadt und Lampertheim",
+      },
+    },
+    {
+      id: "allgemein-collected",
+      stepNumber: 4,
+      stepLabel: "04",
+      eyebrow: "HackTheRied",
+      title: "Unsere Datenbasis für den Hackathon",
+      lead: "Auf hack-the-ried.de tragen wir offene Daten aus dem Ried zusammen, etwa zu Umwelt, Verkehr, Energie und Statistik.",
+      layout: "website",
+      website: {
+        src: "/?cats=all#ried-map",
+        title: "HackTheRied: Karte der gesammelten Regionaldaten",
+      },
+    },
+    {
+      id: "allgemein-sensors",
+      stepNumber: 5,
+      stepLabel: "05",
+      eyebrow: "HackTheRied",
+      title: "Eigene Sensoren für das Ried",
+      lead: "Wo Daten fehlen, messen wir selbst. Dazu bauen wir gemeinsam smarte Sensoren.",
+      layout: "story",
+      bullets: [
+        {
+          title: "Selbst bauen und verstehen",
+          description:
+            "In Workshops bauen Jugendliche und Erwachsene eigene Messstationen und lernen, wie Messwerte entstehen.",
+        },
+        {
+          title: "Messlücken schließen",
+          description:
+            "Zum Beispiel Feinstaub und Luftqualität dort messen, wo bisher Daten fehlen. Teams können die Werte beim Hackathon untersuchen.",
+        },
+      ],
+      imageVisual: {
+        src: "/pitch/sensor-hardware-kit.jpg",
+        alt: "Sensorbausatz für das gemeinsame Bildungsprojekt",
+        caption: "Eigene Messstationen ergänzen vorhandene Daten.",
+      },
+    },
+    {
+      id: "allgemein-data-connections",
+      stepNumber: 6,
+      stepLabel: "06",
+      eyebrow: "HackTheRied",
+      title: "Daten verbinden, Zusammenhänge erkennen",
+      lead: "Bisher getrennte Datenquellen ergeben gemeinsam ein genaueres Bild des Rieds.",
+      layout: "data-connections",
+    },
+    {
+      id: "allgemein-ausblick",
+      stepNumber: 7,
+      stepLabel: "07",
+      eyebrow: "HackTheRied",
+      title: "Der Weg zum Hackathon",
+      lead: "",
+      layout: "event-outlook",
+      outlook: {
+        firstStep: {
+          kicker: "01 · Entdecken",
+          title: "Daten und Karte erkunden",
+          note: "Auf hack-the-ried.de · Ideen sammeln, Teams finden",
+        },
+        infoMonth: "Heute",
+        infoTiming: "Ab sofort",
+        hackathonDays: "19.–20.",
+        hackathonMonth: "Februar 2027",
+        audiences: ["Schulen", "Quartiersbüro Bürstadt-Fortuna", "VHS · Erwachsene"],
+      },
+    },
+    {
+      id: "allgemein-mitmachen",
+      stepNumber: 8,
+      stepLabel: "08",
+      eyebrow: "HackTheRied",
+      title: "Mitmachen im Ried",
+      lead: "Für jede Erfahrung gibt es einen Einstieg. Alle Informationen stehen auf hack-the-ried.de.",
+      layout: "the-ask-commitment",
+      bullets: [],
+      specificAsks: [
+        {
+          id: "allgemein-teilnehmen",
+          title: "Beim Hackathon dabei sein",
+          description:
+            "Am 19.–20. Februar 2027 im Team an Ideen und ersten Prototypen für das Ried arbeiten.",
+          commitmentType: "praesenz",
+          tag: "Teilnehmen",
+          actionText: "Anmelden",
+        },
+        {
+          id: "allgemein-sensor",
+          title: "Einen Sensor bauen",
+          description:
+            "An einem Workshop teilnehmen und mit einer eigenen Messstation Daten für das Ried beitragen.",
+          commitmentType: "schulen",
+          tag: "Mitbauen",
+          actionText: "Workshop finden",
+        },
+        {
+          id: "allgemein-fragen",
+          title: "Fragen und Daten einbringen",
+          description:
+            "Welche Frage sollte im Ried untersucht werden? Hinweise auf offene Daten und Fachwissen helfen den Teams.",
+          commitmentType: "daten",
+          tag: "Beitragen",
+          actionText: "Idee einreichen",
+        },
+        {
+          id: "allgemein-weitersagen",
+          title: "Weitersagen und unterstützen",
+          description:
+            "Schulen, Vereine, Unternehmen und Nachbarn auf das Projekt aufmerksam machen. Material, Sachpreise oder Mentoring sind willkommen.",
+          commitmentType: "finanzen",
+          tag: "Unterstützen",
+          actionText: "Kontakt aufnehmen",
+        },
+      ],
+    },
+    {
+      id: "allgemein-bonus",
+      stepNumber: 9,
+      stepLabel: "09",
+      eyebrow: "HackTheRied",
+      title: "Bewegung im Ried",
+      lead: "",
+      layout: "collected-evidence",
+      bullets: [],
+    },
+  ],
+};
+
+export const CORE_TEAM_MEMBERS_EN: TeamMember[] = [
+  {
+    name: "Rüdiger Engert",
+    location: "Bürstadt",
+    role: "KAMÜ, culture and civic initiative",
+    imageSrc: "/pitch/ruediger-engert.jpg",
+    bio: "Founder of KAMÜ in the former Engert Agrarmarkt. Brings the meeting place and the connection to local residents.",
+    highlights: [],
+  },
+  {
+    name: "Michael Binzen",
+    location: "Bürstadt",
+    role: "Software, open data and youth mentoring",
+    imageSrc: "/pitch/michael-binzen.jpg",
+    bio: "Brings experience from railway IT and as a mentor at Jugend hackt. Connects data ideas with hands-on project work.",
+    highlights: [],
+  },
+  {
+    name: "Erik Metz",
+    location: "Nordheim / Ried",
+    role: "Sensor building and the HackTheRied website",
+    imageSrc: "/pitch/erik-metz.jpg",
+    bio: "Brings experience in automation and IoT. Digital Fellow at MIT and developer of the platform.",
+    highlights: [],
+  },
+];
+
+export const GENERAL_DECK: PitchDeck = {
+  slug: "general",
+  title: "HackTheRied: Open data, home-built sensors and a hackathon for the Ried",
+  subtitle:
+    "A civic initiative for the Ried region in southern Hesse: use existing data, build our own sensors and develop ideas together at a hackathon.",
+  targetAudience: "English-speaking audiences, networks and events",
+  category: "allgemein",
+  language: "en",
+  badge: "General · English",
+  accentColor: "emerald",
+  estimatedMinutes: 8,
+  summary:
+    "The project at a glance and an invitation to the hackathon on 19–20 February 2027. English version of the general deck, without an ask aimed at a specific audience.",
+  slides: [
+    {
+      id: "general-team",
+      stepNumber: 1,
+      stepLabel: "01",
+      eyebrow: "HackTheRied",
+      title: "Our team in the Ried",
+      lead: "We are three people from the region who want to organise a hackathon for the Ried together.",
+      layout: "team-showcase",
+      teamMembers: CORE_TEAM_MEMBERS_EN,
+      bullets: [],
+    },
+    {
+      id: "general-hackathon",
+      stepNumber: 2,
+      stepLabel: "02",
+      eyebrow: "HackTheRied",
+      title: "What is a hackathon?",
+      lead: "A hackathon brings people together to work on ideas for our region within a limited time.",
+      layout: "story",
+      bullets: [
+        {
+          title: "Working together on local questions",
+          description:
+            "Residents, young people, developers and experts learn from each other and build first prototypes.",
+        },
+        {
+          title: "Open to all kinds of experience",
+          description:
+            "Coding is not a requirement. Local knowledge, expertise, design skills and curiosity matter just as much.",
+        },
+      ],
+      imageVisual: {
+        src: "/pitch/hackathon-kamue-community.jpg",
+        alt: "Illustration of people working together at the hackathon",
+        caption: "Our idea of working together at KAMÜ",
+      },
+    },
+    {
+      id: "general-origin",
+      stepNumber: 3,
+      stepLabel: "03",
+      eyebrow: "HackTheRied",
+      title: "The starting point: the smart city project",
+      lead: "Bürstadt and Lampertheim already collect measurement data. We want to find out what residents can build with such data themselves.",
+      layout: "website",
+      website: {
+        src: "https://smartcity-system.de/buerstadt/dashboard_uebersicht",
+        title: "Smart city dashboard for Bürstadt and Lampertheim",
+      },
+    },
+    {
+      id: "general-collected",
+      stepNumber: 4,
+      stepLabel: "04",
+      eyebrow: "HackTheRied",
+      title: "Our data foundation for the hackathon",
+      lead: "On hack-the-ried.de we bring together open data from the Ried, for example on environment, traffic, energy and statistics.",
+      layout: "website",
+      website: {
+        src: "/?cats=all#ried-map",
+        title: "HackTheRied: map of the collected regional data",
+      },
+    },
+    {
+      id: "general-sensors",
+      stepNumber: 5,
+      stepLabel: "05",
+      eyebrow: "HackTheRied",
+      title: "Our own sensors for the Ried",
+      lead: "Where data is missing, we measure it ourselves. To do that, we build smart sensors together.",
+      layout: "story",
+      bullets: [
+        {
+          title: "Build it, understand it",
+          description:
+            "In workshops, young people and adults build their own measuring stations and learn how readings come about.",
+        },
+        {
+          title: "Filling the gaps",
+          description:
+            "For example, measuring particulate matter and air quality where no data exists yet. Teams can explore the readings at the hackathon.",
+        },
+      ],
+      imageVisual: {
+        src: "/pitch/sensor-hardware-kit.jpg",
+        alt: "Sensor kit for the shared learning project",
+        caption: "Our own stations complement existing data.",
+      },
+    },
+    {
+      id: "general-data-connections",
+      stepNumber: 6,
+      stepLabel: "06",
+      eyebrow: "HackTheRied",
+      title: "Connecting data, spotting patterns",
+      lead: "Data sources that used to be separate give a clearer picture of the Ried when combined.",
+      layout: "data-connections",
+    },
+    {
+      id: "general-outlook",
+      stepNumber: 7,
+      stepLabel: "07",
+      eyebrow: "HackTheRied",
+      title: "The road to the hackathon",
+      lead: "",
+      layout: "event-outlook",
+      outlook: {
+        firstStep: {
+          kicker: "01 · Explore",
+          title: "Explore the data and map",
+          note: "On hack-the-ried.de · collect ideas, find a team",
+        },
+        infoMonth: "Today",
+        infoTiming: "Starting now",
+        hackathonDays: "19–20",
+        hackathonMonth: "February 2027",
+        audiences: ["Schools", "Bürstadt-Fortuna neighbourhood office", "Adult education centre (VHS)"],
+      },
+    },
+    {
+      id: "general-join",
+      stepNumber: 8,
+      stepLabel: "08",
+      eyebrow: "HackTheRied",
+      title: "Get involved in the Ried",
+      lead: "There is a way in for every kind of experience. All details are on hack-the-ried.de.",
+      layout: "the-ask-commitment",
+      bullets: [],
+      specificAsks: [
+        {
+          id: "general-participate",
+          title: "Join the hackathon",
+          description:
+            "Work in a team on ideas and first prototypes for the Ried on 19–20 February 2027.",
+          commitmentType: "praesenz",
+          tag: "Take part",
+          actionText: "Sign up",
+        },
+        {
+          id: "general-sensor",
+          title: "Build a sensor",
+          description:
+            "Join a workshop and contribute data for the Ried with your own measuring station.",
+          commitmentType: "schulen",
+          tag: "Build",
+          actionText: "Find a workshop",
+        },
+        {
+          id: "general-questions",
+          title: "Bring questions and data",
+          description:
+            "Which question should be explored in the Ried? Pointers to open data and expert knowledge help the teams.",
+          commitmentType: "daten",
+          tag: "Contribute",
+          actionText: "Share an idea",
+        },
+        {
+          id: "general-spread",
+          title: "Spread the word and support us",
+          description:
+            "Tell schools, clubs, companies and neighbours about the project. Materials, prizes or mentoring are welcome.",
+          commitmentType: "finanzen",
+          tag: "Support",
+          actionText: "Get in touch",
+        },
+      ],
+    },
+    {
+      id: "general-bonus",
+      stepNumber: 9,
+      stepLabel: "09",
+      eyebrow: "HackTheRied",
+      title: "Movement in the Ried",
+      lead: "",
+      layout: "collected-evidence",
+      bullets: [],
+    },
+  ],
+};
+
 export const PITCH_DECKS: PitchDeck[] = [
+  ALLGEMEIN_DECK,
+  GENERAL_DECK,
   POLITIK_DECK,
   PRESSE_DECK,
   SCHULEN_DECK,
