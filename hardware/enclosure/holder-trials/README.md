@@ -102,6 +102,11 @@ kleiner ausfällt.
 
 - **Antennendichtung (`antenna_bulkhead_seal`):** Die N-Buchse bringt ihren
   eigenen Dichtring mit. Das Gehäuse braucht dort nur eine ebene Dichtfläche.
+- **Mikrofon-Dichtring (`microphone_acoustic_gasket`):** Der harte TPU-Ring
+  (Ø 7/3,4 × 2) beruhte auf der groben Fusion-Hülle. Er liegt lose im
+  Halterfenster, sitzt halb auf dem Mikrofongehäuse und lässt sich nicht
+  zusammendrücken. Für R8 wird die Schallführung neu geplant, sobald die
+  echte Platine vermessen ist.
 
 ## SPS30
 
