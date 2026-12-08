@@ -84,6 +84,20 @@ sind jetzt 45°-Schrägen:
 - **R8:** Das Gehäuse braucht die Senkung an der Kabeldurchführung sowie die
   kegelige Tasche und Senkung am Quarzfenster, wie in den Wandproben.
 
+## TPU-Niet
+
+Der R7-Niet ließ sich nicht durch die Halterösen drücken. Sein massiver
+Widerhaken (Ø 4) sollte durch ein Loch mit Ø 3,2 mm, das gedruckt eher noch
+kleiner ausfällt.
+
+- **Löcher:** Ösen und Aufnahme haben jetzt Ø 3,5 mm. Der Kopf sitzt in einer
+  45°-Senkung.
+- **Widerhaken:** Ø 4,2 mm mit einem 1,2 mm breiten Schlitz. Er greift pro
+  Seite 0,35 mm und kann 0,6 mm einfedern.
+- **Aufnahme:** Sackloch mit Hinterschnitt und 45°-Decke, ohne Stützen
+  druckbar.
+- **R8:** Das Gehäuse übernimmt die Aufnahme aus `Niet_Aufnahme`.
+
 ## Für R8 entfallen
 
 - **Antennendichtung (`antenna_bulkhead_seal`):** Die N-Buchse bringt ihren
