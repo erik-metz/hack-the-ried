@@ -11,7 +11,7 @@ verschmolzen und konnte nicht federn.
 | RAK (RayDIY, [raydiy-trials](../raydiy-trials/README.md), Variante 40) | passt, für R8 übernehmen |
 | SPS30 (Grundplatte + 4 Clips) | passt, für R8 übernehmen |
 | N-Panel-Probe | passt |
-| TPU-Niet (groß), Dichtungen, Kabeldurchführung, Siebring, Quarzglas-Fenster (verschraubt) | Testdruck V5 offen |
+| TPU-Niet (groß), Dichtungen, Kabelverschraubung, Siebring, Quarzglas-Fenster (verschraubt) | Testdruck V5 offen |
 | Mikrofon, LTR-Kassette und -Führung, SCD41 | passt (V3) |
 | SHT41/SGP41 (gleiche Platine, ein Halter) | passt (V3) |
 | BME688 | passt (V4) |
@@ -66,20 +66,25 @@ gemessen. Bei SHT41, SGP41, SCD41 und LTR390 hat der Druck sie bestätigt.
   etwa 0,4 mm.
 - **R8:** Die Gehäuseaufnahme muss den neuen Riegel übernehmen.
 
-## Kabeldurchführung (TPU)
+## Kabelverschraubung
 
-Die R7-Teile ließen sich nicht ohne Stützen drucken: Die Kabeldurchführung hat
-einen 1,5 mm breiten waagerechten Kragen, der Dichtring zwei Stufen. Alle Stufen
-sind jetzt 45°-Schrägen:
+Die gedruckte TPU-Kabeldurchführung ließ sich nicht durch das Wandloch
+drücken, weil das harte TPU nicht nachgibt. Sie ist jetzt wie eine
+M-Kabelverschraubung aufgebaut und wird von Hand ohne Werkzeug montiert.
 
-- **Kabeldurchführung:** Der innere Kragen ist ein Kegel und sitzt in einer
-  0,8 mm tiefen Senkung an der Wandinnenseite. Beim Eindrücken von außen führt
-  er den Stopfen. Statt eines 4 mm dicken Vollstopfens gibt es außen eine
-  Membran, 0,6 oder 1,0 mm dick. Sie hat ein gedrucktes Loch (Ø 3) für das
-  Kabel (Ø 4), das es um gut 30 % aufdehnt. Der Trichter dahinter (Ø 6) lässt
-  der umgeklappten Membran 1 mm Platz.
-- **R8:** Das Gehäuse braucht die Senkung an der Kabeldurchführung wie in der
-  Wandprobe.
+- **Körper (PETG):** Flansch innen auf einer 0,8 mm dicken TPU-Flachdichtung,
+  Gewinde mit 1,5 mm Steigung durch ein glattes Wandloch (Ø 15,5).
+- **Gegenmutter (PETG):** Wird außen von Hand angezogen und klemmt den
+  Körper an die Wand.
+- **Dichthülse (TPU):** Ø 8 × 6 mm, Bohrung Ø 4,4. Sie gleitet leicht über
+  das Kabel (Ø 4).
+- **Druckkappe (PETG):** Wird aufgeschraubt, bis sie auf dem Körper aufsitzt.
+  Dabei wird die Hülse 1 mm kürzer gedrückt. Weil der Körper sie außen
+  einschließt, weicht sie nach innen aus. Die Bohrung schließt sich
+  rechnerisch auf Ø 3,7 und klemmt das Kabel.
+- **Griffe:** Flansch, Mutter und Kappe haben Fingermulden.
+- **R8:** Das Gehäuse braucht nur ein glattes Loch mit Ø 15,5, innen mit
+  Ø 22 und außen mit Ø 22 ebener Fläche.
 
 ## Quarzglas-Fenster (verschraubt)
 
