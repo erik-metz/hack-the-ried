@@ -282,32 +282,60 @@ def septum_wall():
             .cut(cone(4, 4.8, 0.8, 1.6)).cut(cyl(4.8, 1, (0, 0, 2.4))))
 
 
-ROOF_T = 6 / 2.96 ** 0.5  # R7 roof over the quartz window
-BACK = -ROOF_T - 0.8
+# Quartz window, screwed. Hard TPU cannot stretch over the glass edge
+# (R7 lip: 0.55 mm per side, about 6 % hoop strain), so a PETG ring screws
+# into a boss on the inside of the wall and presses the glass (Ø 20 x 2)
+# between two flat TPU gaskets onto the wall around the Ø 17 aperture.
+# Coordinates: z = 0 outer wall face (on the bed), wall up to WALL_T.
+WALL_T = 2.4
+GLASS_R, GLASS_T = 10.0, 2.0
+GASKET_T = 0.8
+POCKET_R = 10.6
+APERTURE_R = 8.5
+PITCH = 1.5
+RING_MINOR, RING_MAJOR = 11.6, 12.35  # 45-degree flanks, depth 0.75
+THREAD_GAP = 0.25  # radial clearance per side
+SQUEEZE = 0.4  # ring stops on the ledge after 0.4 mm gasket squeeze
+LEDGE_Z = WALL_T + 2 * GASKET_T + GLASS_T - SQUEEZE
+THREAD_LEN = 4.5
+BOSS_R = RING_MAJOR + THREAD_GAP + 1.6
 
 
-def quartz_grommet():
-    """R7 grommet (z = 0 is the outer roof face, glass Ø 20 x 2 flush) with
-    every step turned into a 45-degree slope: conical back flange, conical
-    outer collar in a countersink, conical lip over the glass."""
-    part = fuse(
-        cone(12, 11.2, 0.8, BACK),
-        cyl(11.2, -1.0 - BACK, (0, 0, BACK)),
-        cone(11.2, 12, 0.8, -1.0),
-        cyl(12, 0.2, (0, 0, -0.2)),
-        cone(12, 11.2, 0.6, 0),
-    )
-    return (part.cut(cyl(8.8, -1.9 - BACK + 0.1, (0, 0, BACK - 0.1)))
-            .cut(cyl(10.05, 2, (0, 0, -2)))
-            .cut(cone(10.05, 9.45, 0.6, 0)).cut(cyl(9.45, 1, (0, 0, 0.5))))
+def thread(r_base, r_tip, z0, length):
+    """Helical 45-degree tooth from r_base to r_tip, trimmed to z0..z0+length."""
+    half = PITCH / 2 - 0.05
+    sgn = 1 if r_tip > r_base else -1
+    rb = r_base - sgn * 0.1  # overlap into the core
+    prof = (cq.Workplane("XZ").polyline([(rb, -half), (r_tip, 0), (rb, half)]).close()
+            .wire().val().translate((0, 0, z0 - PITCH)))
+    helix = cq.Wire.makeHelix(PITCH, length + 2 * PITCH, r_base, center=cq.Vector(0, 0, z0 - PITCH))
+    tooth = cq.Solid.sweep(prof, [], helix, isFrenet=True)
+    lo, hi = min(r_base, r_tip) - 0.3, max(r_base, r_tip) + 0.3
+    return tooth.intersect(cyl(hi, length, (0, 0, z0)).cut(cyl(lo, length + 2, (0, 0, z0 - 1))))
+
+
+def quartz_ring():
+    """PETG retaining ring, pressing face on the bed, coin slots on top."""
+    h = THREAD_LEN
+    part = fuse(cyl(RING_MINOR, h), thread(RING_MINOR, RING_MAJOR, 0, h)).cut(cyl(APERTURE_R, h + 2, (0, 0, -1)))
+    for ang in (0, 90):
+        part = part.cut(box(1.6, 2 * RING_MAJOR + 2, 1.2, (0, 0, h - 0.6)).rotate((0, 0, 0), (0, 0, 1), ang))
+    return part
+
+
+def quartz_gasket():
+    return ring(POCKET_R - 0.2, APERTURE_R + 0.1, GASKET_T)
 
 
 def quartz_wall():
-    """Roof coupon with the R7 back ring, printed on the back ring."""
-    z0 = BACK - 1.6
-    part = cyl(13.5, -z0, (0, 0, z0)).cut(cyl(8.8, 10, (0, 0, z0 - 1)))
-    part = part.cut(cone(12.05, 11.2, 0.85, BACK)).cut(cyl(11.2, 10, (0, 0, BACK)))
-    return part.cut(cone(11.2, 12.0, 0.8, -1.0)).cut(cyl(12.0, 0.2, (0, 0, -0.2)))
+    """Wall coupon with the threaded boss, printed outer face down."""
+    top = LEDGE_Z + THREAD_LEN
+    minor_b, major_b = RING_MINOR + THREAD_GAP, RING_MAJOR + THREAD_GAP
+    part = fuse(rr(36, 36, WALL_T, (0, 0, WALL_T / 2), 3), cyl(BOSS_R, top - WALL_T, (0, 0, WALL_T)))
+    part = part.cut(cyl(APERTURE_R, 20, (0, 0, -1)))
+    part = part.cut(cyl(POCKET_R, LEDGE_Z - WALL_T + 0.01, (0, 0, WALL_T)))
+    part = part.cut(cyl(major_b, THREAD_LEN + 1, (0, 0, LEDGE_Z)))
+    return fuse(part, thread(major_b, minor_b, LEDGE_Z, THREAD_LEN))
 
 
 # Screened vent (R7 mesh_bezel): Ø 20 x 0.3 mesh in a TPU bezel, snapped
@@ -429,16 +457,21 @@ def main():
         "slot_collapse_per_side_mm": SLOT / 2,
         "thinnest_wall_mm": round(SHANK - SLOT / 2, 2),
     }
-    septum, grommet = wire_septum(), quartz_grommet()
+    septum = wire_septum()
     parts_tpu = {}
     for m in ("0p6", "1p0"):
         name = f"Kabeldurchfuehrung_Membran_{m}"
         parts_tpu["TPU/" + name] = export(wire_septum(float(m.replace("p", "."))), tpu / f"{name}.stl")
     sw, qw = septum_wall(), quartz_wall()
     bezel, mw = mesh_bezel(), mesh_wall()
+    g = quartz_gasket()
+    stack = fuse(g.translate((0, 0, WALL_T)), cyl(GLASS_R, GLASS_T, (0, 0, WALL_T + GASKET_T)),
+                 g.translate((0, 0, WALL_T + GASKET_T + GLASS_T)))
+    qring = quartz_ring().rotate((0, 0, 0), (0, 0, 1), 180).translate((0, 0, LEDGE_Z))
     parts |= {
         **parts_tpu,
-        "TPU/Quarzglas_Dichtring": export(grommet, tpu / "Quarzglas_Dichtring.stl"),
+        "TPU/Quarzglas_Dichtung": export(quartz_gasket(), tpu / "Quarzglas_Dichtung_2x.stl", copies=2),
+        "Quarzglas_Schraubring": export(quartz_ring(), a.out / "Quarzglas_Schraubring.stl"),
         "Kabeldurchfuehrung_Wandprobe": export(sw, a.out / "Kabeldurchfuehrung_Wandprobe.stl"),
         "Quarzglas_Wandprobe": export(qw, a.out / "Quarzglas_Wandprobe.stl"),
         "TPU/Siebring": export(bezel, tpu / "Siebring.stl"),
@@ -478,9 +511,12 @@ def main():
         "tpu_in_wall_mm3": {
             "septum": round(overlap(septum, sw), 4),
         "cable_gap_to_funnel_mm": (CABLE_D / 2 + 1) - CABLE_D / 2,
-            "grommet": round(overlap(grommet, qw), 4),
-            "glass_in_grommet": round(overlap(grommet, cyl(10, 2, (0, 0, -2))), 4),
-            "glass_caught_lifted_0p3": round(overlap(grommet, cyl(10, 2, (0, 0, -1.7))), 3),
+            "quartz_stack_in_wall": round(overlap(stack, qw), 4),
+            # The ring's thread phase is 180 degrees from the boss's.
+            "ring_at_stop_in_wall": round(overlap(qring, qw), 4),
+            "ring_one_turn_out_in_wall": round(overlap(qring.translate((0, 0, PITCH)), qw), 4),
+            "gasket_squeeze_at_stop_mm3": round(overlap(qring, stack), 2),
+            "gasket_squeeze_at_stop_mm": SQUEEZE,
         },
     }
     (a.out / "checks.json").write_text(json.dumps(report, indent=1))

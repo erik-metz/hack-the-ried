@@ -11,7 +11,7 @@ verschmolzen und konnte nicht federn.
 | RAK (RayDIY, [raydiy-trials](../raydiy-trials/README.md), Variante 40) | passt, für R8 übernehmen |
 | SPS30 (Grundplatte + 4 Clips) | passt, für R8 übernehmen |
 | N-Panel-Probe | passt |
-| TPU-Niet (groß), Dichtungen, Kabeldurchführung, Quarzglas-Dichtring | Testdruck V5 offen |
+| TPU-Niet (groß), Dichtungen, Kabeldurchführung, Siebring, Quarzglas-Fenster (verschraubt) | Testdruck V5 offen |
 | Mikrofon, LTR-Kassette und -Führung, SCD41 | passt (V3) |
 | SHT41/SGP41 (gleiche Platine, ein Halter) | passt (V3) |
 | BME688 | passt (V4) |
@@ -66,7 +66,7 @@ gemessen. Bei SHT41, SGP41, SCD41 und LTR390 hat der Druck sie bestätigt.
   etwa 0,4 mm.
 - **R8:** Die Gehäuseaufnahme muss den neuen Riegel übernehmen.
 
-## Kabeldurchführung und Quarzglas-Dichtring (TPU)
+## Kabeldurchführung (TPU)
 
 Die R7-Teile ließen sich nicht ohne Stützen drucken: Die Kabeldurchführung hat
 einen 1,5 mm breiten waagerechten Kragen, der Dichtring zwei Stufen. Alle Stufen
@@ -78,11 +78,26 @@ sind jetzt 45°-Schrägen:
   Membran, 0,6 oder 1,0 mm dick. Sie hat ein gedrucktes Loch (Ø 3) für das
   Kabel (Ø 4), das es um gut 30 % aufdehnt. Der Trichter dahinter (Ø 6) lässt
   der umgeklappten Membran 1 mm Platz.
-- **Quarzglas-Dichtring:** Hinterer Kragen, äußerer Kragen und die Lippe über
-  dem Glas sind kegelig. Die Lippe steht 0,6 statt 0,4 mm vor und deckt das
-  Glas 0,55 mm ab.
-- **R8:** Das Gehäuse braucht die Senkung an der Kabeldurchführung sowie die
-  kegelige Tasche und Senkung am Quarzfenster, wie in den Wandproben.
+- **R8:** Das Gehäuse braucht die Senkung an der Kabeldurchführung wie in der
+  Wandprobe.
+
+## Quarzglas-Fenster (verschraubt)
+
+Der einteilige TPU-Dichtring funktionierte nicht. Leer ließ er sich in die
+Wand drücken, aber das Glas (Ø 20 × 2) ging danach nicht über die Lippe,
+und mit eingelegtem Glas ging der Ring nicht mehr durchs Loch. Das harte TPU
+müsste sich am Lippenrand um etwa 6 % dehnen. Ein breiterer Ring ändert daran
+nichts, denn die Dehnung hängt nur vom Überstand über dem Glas ab.
+
+- **Aufbau:** Auf der Wandinnenseite steht ein Gewindedom. Darin liegen
+  TPU-Dichtung, Glas und TPU-Dichtung (je 0,8 mm). Ein PETG-Schraubring
+  presst sie gegen die Wand um die Öffnung (Ø 17).
+- **Gewinde:** 1,5 mm Steigung, 45°-Flanken, 0,25 mm Spiel pro Seite. Dom
+  und Ring drucken sich ohne Stützen.
+- **Anschlag:** Nach 0,4 mm Zusammendrücken sitzt der Ring auf einer Stufe
+  im Dom. Das begrenzt die Kraft auf das Glas.
+- **R8:** Das Gehäuse bekommt diesen Dom innen am Dach. Das setzt voraus,
+  dass das Dach mit der Außenseite auf dem Bett gedruckt wird.
 
 ## TPU-Niet
 
@@ -108,9 +123,7 @@ sauber drucken. Der neue ist für TPU bemessen:
 Die zwei runden Lüftungsöffnungen haben ein Gitter (Ø 20 × 0,3) in einem
 TPU-Ring, Form wie R7 `mesh_bezel`. Der Ring sitzt in einem Loch mit
 Ø 18,4 mm in der 2,4 mm dicken Wand und rastet innen in einer 45°-Senkung
-ein. `Sieb_Wandprobe` ist dieses Wandstück. Beim Quarzglas-Dichtring wird
-erst der leere Ring eingesetzt und dann das Glas, sonst lässt er sich nicht
-zusammendrücken.
+ein. `Sieb_Wandprobe` ist dieses Wandstück.
 
 ## Für R8 entfallen
 
