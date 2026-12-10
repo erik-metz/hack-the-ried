@@ -314,13 +314,22 @@ def thread(r_base, r_tip, z0, length):
     return tooth.intersect(cyl(hi, length, (0, 0, z0)).cut(cyl(lo, length + 2, (0, 0, z0 - 1))))
 
 
+GRIP_R, GRIP_H = 17.0, 6.0  # hand knob above the boss
+
+
 def quartz_ring():
-    """PETG retaining ring, pressing face on the bed, coin slots on top."""
+    """PETG retaining ring with a fluted hand knob, screwed in without tools.
+    Pressing face at z = 0; printed knob down (see export). The knob starts
+    where the thread ends and lands on the boss rim at the same 0.4 mm squeeze
+    as the ledge. The thread is whole pitches inside a core of equal height:
+    OCC drops helix sweeps that a face cuts part-way."""
     h = THREAD_LEN
-    part = fuse(cyl(RING_MINOR, h), thread(RING_MINOR, RING_MAJOR, 0, h)).cut(cyl(APERTURE_R, h + 2, (0, 0, -1)))
-    for ang in (0, 90):
-        part = part.cut(box(1.6, 2 * RING_MAJOR + 2, 1.2, (0, 0, h - 0.6)).rotate((0, 0, 0), (0, 0, 1), ang))
-    return part
+    knob = fuse(cone(GRIP_R - 1, GRIP_R, 1, h), cyl(GRIP_R, GRIP_H - 2, (0, 0, h + 1)),
+                cone(GRIP_R, GRIP_R - 1, 1, h + GRIP_H - 1))
+    for i in range(9):  # finger flutes
+        knob = knob.cut(cyl(3, GRIP_H + 2, (GRIP_R + 1.5, 0, h - 1)).rotate((0, 0, 0), (0, 0, 1), i * 40))
+    part = fuse(fuse(cyl(RING_MINOR, h), thread(RING_MINOR, RING_MAJOR, 0, h)), knob)
+    return part.cut(cyl(APERTURE_R, h + GRIP_H + 2, (0, 0, -1)))
 
 
 def quartz_gasket():
@@ -471,7 +480,7 @@ def main():
     parts |= {
         **parts_tpu,
         "TPU/Quarzglas_Dichtung": export(quartz_gasket(), tpu / "Quarzglas_Dichtung_2x.stl", copies=2),
-        "Quarzglas_Schraubring": export(quartz_ring(), a.out / "Quarzglas_Schraubring.stl"),
+        "Quarzglas_Schraubring": export(quartz_ring(), a.out / "Quarzglas_Schraubring.stl", ((1, 0, 0), 180)),
         "Kabeldurchfuehrung_Wandprobe": export(sw, a.out / "Kabeldurchfuehrung_Wandprobe.stl"),
         "Quarzglas_Wandprobe": export(qw, a.out / "Quarzglas_Wandprobe.stl"),
         "TPU/Siebring": export(bezel, tpu / "Siebring.stl"),

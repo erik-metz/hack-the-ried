@@ -94,8 +94,13 @@ nichts, denn die Dehnung hängt nur vom Überstand über dem Glas ab.
   presst sie gegen die Wand um die Öffnung (Ø 17).
 - **Gewinde:** 1,5 mm Steigung, 45°-Flanken, 0,25 mm Spiel pro Seite. Dom
   und Ring drucken sich ohne Stützen.
-- **Anschlag:** Nach 0,4 mm Zusammendrücken sitzt der Ring auf einer Stufe
-  im Dom. Das begrenzt die Kraft auf das Glas.
+- **Werkzeuglos:** Über dem Gewinde sitzt ein Griffrad (Ø 34, 6 mm hoch,
+  neun Fingermulden, Kanten 1 mm gefast). Gedruckt wird der Ring mit dem
+  Griffrad auf dem Bett.
+- **Anschlag:** Nach 0,4 mm Zusammendrücken liegt das Griffrad auf dem Dom
+  auf und der Ring auf der Stufe im Dom. Das begrenzt die Kraft auf das Glas.
+- **Platz in R8:** Rund um das Fenster braucht das Griffrad innen Ø 34 frei
+  und genug Raum für zwei Finger.
 - **R8:** Das Gehäuse bekommt diesen Dom innen am Dach. Das setzt voraus,
   dass das Dach mit der Außenseite auf dem Bett gedruckt wird.
 
