@@ -11,7 +11,7 @@ verschmolzen und konnte nicht federn.
 | RAK (RayDIY, [raydiy-trials](../raydiy-trials/README.md), Variante 40) | passt, für R8 übernehmen |
 | SPS30 (Grundplatte + 4 Clips) | passt, für R8 übernehmen |
 | N-Panel-Probe | passt |
-| TPU-Niet, Dichtungen, Kabeldurchführung, Quarzglas-Dichtring | Testdruck V5 offen |
+| Schraubdom (M3), Dichtungen, Kabeldurchführung, Quarzglas-Dichtring | Testdruck V5 offen |
 | Mikrofon, LTR-Kassette und -Führung, SCD41 | passt (V3) |
 | SHT41/SGP41 (gleiche Platine, ein Halter) | passt (V3) |
 | BME688 | passt (V4) |
@@ -84,22 +84,22 @@ sind jetzt 45°-Schrägen:
 - **R8:** Das Gehäuse braucht die Senkung an der Kabeldurchführung sowie die
   kegelige Tasche und Senkung am Quarzfenster, wie in den Wandproben.
 
-## TPU-Niet
+## Halterbefestigung: M3 in PETG-Dom
 
-Der R7-Niet ließ sich nicht durch die Halterösen drücken. Sein massiver
-Widerhaken (Ø 4) sollte durch ein Loch mit Ø 3,2 mm, das gedruckt eher noch
-kleiner ausfällt.
+Die Halter werden mit M3-Schrauben (8 mm, Zylinder- oder Linsenkopf) direkt
+in Sacklöcher im Gehäuse geschraubt. Die Ösen haben Ø 3,5 mm mit
+45°-Senkung. Weil die Sacklöcher geschlossen sind, bleibt das Gehäuse dicht.
 
-- **Löcher:** Ösen und Aufnahme haben jetzt Ø 3,5 mm. Der Kopf sitzt in einer
-  45°-Senkung.
-- **Widerhaken:** Ø 4,2 mm mit einem 1,2 mm breiten Schlitz. Er greift pro
-  Seite 0,35 mm und kann 0,6 mm einfedern.
-- **Aufnahme:** Sackloch mit Hinterschnitt und 45°-Decke, ohne Stützen
-  druckbar.
-- **R8:** Das Gehäuse übernimmt die Aufnahme aus `Niet_Aufnahme`.
+- **Probe:** `Schraubdom_Probe` hat drei 8 mm tiefe Vorbohrungen mit Ø 2,5,
+  2,7 und 2,9 mm, markiert mit 1, 2 und 3 Punkten.
+- **R8:** übernimmt die Vorbohrung, die im Test fest greift und mehrmaliges
+  Ein- und Ausdrehen verträgt.
 
 ## Für R8 entfallen
 
+- **TPU-Niet:** Der geschlitzte Niet (Ø 4,7 Kopf, Schlitzhälften 0,9 mm)
+  war zu fein. TPU ließ sich in dieser Größe nicht sauber drucken. Ersetzt
+  durch M3-Schrauben, siehe oben.
 - **Antennendichtung (`antenna_bulkhead_seal`):** Die N-Buchse bringt ihren
   eigenen Dichtring mit. Das Gehäuse braucht dort nur eine ebene Dichtfläche.
 - **Mikrofon-Dichtring (`microphone_acoustic_gasket`):** Der harte TPU-Ring
