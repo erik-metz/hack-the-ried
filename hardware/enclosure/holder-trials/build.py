@@ -352,17 +352,58 @@ def fluted(r, h, z=0, n=9):
     return k
 
 
+# Wall coupons are case sections in the case's printing pose: floor on the
+# bed, side walls upright, so holes through a side wall run horizontally.
+# Local frame of a wall feature: z = axis into the case, +x = up in print;
+# LAY turns it into the printing pose.
+LAY = ((0, 1, 0), -90)
+
+
+def teardrop_wire(r, z):
+    a = r / 2 ** 0.5
+    return (cq.Workplane("XY", origin=(0, 0, z)).moveTo(a, a).lineTo(r * 2 ** 0.5, 0)
+            .lineTo(a, -a).threePointArc((-r, 0), (a, a)).wire().val())
+
+
+def teardrop(r, length, z=0):
+    """Horizontal hole: circle with a 45-degree roof towards +x (print up)."""
+    return cq.Solid.extrudeLinear(teardrop_wire(r, z), [], cq.Vector(0, 0, length))
+
+
+def teardrop_cone(r0, r1, h, z):
+    return cq.Solid.makeLoft([teardrop_wire(r0, z), teardrop_wire(r1, z + h)], True)
+
+
+def floor_and_wall(axis_z, height, depth, width=34):
+    """Side wall (outer face z = 0) standing on a strip of floor; the case's
+    outer floor face lies axis_z below the feature axis."""
+    fl = -axis_z
+    return fuse(box(height, width, WALL_T, (fl + height / 2, 0, WALL_T / 2)),
+                box(WALL_T, width, depth, (fl + WALL_T / 2, 0, depth / 2)))
+
+
+G_AXIS_Z = 12.5  # above the outer floor face; the Ø 22 knob clears it by 1.5
+
+
 def gland_wall():
-    """Wall coupon with the threaded boss, outer face down."""
+    """Case section, cable axis horizontal. The boss stands on the floor
+    (no overhang below it); the plain bores are teardrops, the thread and the
+    cones have 45-degree flanks, which print upright as well."""
     minor_b, major_b = G_MINOR + THREAD_GAP, G_MAJOR + THREAD_GAP
-    part = fuse(rr(34, 34, WALL_T, (0, 0, WALL_T / 2), 3),
-                cyl(G_BOSS_R, G_BOSS_TOP - WALL_T, (0, 0, WALL_T)))
-    part = part.cut(cyl(CABLE_HOLE, G_BOSS_TOP + 2, (0, 0, -1)))
-    part = part.cut(cyl(G_BORE_R, SEAT_Z + 1, (0, 0, -1)))
-    part = part.cut(cone(G_BORE_R, CABLE_HOLE, G_BORE_R - CABLE_HOLE, SEAT_Z))
+    fl = -G_AXIS_Z
+    part = fuse(floor_and_wall(G_AXIS_Z, 30, G_BOSS_TOP + 4),
+                cyl(G_BOSS_R, G_BOSS_TOP - WALL_T, (0, 0, WALL_T)),
+                box(G_AXIS_Z - WALL_T, 2 * G_BOSS_R, G_BOSS_TOP - WALL_T,
+                    ((fl + WALL_T) / 2, 0, (G_BOSS_TOP + WALL_T) / 2)))
+    part = part.cut(teardrop(CABLE_HOLE, G_BOSS_TOP + 2, -1))
+    part = part.cut(teardrop(G_BORE_R, SEAT_Z + 1, -1))
+    part = part.cut(teardrop_cone(G_BORE_R, CABLE_HOLE, G_BORE_R - CABLE_HOLE, SEAT_Z))
     part = part.cut(cyl(major_b, G_THREAD + 1, (0, 0, -1)))
     part = part.cut(cone(major_b, G_BORE_R, major_b - G_BORE_R, G_THREAD))  # 45-degree roof
-    return fuse(part, thread(major_b, minor_b, 0, G_THREAD))
+    part = fuse(part, thread(major_b, minor_b, 0, G_THREAD))
+    # Tooth tips at the top of the bore would hang in mid-air: trim them to
+    # a 45-degree roof that peaks at the thread root.
+    return part.cut(teardrop((major_b - 0.02) / 2 ** 0.5, G_THREAD + 1, -1))
 
 
 def gland_cap():
@@ -377,21 +418,27 @@ def gland_cap():
 
 
 def gland_sleeve():
-    """Assembled pose (before squeeze): cylinder, then a 45-degree tip that
-    sits 0.1 mm inside the seat. Printed tip up."""
+    """Assembled pose (before squeeze): teardrop prism matching the bore, then
+    a 45-degree tip that sits 0.1 mm inside the seat. The roof keys it, so it
+    cannot turn with the cap. Printed tip up."""
     z0 = G_PUSH_END - G_SQUEEZE
     tip = SLEEVE_RO - SLEEVE_RI
-    return fuse(cyl(SLEEVE_RO, SLEEVE_CYL, (0, 0, z0)),
-                cone(SLEEVE_RO, SLEEVE_RI + 0.01, tip, z0 + SLEEVE_CYL)).cut(
+    return fuse(teardrop(SLEEVE_RO, SLEEVE_CYL, z0),
+                teardrop_cone(SLEEVE_RO, SLEEVE_RI + 0.01, tip, z0 + SLEEVE_CYL)).cut(
         cyl(SLEEVE_RI, SLEEVE_CYL + tip + 2, (0, 0, z0 - 1)))
 
 
 # Screened vent (R7 mesh_bezel): Ø 20 x 0.3 mesh in a TPU bezel, snapped
 # into a Ø 18.4 wall hole with a 45-degree countersink on the inside.
-# Bezel z = 0 is the outside face; the wall sits at z 2.8..5.2.
+# Bezel z = 0 is the outside face; the wall sits at z 2.8..5.2. In the
+# upright side wall the hole is a teardrop (roof up to r 13); the flange is
+# Ø 28 instead of Ø 24 so it still covers the roof.
+MESH_AXIS_Z = 14.5  # R7 vent height above the outer floor face
+
+
 def mesh_bezel():
     bezel = fuse(
-        ring(12, 8.5, 2.8),
+        ring(14, 8.5, 2.8),
         ring(9.15, 8.5, 1.55, 2.8),
         cone(9.15, 10, 0.85, 4.35).cut(cyl(8.5, 1, (0, 0, 4.3))),
         ring(10, 8.5, 0.8, 5.2),
@@ -401,8 +448,8 @@ def mesh_bezel():
 
 
 def mesh_wall():
-    """2.4 mm wall coupon in bezel coordinates, printed countersink up."""
-    part = rr(30, 30, 2.4, (0, 0, 4.0), 3).cut(cyl(9.2, 5, (0, 0, 2)))
+    """Case section in bezel coordinates (+x up in print)."""
+    part = floor_and_wall(MESH_AXIS_Z, 32, 12).translate((0, 0, 2.8)).cut(teardrop(9.2, 5, 2))
     return part.cut(cone(9.2, 10.05, 0.85, 4.35)).cut(cyl(10.05, 1, (0, 0, 5.199)))
 
 
@@ -522,13 +569,13 @@ def main():
     qring = quartz_ring().rotate((0, 0, 0), (0, 0, 1), 180).translate((0, 0, LEDGE_Z))
     parts |= {
         "Kabelverschraubung_Kappe": export(gc, a.out / "Kabelverschraubung_Kappe.stl"),
-        "Kabelverschraubung_Wandprobe": export(gw, a.out / "Kabelverschraubung_Wandprobe.stl"),
+        "Kabelverschraubung_Wandprobe": export(gw, a.out / "Kabelverschraubung_Wandprobe.stl", LAY),
         "TPU/Kabelverschraubung_Dichthuelse": export(gs, tpu / "Kabelverschraubung_Dichthuelse.stl"),
         "TPU/Quarzglas_Dichtung": export(quartz_gasket(), tpu / "Quarzglas_Dichtung_2x.stl", copies=2),
         "Quarzglas_Schraubring": export(quartz_ring(), a.out / "Quarzglas_Schraubring.stl", ((1, 0, 0), 180)),
         "Quarzglas_Wandprobe": export(qw, a.out / "Quarzglas_Wandprobe.stl"),
         "TPU/Siebring": export(bezel, tpu / "Siebring.stl"),
-        "Sieb_Wandprobe": export(mw, a.out / "Sieb_Wandprobe.stl"),
+        "Sieb_Wandprobe": export(mw, a.out / "Sieb_Wandprobe.stl", LAY),
     }
     mesh_check = {
         "bezel_in_wall_mm3": round(overlap(bezel, mw), 4),

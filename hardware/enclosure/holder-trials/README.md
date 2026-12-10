@@ -66,6 +66,26 @@ gemessen. Bei SHT41, SGP41, SCD41 und LTR390 hat der Druck sie bestätigt.
   etwa 0,4 mm.
 - **R8:** Die Gehäuseaufnahme muss den neuen Riegel übernehmen.
 
+## Wandproben in Gehäuse-Drucklage
+
+Eine Wandprobe muss so gedruckt werden wie die Wand im Gehäuse, sonst prüft
+sie den falschen Druck. Das R7-Gehäuse liegt mit dem Boden (Rückseite) auf
+dem Bett. Die Seitenwände stehen senkrecht, die Dachschräge hat 35,5°.
+
+- **Siebe** sitzen in der unteren Seitenwand (−Y), die **Kabelverschraubung**
+  kommt in R8 ebenfalls dorthin, nahe am Boden. Beide Proben sind
+  Gehäuseausschnitte: ein Streifen Boden mit der senkrechten Wand darauf.
+  Ihre Löcher laufen waagerecht.
+- **Waagerechte Löcher** bekommen oben ein 45°-Dach (Tropfenform).
+  45°-Kegel und Gewinde mit 45°-Flanken drucken auch waagerecht ohne Stützen.
+  Nur die Zahnspitzen ganz oben im Innengewinde hängen frei, deshalb ist das
+  Gewinde dort auf das 45°-Dach gekürzt. Es greift trotzdem fast rundum.
+- **Niet-Aufnahmen** liegen im Boden. Die Probe ist schon so ausgerichtet.
+- **Quarzglas** sitzt in R7 in der 35,5°-Schräge. Dort lässt sich der
+  Gewindedom nicht ohne Stützen drucken, denn eine Flanke wird fast
+  waagerecht. Die Lage des Fensters ist für R8 noch offen; bis dahin prüft
+  die Probe nur Glas, Dichtung und Gewinde.
+
 ## Kabelverschraubung
 
 Die gedruckte TPU-Kabeldurchführung ließ sich nicht durch das Wandloch
@@ -73,19 +93,20 @@ drücken, weil das harte TPU nicht nachgibt. Jetzt trägt die Wand selbst das
 Gewinde. Außer der Wand gibt es nur zwei Teile, beide werden von Hand ohne
 Werkzeug montiert.
 
-- **Wand (PETG):** Innen steht ein Gewindedom (Ø 18,4, 14,4 mm hoch). Das
-  Innengewinde hat 1,5 mm Steigung, darüber folgen ein 45°-Dach, eine
-  Bohrung mit Ø 8,2 und ein 45°-Sitz für die Hülse.
-- **Dichthülse (TPU):** Ø 8 × 6 mm mit 45°-Spitze, Bohrung Ø 4,4. Sie
-  gleitet leicht über das Kabel (Ø 4).
+- **Wand (PETG):** Innen steht ein waagerechter Gewindedom (Ø 18,4, ragt
+  14,4 mm ins Gehäuse) auf dem Boden, Achse 12,5 mm über der Bodenaußenseite.
+  Das Innengewinde hat 1,5 mm Steigung, darüber folgen ein 45°-Dach, eine
+  Tropfenbohrung mit Ø 8,2 und ein 45°-Sitz für die Hülse.
+- **Dichthülse (TPU):** Tropfenform Ø 8 × 6 mm mit 45°-Spitze, Bohrung
+  Ø 4,4. Sie gleitet leicht über das Kabel (Ø 4) und kann sich in der
+  Tropfenbohrung nicht mitdrehen.
 - **Druckkappe (PETG):** Hat ein Griffrad (Ø 22) und einen Drücker mit Ø 8.
   Sie wird von außen eingedreht, bis das Griffrad an der Wand anliegt.
   Dabei drückt sie die Hülse 1 mm kürzer. Weil die Bohrung die Hülse
   einschließt, weicht sie nach innen aus. Ihre Bohrung schließt sich
   rechnerisch auf Ø 3,7 und klemmt das Kabel.
-- **R8:** Der Dom muss senkrecht zur Druckplatte stehen, also in einer Wand,
-  die mit der Außenseite auf dem Bett gedruckt wird (Boden oder Dach).
-  Außen braucht das Griffrad Ø 22 freie, ebene Fläche.
+- **R8:** In der unteren Seitenwand (−Y) nahe am Boden, das Kabel hängt im
+  Einsatz nach unten. Außen braucht das Griffrad Ø 22 freie, ebene Fläche.
 
 ## Quarzglas-Fenster (verschraubt)
 
@@ -107,8 +128,7 @@ nichts, denn die Dehnung hängt nur vom Überstand über dem Glas ab.
   auf und der Ring auf der Stufe im Dom. Das begrenzt die Kraft auf das Glas.
 - **Platz in R8:** Rund um das Fenster braucht das Griffrad innen Ø 34 frei
   und genug Raum für zwei Finger.
-- **R8:** Das Gehäuse bekommt diesen Dom innen am Dach. Das setzt voraus,
-  dass das Dach mit der Außenseite auf dem Bett gedruckt wird.
+- **R8:** Lage offen, siehe [Wandproben in Gehäuse-Drucklage](#wandproben-in-gehäuse-drucklage).
 
 ## TPU-Niet
 
@@ -133,8 +153,10 @@ sauber drucken. Der neue ist für TPU bemessen:
 
 Die zwei runden Lüftungsöffnungen haben ein Gitter (Ø 20 × 0,3) in einem
 TPU-Ring, Form wie R7 `mesh_bezel`. Der Ring sitzt in einem Loch mit
-Ø 18,4 mm in der 2,4 mm dicken Wand und rastet innen in einer 45°-Senkung
-ein. `Sieb_Wandprobe` ist dieses Wandstück.
+Ø 18,4 mm in der 2,4 mm dicken senkrechten Wand und rastet innen in einer
+45°-Senkung ein. Das Loch hat oben ein 45°-Dach bis r 13, deshalb ist der
+äußere Kragen Ø 28 statt Ø 24. `Sieb_Wandprobe` ist dieses Wandstück mit
+einem Streifen Boden, Lochmitte 14,5 mm über der Bodenaußenseite wie in R7.
 
 ## Für R8 entfallen
 
