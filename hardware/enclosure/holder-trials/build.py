@@ -79,7 +79,7 @@ def catches(part, ex, ey, t_min, nose_x, root_x):
 # at z = 0, ear 0..1.6. All steps are 45-degree cones, printed head down.
 RIVET_HOLE = 2.75  # hole radius in ear and socket throat
 SHANK = 2.6
-BARB = 3.25  # 0.5 mm grip per side
+BARB = 3.1  # 0.35 mm grip per side (0.5 was hard to push in)
 SLOT = 2.0  # 1.0 mm collapse per side
 HEAD = 5.0
 THROAT = 1.6  # case wall above the socket undercut
@@ -94,17 +94,19 @@ def rivet_hole(part, x, y=0):
 
 
 def push_rivet():
-    tip = -THROAT - 2.6
+    lead = 1.4  # long, steep lead-in so the barb closes gradually
+    tip = -THROAT - 1.65 - lead
     back = -THROAT + 0.2 - (BARB - SHANK)  # barb shoulder, 45 degrees, light preload
     body = fuse(
-        cone(BARB - 0.95, BARB, 0.95, tip),
-        cyl(BARB, back - tip - 0.95, (0, 0, tip + 0.95)),
+        cone(BARB - 0.95, BARB, lead, tip),
+        cyl(BARB, back - tip - lead, (0, 0, tip + lead)),
         cone(BARB, SHANK, BARB - SHANK, back),
         cyl(SHANK, THROAT + 1.6 - 0.2, (0, 0, -THROAT + 0.2)),
         cone(SHANK, SHANK + 0.5, 0.5, 1.1),
         cyl(HEAD, 1.2, (0, 0, 1.6)),
     )
-    return body.cut(box(SLOT, 2 * BARB + 1, 4.0, (0, 0, tip - 0.1 + 2.0)))
+    slot_h = -0.3 - (tip - 0.1)
+    return body.cut(box(SLOT, 2 * BARB + 1, slot_h, (0, 0, tip - 0.1 + slot_h / 2)))
 
 
 def rivet_socket(top=0):
@@ -308,6 +310,26 @@ def quartz_wall():
     return part.cut(cone(11.2, 12.0, 0.8, -1.0)).cut(cyl(12.0, 0.2, (0, 0, -0.2)))
 
 
+# Screened vent (R7 mesh_bezel): Ø 20 x 0.3 mesh in a TPU bezel, snapped
+# into a Ø 18.4 wall hole with a 45-degree countersink on the inside.
+# Bezel z = 0 is the outside face; the wall sits at z 2.8..5.2.
+def mesh_bezel():
+    bezel = fuse(
+        ring(12, 8.5, 2.8),
+        ring(9.15, 8.5, 1.55, 2.8),
+        cone(9.15, 10, 0.85, 4.35).cut(cyl(8.5, 1, (0, 0, 4.3))),
+        ring(10, 8.5, 0.8, 5.2),
+    )
+    return (bezel.cut(cyl(10.1, 0.3, (0, 0, 0.5))).cut(cyl(9.6, 0.5, (0, 0, 0)))
+            .cut(cone(10.1, 8.5, 1.6, 0.8)))
+
+
+def mesh_wall():
+    """2.4 mm wall coupon in bezel coordinates, printed countersink up."""
+    part = rr(30, 30, 2.4, (0, 0, 4.0), 3).cut(cyl(9.2, 5, (0, 0, 2)))
+    return part.cut(cone(9.2, 10.05, 0.85, 4.35)).cut(cyl(10.05, 1, (0, 0, 5.199)))
+
+
 def layer_check(mesh, height=0.2):
     """Return unsupported area that starts in mid-air or hangs out > 0.3 mm."""
     previous, worst = None, []
@@ -413,11 +435,19 @@ def main():
         name = f"Kabeldurchfuehrung_Membran_{m}"
         parts_tpu["TPU/" + name] = export(wire_septum(float(m.replace("p", "."))), tpu / f"{name}.stl")
     sw, qw = septum_wall(), quartz_wall()
+    bezel, mw = mesh_bezel(), mesh_wall()
     parts |= {
         **parts_tpu,
         "TPU/Quarzglas_Dichtring": export(grommet, tpu / "Quarzglas_Dichtring.stl"),
         "Kabeldurchfuehrung_Wandprobe": export(sw, a.out / "Kabeldurchfuehrung_Wandprobe.stl"),
         "Quarzglas_Wandprobe": export(qw, a.out / "Quarzglas_Wandprobe.stl"),
+        "TPU/Siebring": export(bezel, tpu / "Siebring.stl"),
+        "Sieb_Wandprobe": export(mw, a.out / "Sieb_Wandprobe.stl"),
+    }
+    mesh_check = {
+        "bezel_in_wall_mm3": round(overlap(bezel, mw), 4),
+        "snap_holds_lifted_0p4_mm3": round(overlap(bezel.translate((0, 0, -0.4)), mw), 3),
+        "mesh_in_bezel_mm3": round(overlap(bezel, ring(10, 8.5, 0.3, 0.5)), 4),
     }
     fits = {
         "Mikrofon": fit(mic, MIC_D, MIC_D, MIC_T, True),
@@ -444,6 +474,7 @@ def main():
         "ltr_latch_holds_mm3": round(overlap(rails, seated.translate((-0.4, 0, 0))), 3),
         "ltr_latch_engagement_mm": 1.6,
         "rivet": rivet_check,
+        "mesh": mesh_check,
         "tpu_in_wall_mm3": {
             "septum": round(overlap(septum, sw), 4),
         "cable_gap_to_funnel_mm": (CABLE_D / 2 + 1) - CABLE_D / 2,

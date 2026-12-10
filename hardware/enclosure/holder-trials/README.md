@@ -90,9 +90,10 @@ Jeder Halter sitzt mit zwei TPU-Nieten im Gehäuse. Der erste geschlitzte
 Niet (Kopf Ø 4,7, Schlitzhälften 0,9 mm) war zu fein und ließ sich nicht
 sauber drucken. Der neue ist für TPU bemessen:
 
-- **Niet:** Kopf Ø 10 × 1,2, Schaft Ø 5,2, Widerhaken Ø 6,5 mit 2 mm Schlitz.
-  Jede Wand ist mindestens 1,6 mm dick. Der Widerhaken greift pro Seite
-  0,5 mm und kann 1 mm einfedern. Gedruckt wird er mit dem Kopf nach unten,
+- **Niet:** Kopf Ø 10 × 1,2, Schaft Ø 5,2, Widerhaken Ø 6,2 mit 2 mm Schlitz
+  und 1,4 mm langer Einführschräge. Jede Wand ist mindestens 1,6 mm dick.
+  Der Widerhaken greift pro Seite 0,35 mm und kann 1 mm einfedern. Mit
+  Ø 6,5 (0,5 mm Griff) passte er, ging aber zu stramm hinein. Gedruckt wird er mit dem Kopf nach unten,
   vier Stück zusammen.
 - **Löcher:** Öse und Aufnahme haben Ø 5,5 mm, die Öse eine 0,5-mm-Senkung
   für die Fase am Kopf.
@@ -101,6 +102,15 @@ sauber drucken. Der neue ist für TPU bemessen:
   berührt. Die Halter selbst bleiben gleich.
 - **Aufnahme:** Sackloch mit 1,6 mm Hals und 45°-Decke, ohne Stützen
   druckbar. Der Widerhaken zieht den Kopf leicht an.
+
+## Siebring
+
+Die zwei runden Lüftungsöffnungen haben ein Gitter (Ø 20 × 0,3) in einem
+TPU-Ring, Form wie R7 `mesh_bezel`. Der Ring sitzt in einem Loch mit
+Ø 18,4 mm in der 2,4 mm dicken Wand und rastet innen in einer 45°-Senkung
+ein. `Sieb_Wandprobe` ist dieses Wandstück. Beim Quarzglas-Dichtring wird
+erst der leere Ring eingesetzt und dann das Glas, sonst lässt er sich nicht
+zusammendrücken.
 
 ## Für R8 entfallen
 
