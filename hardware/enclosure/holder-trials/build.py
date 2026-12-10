@@ -6,6 +6,7 @@ or flex. Reads the released R7 STEP files; writes STLs in printing pose.
 
 import argparse
 import json
+import math
 import sys
 from pathlib import Path
 
@@ -311,15 +312,52 @@ def quartz_gasket():
     return ring(POCKET_R - 0.2, APERTURE_R + 0.1, GASKET_T)
 
 
+TOP_TILT = 15.0  # top face falls this much towards the front (water runs off)
+Q_LIP = 0.8  # wall left at the aperture; outside it a 45-degree chamfer
+
+
+def dshape_wire(r, z):
+    """Lower half circle, upper half a 45-degree roof with its apex at r."""
+    return (cq.Workplane("XY", origin=(0, 0, z)).moveTo(0, r).threePointArc((-r, 0), (0, -r))
+            .lineTo(r, 0).close().wire().val())
+
+
 def quartz_wall():
-    """Wall coupon with the threaded boss, printed outer face down."""
+    """Top wall section in local coordinates: z = 0 outer face, z into the
+    case, +x up the wall in print (= towards the front, downhill in use).
+    The top wall stands 15 degrees off vertical in the case print, so the
+    boss axis falls 15 degrees going in: plain bores are teardrops, the
+    thread is trimmed to a 45-degree roof (engages about 270 degrees), the
+    boss has a teardrop top and a 60-degree chin down to the wall, and the
+    aperture is a half circle with a 45-degree roof inside the gasket."""
     top = LEDGE_Z + THREAD_LEN
     minor_b, major_b = RING_MINOR + THREAD_GAP, RING_MAJOR + THREAD_GAP
-    part = fuse(rr(36, 36, WALL_T, (0, 0, WALL_T / 2), 3), cyl(BOSS_R, top - WALL_T, (0, 0, WALL_T)))
-    part = part.cut(cyl(APERTURE_R, 20, (0, 0, -1)))
-    part = part.cut(cyl(POCKET_R, LEDGE_Z - WALL_T + 0.01, (0, 0, WALL_T)))
+    run = (top - WALL_T) * 3 ** 0.5
+    chin = (cq.Workplane("XZ").polyline([(0, WALL_T), (0, top), (-BOSS_R, top), (-BOSS_R - run, WALL_T)])
+            .close().extrude(2 * BOSS_R).translate((0, BOSS_R, 0)).val())
+    part = fuse(box(56, 40, WALL_T, (-2, 0, WALL_T / 2)),
+                teardrop(BOSS_R, top - WALL_T, WALL_T), chin)
+    part = part.cut(cq.Solid.extrudeLinear(dshape_wire(APERTURE_R, -1), [], cq.Vector(0, 0, WALL_T + 2)))
+    grow = WALL_T - Q_LIP + 0.5
+    part = part.cut(cq.Solid.makeLoft([dshape_wire(APERTURE_R + grow, -0.5),
+                                       dshape_wire(APERTURE_R, WALL_T - Q_LIP)], True))
+    part = part.cut(teardrop(POCKET_R, LEDGE_Z - WALL_T + 0.01, WALL_T))
     part = part.cut(cyl(major_b, THREAD_LEN + 1, (0, 0, LEDGE_Z)))
-    return fuse(part, thread(major_b, minor_b, LEDGE_Z, THREAD_LEN))
+    part = fuse(part, thread(major_b, minor_b, LEDGE_Z, THREAD_LEN))
+    chord = major_b / 2 ** 0.5  # only the roof wedge above the tangent chord
+    wedge = teardrop(major_b, THREAD_LEN + 1, LEDGE_Z).intersect(
+        box(major_b, 2 * major_b, THREAD_LEN + 3, (chord + major_b / 2, 0, LEDGE_Z + THREAD_LEN / 2)))
+    return part.cut(wedge)
+
+
+def quartz_case(local):
+    """Printing pose: the wall leans 15 degrees, its foot on a floor strip."""
+    t = math.radians(TOP_TILT)
+    part = local.rotate((0, 0, 0), (0, 1, 0), -90 - TOP_TILT)
+    zcut = part.BoundingBox().zmin + 2
+    part = part.intersect(box(200, 200, 100, (0, 0, zcut + 50)))
+    xo = -math.tan(t) * zcut  # outer wall face at the floor
+    return fuse(part, box(16, 40, WALL_T, (xo - 8 + 0.01, 0, zcut - WALL_T / 2 + 0.01)))
 
 
 # Cable gland in two parts. Hard TPU would not squeeze through a wall hole,
@@ -426,6 +464,32 @@ def gland_sleeve():
     return fuse(teardrop(SLEEVE_RO, SLEEVE_CYL, z0),
                 teardrop_cone(SLEEVE_RO, SLEEVE_RI + 0.01, tip, z0 + SLEEVE_CYL)).cut(
         cyl(SLEEVE_RI, SLEEVE_CYL + tip + 2, (0, 0, z0 - 1)))
+
+
+RIVET_AXIS_Z = 18.0  # wall socket axis above the outer floor face (coupon)
+
+
+def rivet_socket_upright(top):
+    """rivet_socket for a horizontal rivet in an upright wall: the throat and
+    the undercut become teardrops, the step between them a teardrop cone."""
+    cav = BARB + 0.15
+    step = cav - RIVET_HOLE
+    return fuse(teardrop(RIVET_HOLE, THROAT + 0.01, top - THROAT),
+                teardrop_cone(cav, RIVET_HOLE, step, top - THROAT - step),
+                teardrop(cav, 3.2, top - THROAT - step - 3.2 + 0.01))
+
+
+def rivet_wall():
+    """Case section for a wall-mounted holder (R7: microphone on the -X wall).
+    z = 0 outer wall face, pad face at 6.4 like Niet_Aufnahme; the pad's
+    underside runs down to the wall at 45 degrees."""
+    fl, pad = -RIVET_AXIS_Z, 6.4 - WALL_T
+    chin = (cq.Workplane("XZ").polyline([(-9, WALL_T), (-9, 6.4), (-9 - pad, WALL_T)]).close()
+            .extrude(18).translate((0, 9, 0)).val())
+    part = fuse(floor_and_wall(RIVET_AXIS_Z, 32, 10, 20),
+                box(18, 18, pad, (0, 0, WALL_T + pad / 2)), chin)
+    assert fl < -9 - pad
+    return part.cut(rivet_socket_upright(6.4))
 
 
 # Screened vent (R7 mesh_bezel): Ø 20 x 0.3 mesh in a TPU bezel, snapped
@@ -544,6 +608,7 @@ def main():
         "Niet_Aufnahme": export(sock, a.out / "Niet_Aufnahme.stl"),
         "Niet_Oese": export(ear_coupon(), a.out / "Niet_Oese.stl"),
     }
+    rw = rivet_wall()
     rivet_check = {
         "in_ear_mm3": round(overlap(rivet, ear), 4),
         "barb_preload_in_socket_mm3": round(overlap(rivet, seat), 3),
@@ -551,7 +616,10 @@ def main():
         "barb_grip_per_side_mm": round(BARB - RIVET_HOLE, 2),
         "slot_collapse_per_side_mm": SLOT / 2,
         "thinnest_wall_mm": round(SHANK - SLOT / 2, 2),
+        "upright_in_ear_and_pad_mm3": round(overlap(rivet, rw.translate((0, 0, -6.4))), 3),
+        "upright_pull_out_0p5_mm3": round(overlap(rivet.translate((0, 0, 0.5)), rw.translate((0, 0, -6.4))), 3),
     }
+    parts["Niet_Wandaufnahme"] = export(rw, a.out / "Niet_Wandaufnahme.stl", LAY)
     qw = quartz_wall()
     gc, gs, gw = gland_cap(), gland_sleeve(), gland_wall()
     g_cap = gc.rotate((0, 0, 0), (0, 0, 1), 180)  # thread phase in the boss
@@ -573,7 +641,7 @@ def main():
         "TPU/Kabelverschraubung_Dichthuelse": export(gs, tpu / "Kabelverschraubung_Dichthuelse.stl"),
         "TPU/Quarzglas_Dichtung": export(quartz_gasket(), tpu / "Quarzglas_Dichtung_2x.stl", copies=2),
         "Quarzglas_Schraubring": export(quartz_ring(), a.out / "Quarzglas_Schraubring.stl", ((1, 0, 0), 180)),
-        "Quarzglas_Wandprobe": export(qw, a.out / "Quarzglas_Wandprobe.stl"),
+        "Quarzglas_Wandprobe": export(quartz_case(qw), a.out / "Quarzglas_Wandprobe.stl"),
         "TPU/Siebring": export(bezel, tpu / "Siebring.stl"),
         "Sieb_Wandprobe": export(mw, a.out / "Sieb_Wandprobe.stl", LAY),
     }
@@ -614,6 +682,7 @@ def main():
             # The ring's thread phase is 180 degrees from the boss's.
             "ring_at_stop_in_wall": round(overlap(qring, qw), 4),
             "ring_one_turn_out_in_wall": round(overlap(qring.translate((0, 0, PITCH)), qw), 4),
+            "ring_wrong_phase_collides": round(overlap(quartz_ring().translate((0, 0, LEDGE_Z)), qw), 2),
             "gasket_squeeze_at_stop_mm3": round(overlap(qring, stack), 2),
             "gasket_squeeze_at_stop_mm": SQUEEZE,
         },

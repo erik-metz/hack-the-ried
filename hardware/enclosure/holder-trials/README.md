@@ -80,11 +80,14 @@ dem Bett. Die Seitenwände stehen senkrecht, die Dachschräge hat 35,5°.
   45°-Kegel und Gewinde mit 45°-Flanken drucken auch waagerecht ohne Stützen.
   Nur die Zahnspitzen ganz oben im Innengewinde hängen frei, deshalb ist das
   Gewinde dort auf das 45°-Dach gekürzt. Es greift trotzdem fast rundum.
-- **Niet-Aufnahmen** liegen im Boden. Die Probe ist schon so ausgerichtet.
-- **Quarzglas** sitzt in R7 in der 35,5°-Schräge. Dort lässt sich der
-  Gewindedom nicht ohne Stützen drucken, denn eine Flanke wird fast
-  waagerecht. Die Lage des Fensters ist für R8 noch offen; bis dahin prüft
-  die Probe nur Glas, Dichtung und Gewinde.
+- **Niet-Aufnahmen:** Die Sensorhalter sitzen auf Sockeln am Boden, dafür
+  ist `Niet_Aufnahme` richtig ausgerichtet. Der Mikrofonhalter hängt an
+  einer Seitenwand, dafür gibt es `Niet_Wandaufnahme`: Hals und Hinterschnitt
+  als Tropfen, das Polster mit einer 45°-Schräge zur Wand.
+- **Quarzglas** sitzt oben im Dach. In R8 fällt das Dach 15° nach vorn ab,
+  damit Wasser abläuft. Im Gehäusedruck steht diese Wand deshalb 15° schräg.
+  Bei R7 lag das Fenster in der 35,5°-Schräge, dort ließe sich der
+  Gewindedom nicht ohne Stützen drucken.
 
 ## Kabelverschraubung
 
@@ -128,7 +131,19 @@ nichts, denn die Dehnung hängt nur vom Überstand über dem Glas ab.
   auf und der Ring auf der Stufe im Dom. Das begrenzt die Kraft auf das Glas.
 - **Platz in R8:** Rund um das Fenster braucht das Griffrad innen Ø 34 frei
   und genug Raum für zwei Finger.
-- **R8:** Lage offen, siehe [Wandproben in Gehäuse-Drucklage](#wandproben-in-gehäuse-drucklage).
+- **Lage in R8:** Oben im Dach, das 15° nach vorn abfällt. Weil die Wand im
+  Druck 15° schräg steht, gilt für die Probe:
+  - Die Glastasche ist eine Tropfenbohrung.
+  - Das Gewinde ist oben auf ein 45°-Dach gekürzt und greift noch etwa 270°.
+  - Der Dom hat oben ein Tropfendach. Darunter läuft eine 60°-Stütze zur Wand,
+    die im Druck 45° steil ist.
+  - Die Öffnung ist unten ein Halbkreis (Ø 17), oben ein 45°-Dach, das
+    innerhalb der Dichtung bleibt. Außen ist sie 45° angefast und lässt einen
+    0,8 mm dünnen Rand stehen.
+- **Wasser:** Das Glas liegt hinter dem Rand und der Dichtung, also etwa
+  1,4 mm tiefer als die Außenfläche. An der unteren Kante kann ein schmaler
+  Wasserrest stehen bleiben. Ganz bündig ginge es nur, wenn das Glas außen
+  aufgeklebt würde.
 
 ## TPU-Niet
 
