@@ -73,37 +73,63 @@ def catches(part, ex, ey, t_min, nose_x, root_x):
     return part
 
 
-# Holder ears: Ø 3.5 through hole (M3 clearance) with a 45-degree countersink.
-# The printed TPU push rivet was too fine to print (0.9 mm slot halves), so the
-# holders are now held by M3 screws cut straight into PETG bosses in the case.
-RIVET_HOLE = 1.75
-PILOTS = (2.5, 2.7, 2.9)  # pilot diameters to try for M3 into PETG
-BOSS_DEPTH = 8.0
+# TPU push rivet, sized for TPU. The Ø 4.2 version (0.9 mm slot halves, tiny
+# layers) did not print. Now Ø 5.5 holes, Ø 6.5 barb, 2 mm slot: every wall is
+# >= 1.6 mm (4 perimeters) and the head is a Ø 10 disc on the bed. Socket top
+# at z = 0, ear 0..1.6. All steps are 45-degree cones, printed head down.
+RIVET_HOLE = 2.75  # hole radius in ear and socket throat
+SHANK = 2.6
+BARB = 3.25  # 0.5 mm grip per side
+SLOT = 2.0  # 1.0 mm collapse per side
+HEAD = 5.0
+THROAT = 1.6  # case wall above the socket undercut
+EAR = 6.0  # ear radius
 
 
 def rivet_hole(part, x, y=0):
-    """Through hole with the 45-degree seat, ear top at 1.6."""
+    """Through hole with a 0.5 mm 45-degree seat for the head chamfer."""
     part = part.cut(cyl(RIVET_HOLE, 4, (x, y, -1)))
-    part = part.cut(cone(1.5, 2.35, 0.85, 0.75).translate((x, y, 0)))
-    return part.cut(cone(2.4, RIVET_HOLE, 0.65).translate((x, y, -0.001)))
+    part = part.cut(cone(RIVET_HOLE, RIVET_HOLE + 0.5, 0.5, 1.1).translate((x, y, 0)))
+    return part.cut(cyl(RIVET_HOLE + 0.5, 1, (x, y, 1.599)))
 
 
-def screw_coupon():
-    """Case wall piece with three blind M3 pilots; 1, 2, 3 dots mark 2.5/2.7/2.9."""
-    h = BOSS_DEPTH + 1.5
-    part = rr(34, 14, h, (0, 0, h / 2), 2)
-    for i, d in enumerate(PILOTS):
-        x = (i - 1) * 10
-        part = part.cut(cyl(d / 2, BOSS_DEPTH + 1, (x, 0, h - BOSS_DEPTH)))
-        part = part.cut(cone(d / 2, d / 2 + 0.4, 0.4, h - 0.4).translate((x, 0, 0)))
-        for k in range(i + 1):
-            part = part.cut(cyl(0.6, 1, (x + (k - i / 2) * 1.8, -4.8, h - 0.4)))
-    return part
+def push_rivet():
+    tip = -THROAT - 2.6
+    back = -THROAT + 0.2 - (BARB - SHANK)  # barb shoulder, 45 degrees, light preload
+    body = fuse(
+        cone(BARB - 0.95, BARB, 0.95, tip),
+        cyl(BARB, back - tip - 0.95, (0, 0, tip + 0.95)),
+        cone(BARB, SHANK, BARB - SHANK, back),
+        cyl(SHANK, THROAT + 1.6 - 0.2, (0, 0, -THROAT + 0.2)),
+        cone(SHANK, SHANK + 0.5, 0.5, 1.1),
+        cyl(HEAD, 1.2, (0, 0, 1.6)),
+    )
+    return body.cut(box(SLOT, 2 * BARB + 1, 4.0, (0, 0, tip - 0.1 + 2.0)))
+
+
+def rivet_socket(top=0):
+    """Blind socket cut: throat, 45-degree ceiling, undercut for the barb."""
+    z = top
+    cav = BARB + 0.15
+    return fuse(
+        cyl(RIVET_HOLE, THROAT + 0.01, (0, 0, z - THROAT)),
+        cone(cav, RIVET_HOLE, cav - RIVET_HOLE, z - THROAT - (cav - RIVET_HOLE)),
+        cyl(cav, 3.2, (0, 0, z - THROAT - (cav - RIVET_HOLE) - 3.2 + 0.01)),
+    )
+
+
+def socket_coupon():
+    return rr(18, 18, 6.4, (0, 0, 3.2), 2).cut(rivet_socket(6.4))
+
+
+def ear_coupon():
+    """Holder ear on its own, to test the rivet before reprinting holders."""
+    return rivet_hole(rr(16, 14, 1.6, (0, 0, 0.8), 2), 0)
 
 
 def rivet_ears(part, pegx):
     for x in (-pegx, pegx):
-        part = fuse(part, cyl(3.5, 1.6, (x, 0, 0)))
+        part = fuse(part, cyl(EAR, 1.6, (x, 0, 0)))
         part = rivet_hole(part, x)
     return part
 
@@ -130,7 +156,7 @@ def holder(w, h, t_min, relief=False, tab_stop=False):
             continue
         for sy in (-1, 1):
             part = fuse(part, box(1, 1.6, top, (sx * (ex + STOP_GAP + 0.5), sy * (ey - 1.4), top / 2)))
-    return rivet_ears(part, ex + 4)
+    return rivet_ears(part, ex + 6.5)  # head clears the end stops
 
 
 def microphone():
@@ -143,7 +169,7 @@ def microphone():
     top = SEAT + MIC_T - 0.3
     for sx in (-1, 1):
         part = fuse(part, box(1, 2, top, (sx * (r + STOP_GAP + 0.5), 0, top / 2)))
-    return rivet_ears(part, 12)
+    return rivet_ears(part, 13.5)
 
 
 def ltr_cassette():
@@ -211,7 +237,7 @@ def sps_base():
             parts.append(box(5.6, 9, 1.35, (sx * 23.6, sy * 10, 2.275)))
     base = fuse(*parts)
     for sx in (-1, 1):
-        base = rivet_hole(base, sx * 24.1)
+        base = rivet_hole(fuse(base, cyl(EAR, 1.6, (sx * 30, 0, 0))), sx * 30)
         for sy in (-1, 1):
             slot = extrude_xz([(-2, 1.65), (2, 1.65), (0.725, 3.25), (-0.725, 3.25)], 9)
             # Open towards the outside, 1 mm stop towards the middle.
@@ -365,7 +391,22 @@ def main():
     }
     tpu = a.out / "TPU"
     tpu.mkdir(exist_ok=True)
-    parts |= {"Schraubdom_Probe": export(screw_coupon(), a.out / "Schraubdom_Probe.stl")}
+    rivet, sock = push_rivet(), socket_coupon()
+    ear = rivet_hole(box(14, 14, 1.6, (0, 0, 0.8)), 0)
+    seat = sock.translate((0, 0, -6.4))
+    parts |= {
+        "TPU/Niet": export(rivet, tpu / "Niet_4x.stl", ((1, 0, 0), 180), 4),
+        "Niet_Aufnahme": export(sock, a.out / "Niet_Aufnahme.stl"),
+        "Niet_Oese": export(ear_coupon(), a.out / "Niet_Oese.stl"),
+    }
+    rivet_check = {
+        "in_ear_mm3": round(overlap(rivet, ear), 4),
+        "barb_preload_in_socket_mm3": round(overlap(rivet, seat), 3),
+        "pull_out_0p5_mm3": round(overlap(rivet.translate((0, 0, 0.5)), seat), 3),
+        "barb_grip_per_side_mm": round(BARB - RIVET_HOLE, 2),
+        "slot_collapse_per_side_mm": SLOT / 2,
+        "thinnest_wall_mm": round(SHANK - SLOT / 2, 2),
+    }
     septum, grommet = wire_septum(), quartz_grommet()
     parts_tpu = {}
     for m in ("0p6", "1p0"):
@@ -402,7 +443,7 @@ def main():
         "ltr_insertion_path_mm3": round(path, 4),
         "ltr_latch_holds_mm3": round(overlap(rails, seated.translate((-0.4, 0, 0))), 3),
         "ltr_latch_engagement_mm": 1.6,
-        "screw": {"ear_hole_mm": 2 * RIVET_HOLE, "pilots_mm": list(PILOTS), "depth_mm": BOSS_DEPTH},
+        "rivet": rivet_check,
         "tpu_in_wall_mm3": {
             "septum": round(overlap(septum, sw), 4),
         "cable_gap_to_funnel_mm": (CABLE_D / 2 + 1) - CABLE_D / 2,

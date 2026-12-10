@@ -11,7 +11,7 @@ verschmolzen und konnte nicht federn.
 | RAK (RayDIY, [raydiy-trials](../raydiy-trials/README.md), Variante 40) | passt, für R8 übernehmen |
 | SPS30 (Grundplatte + 4 Clips) | passt, für R8 übernehmen |
 | N-Panel-Probe | passt |
-| Schraubdom (M3), Dichtungen, Kabeldurchführung, Quarzglas-Dichtring | Testdruck V5 offen |
+| TPU-Niet (groß), Dichtungen, Kabeldurchführung, Quarzglas-Dichtring | Testdruck V5 offen |
 | Mikrofon, LTR-Kassette und -Führung, SCD41 | passt (V3) |
 | SHT41/SGP41 (gleiche Platine, ein Halter) | passt (V3) |
 | BME688 | passt (V4) |
@@ -84,22 +84,26 @@ sind jetzt 45°-Schrägen:
 - **R8:** Das Gehäuse braucht die Senkung an der Kabeldurchführung sowie die
   kegelige Tasche und Senkung am Quarzfenster, wie in den Wandproben.
 
-## Halterbefestigung: M3 in PETG-Dom
+## TPU-Niet
 
-Die Halter werden mit M3-Schrauben (8 mm, Zylinder- oder Linsenkopf) direkt
-in Sacklöcher im Gehäuse geschraubt. Die Ösen haben Ø 3,5 mm mit
-45°-Senkung. Weil die Sacklöcher geschlossen sind, bleibt das Gehäuse dicht.
+Jeder Halter sitzt mit zwei TPU-Nieten im Gehäuse. Der erste geschlitzte
+Niet (Kopf Ø 4,7, Schlitzhälften 0,9 mm) war zu fein und ließ sich nicht
+sauber drucken. Der neue ist für TPU bemessen:
 
-- **Probe:** `Schraubdom_Probe` hat drei 8 mm tiefe Vorbohrungen mit Ø 2,5,
-  2,7 und 2,9 mm, markiert mit 1, 2 und 3 Punkten.
-- **R8:** übernimmt die Vorbohrung, die im Test fest greift und mehrmaliges
-  Ein- und Ausdrehen verträgt.
+- **Niet:** Kopf Ø 10 × 1,2, Schaft Ø 5,2, Widerhaken Ø 6,5 mit 2 mm Schlitz.
+  Jede Wand ist mindestens 1,6 mm dick. Der Widerhaken greift pro Seite
+  0,5 mm und kann 1 mm einfedern. Gedruckt wird er mit dem Kopf nach unten,
+  vier Stück zusammen.
+- **Löcher:** Öse und Aufnahme haben Ø 5,5 mm, die Öse eine 0,5-mm-Senkung
+  für die Fase am Kopf.
+- **Ösen:** Ø 12, jetzt 6,5 mm vor der Platinenkante (Mikrofon 13,5 mm von
+  der Mitte, SPS30 30 mm), damit der größere Kopf die Endanschläge nicht
+  berührt. Die Halter selbst bleiben gleich.
+- **Aufnahme:** Sackloch mit 1,6 mm Hals und 45°-Decke, ohne Stützen
+  druckbar. Der Widerhaken zieht den Kopf leicht an.
 
 ## Für R8 entfallen
 
-- **TPU-Niet:** Der geschlitzte Niet (Ø 4,7 Kopf, Schlitzhälften 0,9 mm)
-  war zu fein. TPU ließ sich in dieser Größe nicht sauber drucken. Ersetzt
-  durch M3-Schrauben, siehe oben.
 - **Antennendichtung (`antenna_bulkhead_seal`):** Die N-Buchse bringt ihren
   eigenen Dichtring mit. Das Gehäuse braucht dort nur eine ebene Dichtfläche.
 - **Mikrofon-Dichtring (`microphone_acoustic_gasket`):** Der harte TPU-Ring
