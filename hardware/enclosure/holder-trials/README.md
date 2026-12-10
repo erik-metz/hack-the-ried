@@ -69,22 +69,23 @@ gemessen. Bei SHT41, SGP41, SCD41 und LTR390 hat der Druck sie bestätigt.
 ## Kabelverschraubung
 
 Die gedruckte TPU-Kabeldurchführung ließ sich nicht durch das Wandloch
-drücken, weil das harte TPU nicht nachgibt. Sie ist jetzt wie eine
-M-Kabelverschraubung aufgebaut und wird von Hand ohne Werkzeug montiert.
+drücken, weil das harte TPU nicht nachgibt. Jetzt trägt die Wand selbst das
+Gewinde. Außer der Wand gibt es nur zwei Teile, beide werden von Hand ohne
+Werkzeug montiert.
 
-- **Körper (PETG):** Flansch innen auf einer 0,8 mm dicken TPU-Flachdichtung,
-  Gewinde mit 1,5 mm Steigung durch ein glattes Wandloch (Ø 15,5).
-- **Gegenmutter (PETG):** Wird außen von Hand angezogen und klemmt den
-  Körper an die Wand.
-- **Dichthülse (TPU):** Ø 8 × 6 mm, Bohrung Ø 4,4. Sie gleitet leicht über
-  das Kabel (Ø 4).
-- **Druckkappe (PETG):** Wird aufgeschraubt, bis sie auf dem Körper aufsitzt.
-  Dabei wird die Hülse 1 mm kürzer gedrückt. Weil der Körper sie außen
-  einschließt, weicht sie nach innen aus. Die Bohrung schließt sich
+- **Wand (PETG):** Innen steht ein Gewindedom (Ø 18,4, 14,4 mm hoch). Das
+  Innengewinde hat 1,5 mm Steigung, darüber folgen ein 45°-Dach, eine
+  Bohrung mit Ø 8,2 und ein 45°-Sitz für die Hülse.
+- **Dichthülse (TPU):** Ø 8 × 6 mm mit 45°-Spitze, Bohrung Ø 4,4. Sie
+  gleitet leicht über das Kabel (Ø 4).
+- **Druckkappe (PETG):** Hat ein Griffrad (Ø 22) und einen Drücker mit Ø 8.
+  Sie wird von außen eingedreht, bis das Griffrad an der Wand anliegt.
+  Dabei drückt sie die Hülse 1 mm kürzer. Weil die Bohrung die Hülse
+  einschließt, weicht sie nach innen aus. Ihre Bohrung schließt sich
   rechnerisch auf Ø 3,7 und klemmt das Kabel.
-- **Griffe:** Flansch, Mutter und Kappe haben Fingermulden.
-- **R8:** Das Gehäuse braucht nur ein glattes Loch mit Ø 15,5, innen mit
-  Ø 22 und außen mit Ø 22 ebener Fläche.
+- **R8:** Der Dom muss senkrecht zur Druckplatte stehen, also in einer Wand,
+  die mit der Außenseite auf dem Bett gedruckt wird (Boden oder Dach).
+  Außen braucht das Griffrad Ø 22 freie, ebene Fläche.
 
 ## Quarzglas-Fenster (verschraubt)
 

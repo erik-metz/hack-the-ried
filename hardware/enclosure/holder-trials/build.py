@@ -322,29 +322,26 @@ def quartz_wall():
     return fuse(part, thread(major_b, minor_b, LEDGE_Z, THREAD_LEN))
 
 
-# Cable gland, screwed like an M cable gland. Hard TPU would not squeeze
-# through the wall hole, so nothing has to: the PETG body goes through a
-# plain Ø 15.5 hole from inside, flange and flat TPU gasket on the inner
-# wall face, a fluted nut clamps it from outside. A TPU sleeve (Ø 4.4 bore,
-# slides over the Ø 4 cable) sits in the body; the fluted cap presses it
-# 1 mm shorter, which closes the bore to about Ø 3.7 around the cable.
-# The cap lands on the body top, so the squeeze is fixed.
-# Coordinates: z = 0 flange underside (inside the case), axis = cable.
+# Cable gland in two parts. Hard TPU would not squeeze through a wall hole,
+# so the wall itself carries a boss with an internal thread (1.5 mm pitch,
+# 45-degree flanks) on its inside. A TPU sleeve (Ø 4.4 bore, slides over
+# the Ø 4 cable) sits in the boss on a 45-degree seat; the fluted PETG cap
+# screws in from outside until its knob lands on the wall. Its pusher
+# (45-degree shoulder, then Ø 8) presses the sleeve 1 mm shorter in the
+# Ø 8.2 bore, which closes the sleeve bore to about Ø 3.7.
+# Coordinates: z = 0 outer wall face (on the bed), z up = into the case.
 CABLE_D = 4.0
-G_MINOR, G_MAJOR = 6.6, 7.35  # body thread, 45-degree flanks
-G_FLANGE_T = 2.5
-G_THREAD = 8 * PITCH  # whole pitches only
-G_TOP = G_FLANGE_T + G_THREAD
-G_HOLE_R = 7.75  # wall hole
-SLEEVE_RO, SLEEVE_RI, SLEEVE_H = 4.0, 2.2, 6.0
+CABLE_HOLE = CABLE_D / 2 + 0.3
+G_MINOR, G_MAJOR = 6.6, 7.35  # cap thread
+G_THREAD = 3 * PITCH  # whole pitches only
 G_BORE_R = 4.1
 G_SQUEEZE = 1.0
-G_SLEEVE_Z = G_TOP + G_SQUEEZE - SLEEVE_H
-CAP_THREAD = 3 * PITCH
-CAP_PLATE = 2.5
-G_WALL_Z = G_FLANGE_T + 0.8  # gasket under the wall
-G_NUT_Z = G_WALL_Z + WALL_T
-G_NUT_H = 2 * PITCH
+SLEEVE_RO, SLEEVE_RI, SLEEVE_CYL = 4.0, 2.2, 6.0
+G_PUSH_END = G_THREAD + (G_MAJOR + THREAD_GAP - G_BORE_R) + 0.5  # cap pusher tip
+SEAT_Z = G_PUSH_END - G_SQUEEZE + SLEEVE_CYL  # start of the 45-degree seat
+G_BOSS_TOP = SEAT_Z + (G_BORE_R - CABLE_HOLE) + 1.5
+G_BOSS_R = G_MAJOR + THREAD_GAP + 1.6
+G_KNOB_R, G_KNOB_H = 11.0, 5.0
 
 
 def fluted(r, h, z=0, n=9):
@@ -355,50 +352,38 @@ def fluted(r, h, z=0, n=9):
     return k
 
 
-def phase(part, dz, z_ref):
-    """Turn a nut whose thread starts at its z = 0 so it meshes when moved to dz."""
-    ang = 360 * (dz - z_ref - PITCH / 2) / PITCH
-    return part.rotate((0, 0, 0), (0, 0, 1), ang).translate((0, 0, dz))
-
-
-def gland_body():
-    part = fuse(fuse(cyl(G_MINOR, G_THREAD, (0, 0, G_FLANGE_T)),
-                     thread(G_MINOR, G_MAJOR, G_FLANGE_T, G_THREAD)),
-                fluted(11, G_FLANGE_T + 0.01))
-    part = part.cut(cyl(CABLE_D / 2 + 0.3, G_TOP + 2, (0, 0, -1)))
-    return part.cut(cyl(G_BORE_R, G_TOP - G_SLEEVE_Z + 1, (0, 0, G_SLEEVE_Z)))
-
-
-def nut_thread(h):
+def gland_wall():
+    """Wall coupon with the threaded boss, outer face down."""
     minor_b, major_b = G_MINOR + THREAD_GAP, G_MAJOR + THREAD_GAP
-    return major_b, thread(major_b, minor_b, 0, h)
-
-
-def gland_nut():
-    major_b, t = nut_thread(G_NUT_H)
-    return fuse(fluted(10, G_NUT_H).cut(cyl(major_b, G_NUT_H + 2, (0, 0, -1))), t)
+    part = fuse(rr(34, 34, WALL_T, (0, 0, WALL_T / 2), 3),
+                cyl(G_BOSS_R, G_BOSS_TOP - WALL_T, (0, 0, WALL_T)))
+    part = part.cut(cyl(CABLE_HOLE, G_BOSS_TOP + 2, (0, 0, -1)))
+    part = part.cut(cyl(G_BORE_R, SEAT_Z + 1, (0, 0, -1)))
+    part = part.cut(cone(G_BORE_R, CABLE_HOLE, G_BORE_R - CABLE_HOLE, SEAT_Z))
+    part = part.cut(cyl(major_b, G_THREAD + 1, (0, 0, -1)))
+    part = part.cut(cone(major_b, G_BORE_R, major_b - G_BORE_R, G_THREAD))  # 45-degree roof
+    return fuse(part, thread(major_b, minor_b, 0, G_THREAD))
 
 
 def gland_cap():
-    """Thread at z 0..CAP_THREAD, plate above with the cable hole."""
-    major_b, t = nut_thread(CAP_THREAD)
-    h = CAP_THREAD + CAP_PLATE
-    part = fuse(fluted(11, h).cut(cyl(major_b, CAP_THREAD, (0, 0, 0))), t)
-    part = part.cut(cyl(CABLE_D / 2 + 0.3, h + 2, (0, 0, -1)))
-    return part.cut(cone(3.0, CABLE_D / 2 + 0.3, 3.0 - CABLE_D / 2 - 0.3, CAP_THREAD))
+    """Knob outside (z < 0), threaded shank z 0..G_THREAD; printed knob down."""
+    push_r = SLEEVE_RO
+    shoulder = G_MINOR - push_r
+    part = fuse(fuse(cyl(G_MINOR, G_THREAD), thread(G_MINOR, G_MAJOR, 0, G_THREAD)),
+                fluted(G_KNOB_R, G_KNOB_H, -G_KNOB_H),
+                cone(G_MINOR, push_r, shoulder, G_THREAD),
+                cyl(push_r, G_PUSH_END - G_THREAD - shoulder, (0, 0, G_THREAD + shoulder)))
+    return part.cut(cyl(CABLE_HOLE, G_PUSH_END + G_KNOB_H + 2, (0, 0, -G_KNOB_H - 1)))
 
 
 def gland_sleeve():
-    return fuse(cyl(SLEEVE_RO, SLEEVE_H - 1), cone(SLEEVE_RO, SLEEVE_RO - 1, 1, SLEEVE_H - 1)).cut(
-        cyl(SLEEVE_RI, SLEEVE_H + 2, (0, 0, -1)))
-
-
-def gland_gasket():
-    return ring(11, G_MAJOR + 0.2, 0.8)
-
-
-def gland_wall():
-    return rr(34, 34, WALL_T, (0, 0, WALL_T / 2), 3).cut(cyl(G_HOLE_R, WALL_T + 2, (0, 0, -1)))
+    """Assembled pose (before squeeze): cylinder, then a 45-degree tip that
+    sits 0.1 mm inside the seat. Printed tip up."""
+    z0 = G_PUSH_END - G_SQUEEZE
+    tip = SLEEVE_RO - SLEEVE_RI
+    return fuse(cyl(SLEEVE_RO, SLEEVE_CYL, (0, 0, z0)),
+                cone(SLEEVE_RO, SLEEVE_RI + 0.01, tip, z0 + SLEEVE_CYL)).cut(
+        cyl(SLEEVE_RI, SLEEVE_CYL + tip + 2, (0, 0, z0 - 1)))
 
 
 # Screened vent (R7 mesh_bezel): Ø 20 x 0.3 mesh in a TPU bezel, snapped
@@ -521,24 +506,14 @@ def main():
         "thinnest_wall_mm": round(SHANK - SLOT / 2, 2),
     }
     qw = quartz_wall()
-    gb, gn, gc, gs, gw = gland_body(), gland_nut(), gland_cap(), gland_sleeve(), gland_wall()
-    cap_z = G_TOP - CAP_THREAD
-    g_wall = gw.translate((0, 0, G_WALL_Z))
-    g_nut = phase(gn, G_NUT_Z, G_FLANGE_T)
-    g_cap = phase(gc, cap_z, G_FLANGE_T)
-    g_sleeve = gs.translate((0, 0, G_SLEEVE_Z))
+    gc, gs, gw = gland_cap(), gland_sleeve(), gland_wall()
+    g_cap = gc.rotate((0, 0, 0), (0, 0, 1), 180)  # thread phase in the boss
     gland_check = {
-        "body_in_wall": round(overlap(gb, g_wall), 4),
-        "gasket_in_body": round(overlap(gland_gasket().translate((0, 0, G_FLANGE_T + 0.01)), gb), 4),
-        "nut_on_body": round(overlap(g_nut, gb), 4),
-        "nut_in_wall": round(overlap(g_nut, g_wall), 4),
-        "cap_on_body": round(overlap(g_cap, gb), 4),
-        "cap_to_nut_gap_mm": round(cap_z - G_NUT_Z - G_NUT_H, 2),
-        "sleeve_in_body": round(overlap(g_sleeve, gb), 4),
-        "sleeve_squeeze_mm3": round(overlap(g_cap, g_sleeve), 2),
+        "cap_in_wall": round(overlap(g_cap, gw), 4),
+        "cap_wrong_phase_collides": round(overlap(gc, gw), 2),
+        "sleeve_in_wall": round(overlap(gs, gw), 4),
+        "sleeve_squeeze_mm3": round(overlap(g_cap, gs), 2),
         "sleeve_squeeze_mm": G_SQUEEZE,
-        "cable_bore_after_squeeze_mm": round(2 * (G_BORE_R ** 2 - (SLEEVE_RO ** 2 - SLEEVE_RI ** 2)
-                                                  * SLEEVE_H / (SLEEVE_H - G_SQUEEZE)) ** 0.5, 2),
     }
     bezel, mw = mesh_bezel(), mesh_wall()
     g = quartz_gasket()
@@ -546,12 +521,9 @@ def main():
                  g.translate((0, 0, WALL_T + GASKET_T + GLASS_T)))
     qring = quartz_ring().rotate((0, 0, 0), (0, 0, 1), 180).translate((0, 0, LEDGE_Z))
     parts |= {
-        "Kabelverschraubung_Koerper": export(gb, a.out / "Kabelverschraubung_Koerper.stl"),
-        "Kabelverschraubung_Mutter": export(gn, a.out / "Kabelverschraubung_Mutter.stl"),
-        "Kabelverschraubung_Kappe": export(gc, a.out / "Kabelverschraubung_Kappe.stl", ((1, 0, 0), 180)),
+        "Kabelverschraubung_Kappe": export(gc, a.out / "Kabelverschraubung_Kappe.stl"),
         "Kabelverschraubung_Wandprobe": export(gw, a.out / "Kabelverschraubung_Wandprobe.stl"),
         "TPU/Kabelverschraubung_Dichthuelse": export(gs, tpu / "Kabelverschraubung_Dichthuelse.stl"),
-        "TPU/Kabelverschraubung_Flachdichtung": export(gland_gasket(), tpu / "Kabelverschraubung_Flachdichtung.stl"),
         "TPU/Quarzglas_Dichtung": export(quartz_gasket(), tpu / "Quarzglas_Dichtung_2x.stl", copies=2),
         "Quarzglas_Schraubring": export(quartz_ring(), a.out / "Quarzglas_Schraubring.stl", ((1, 0, 0), 180)),
         "Quarzglas_Wandprobe": export(qw, a.out / "Quarzglas_Wandprobe.stl"),
