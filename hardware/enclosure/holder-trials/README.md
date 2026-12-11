@@ -12,7 +12,7 @@ verschmolzen und konnte nicht federn.
 | SPS30 (Grundplatte + 4 Clips) | passt, für R8 übernehmen |
 | N-Panel-Probe | passt |
 | TPU-Niet (groß), Dichtungen, Kabelverschraubung, Siebring, Quarzglas-Fenster (verschraubt) | Testdruck V5 offen |
-| Mikrofon, LTR-Kassette und -Führung, SCD41 | passt (V3) |
+| Mikrofon, LTR-Kassette und -Führung, SCD41 | passt (V3); LTR in R8 im Quarz-Schraubring |
 | SHT41/SGP41 (gleiche Platine, ein Halter) | passt (V3) |
 | BME688 | passt (V4) |
 | INA226 | passt (V4) |
@@ -124,13 +124,34 @@ nichts, denn die Dehnung hängt nur vom Überstand über dem Glas ab.
   presst sie gegen die Wand um die Öffnung (Ø 17).
 - **Gewinde:** 1,5 mm Steigung, 45°-Flanken, 0,25 mm Spiel pro Seite. Dom
   und Ring drucken sich ohne Stützen.
-- **Werkzeuglos:** Über dem Gewinde sitzt ein Griffrad (Ø 34, 6 mm hoch,
-  neun Fingermulden, Kanten 1 mm gefast). Gedruckt wird der Ring mit dem
-  Griffrad auf dem Bett.
-- **Anschlag:** Nach 0,4 mm Zusammendrücken liegt das Griffrad auf dem Dom
-  auf und der Ring auf der Stufe im Dom. Das begrenzt die Kraft auf das Glas.
-- **Platz in R8:** Rund um das Fenster braucht das Griffrad innen Ø 34 frei
-  und genug Raum für zwei Finger.
+- **Werkzeuglos:** Über dem Gewinde sitzt ein Griffrad (Ø 34, neun
+  Fingermulden). Es weitet sich unter 45° aus dem Gewindekern und bleibt
+  1,5 mm über dem Dom. Gedruckt wird der Ring auf seiner Druckfläche.
+- **Anschlag:** Nach 0,4 mm Zusammendrücken liegt der Ring auf der Stufe im
+  Dom. Das begrenzt die Kraft auf das Glas.
+- **LTR390 im Ring:** Die Kassette und die Führung aus R7 passen hinter dem
+  Dom nicht mehr. Der Chip läge mitten im Dom. Deshalb trägt der Ring die
+  Platine selbst:
+  - Die Platine liegt mit der Sensorseite zum Glas in einer Tasche oben im
+    Ring. Der UV-Chip (7 mm aus der Plattenmitte) sitzt auf der Achse, 11,6 mm
+    hinter der Außenfläche.
+  - Die Bohrung ist ein 45°-Kegel. Der Chip sieht die Öffnung unter ±40°, und
+    der Ring ragt nicht in diesen Kegel.
+  - Unter der Platine bleiben 1,5 mm frei für Bauteile und die Lötstellen der
+    Stiftleiste. Sie liegt nur an den Längskanten und am Chipende auf.
+  - Das Stiftleistenende ragt durch einen Schlitz im Griffrad nach außen.
+    Stecker und Kabel gehen nach hinten ins Gehäuse und sind frei
+    (geprüft mit 2,6 × 14 × 20 mm für Stiftleiste und Stecker).
+  - Zwei aufrechte Federarme mit 45°-Rastnasen halten die Längskanten. Sie
+    sind etwa 6,5 mm lang und 1 mm dick, die Dehnung liegt bei etwa 3 %.
+    Die Taschenwand am Chipende ist der Anschlag.
+  - **Einbau:** Ring festdrehen, Platine einrasten, Stecker aufstecken. Zum
+    Ausbau zuerst den Stecker abziehen. Beim Abziehen die Platine festhalten,
+    sie wird nur von den Rastnasen gehalten.
+  - Wohin der Schlitz zeigt, hängt davon ab, wo der Ring anschlägt. In R8
+    wird die Gewindephase so gelegt, dass der Stecker zur Kabelseite zeigt.
+- **Platz in R8:** Innen braucht das Griffrad Ø 34 frei und Raum für zwei
+  Finger. Es reicht 19,6 mm tief ins Gehäuse.
 - **Lage in R8:** Oben im Dach, das 15° nach vorn abfällt. Weil die Wand im
   Druck 15° schräg steht, gilt für die Probe:
   - Die Glastasche ist eine Tropfenbohrung.

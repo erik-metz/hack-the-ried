@@ -290,22 +290,94 @@ def thread(r_base, r_tip, z0, length):
     return tooth.intersect(cyl(hi, length, (0, 0, z0)).cut(cyl(lo, length + 2, (0, 0, z0 - 1))))
 
 
-GRIP_R, GRIP_H = 17.0, 6.0  # hand knob above the boss
+# The ring also carries the LTR390 (R7 needed a cassette and rails; with
+# the boss and knob inside the wall there is no room for them).
+LTR_CHIP = 7.0  # UV chip from the board centre, away from the header
+FRONT_CLEAR = 1.5  # front parts and header solder joints above the boss rim
+GRIP_R, GRIP_TOP = 17.0, 14.0
+ARM_X = (-4.0, 1.0)  # spring arms beside the long board edges
+ARM_FOOT = 0.6  # the arm gaps start here; the arms stand on the bed
+RING_ARM = 1.0  # arm thickness: about 6.5 mm long, about 3 % strain
+
+
+def ltr_in_ring(t=LTR_T):
+    return box(LTR_W, LTR_H, t, (-LTR_CHIP, 0, THREAD_LEN + FRONT_CLEAR + t / 2))
 
 
 def quartz_ring():
-    """PETG retaining ring with a fluted hand knob, screwed in without tools.
-    Pressing face at z = 0; printed knob down (see export). The knob starts
-    where the thread ends and lands on the boss rim at the same 0.4 mm squeeze
-    as the ledge. The thread is whole pitches inside a core of equal height:
-    OCC drops helix sweeps that a face cuts part-way."""
+    """PETG retaining ring and LTR390 holder in one, printed on its pressing
+    face (z = 0) and turned by hand at the knob.
+
+    The board lies face down in a pocket on top, its UV chip on the axis,
+    1.5 mm above the boss rim. The header end reaches out through a slot in
+    the knob, so the plug goes on from behind. The knob flares from the
+    thread core at 45 degrees, clear of the boss rim; the bore is a
+    45-degree cone and stays outside the chip's view of the aperture. Two
+    upright spring arms beside the long edges hold the board; the pocket's
+    far wall is the end stop. The thread is whole pitches inside a core of
+    equal height: OCC drops helix sweeps that a face cuts part-way."""
     h = THREAD_LEN
-    knob = fuse(cone(GRIP_R - 1, GRIP_R, 1, h), cyl(GRIP_R, GRIP_H - 2, (0, 0, h + 1)),
-                cone(GRIP_R, GRIP_R - 1, 1, h + GRIP_H - 1))
+    zs = h + FRONT_CLEAR
+    cx, ex, ey = -LTR_CHIP, LTR_W / 2, LTR_H / 2
+    flare = GRIP_R - RING_MINOR
+    knob = fuse(cyl(RING_MINOR, FRONT_CLEAR, (0, 0, h)), cone(RING_MINOR, GRIP_R, flare, zs),
+                cyl(GRIP_R, GRIP_TOP - 1 - zs - flare, (0, 0, zs + flare)),
+                cone(GRIP_R, GRIP_R - 1, 1, GRIP_TOP - 1))
     for i in range(9):  # finger flutes
-        knob = knob.cut(cyl(3, GRIP_H + 2, (GRIP_R + 1.5, 0, h - 1)).rotate((0, 0, 0), (0, 0, 1), i * 40))
+        knob = knob.cut(cyl(3, GRIP_TOP, (GRIP_R + 1.5, 0, zs)).rotate((0, 0, 0), (0, 0, 1), 20 + i * 40))
     part = fuse(fuse(cyl(RING_MINOR, h), thread(RING_MINOR, RING_MAJOR, 0, h)), knob)
-    return part.cut(cyl(APERTURE_R, h + GRIP_H + 2, (0, 0, -1)))
+    part = part.cut(cone(APERTURE_R, 0.01, APERTURE_R - 0.01, 0))
+    far = cx + ex + STOP_GAP
+    near = -GRIP_R - 2
+    # Pocket and slot to the outside, then the front relief inside the seat.
+    part = part.cut(box(far - near, LTR_H + 2 * CLEAR, GRIP_TOP, ((far + near) / 2, 0, zs + GRIP_TOP / 2)))
+    inner = cx + ex - 0.8
+    part = part.cut(box(inner - near, LTR_H - 1.6, GRIP_TOP, ((inner + near) / 2, 0, h + GRIP_TOP / 2)))
+    a, b = ey + CLEAR, ey + CLEAR + RING_ARM
+    zr = zs + LTR_T
+    za, tip = zr - CLEAR, ey - REACH
+    top = zr + REACH + 0.15 + (a - tip)
+    x0, x1 = ARM_X
+    for sign in (-1, 1):
+        lo, hi = ey - 0.6, b + TRAVEL
+        part = part.cut(box(x1 - x0 + 0.6, hi - lo, GRIP_TOP,
+                            ((x0 + x1) / 2, sign * (lo + hi) / 2, ARM_FOOT + GRIP_TOP / 2)))
+        arm = box(x1 - x0, RING_ARM, za, ((x0 + x1) / 2, sign * (a + b) / 2, za / 2))
+        nose = [(b, za), (a, za), (tip, zr + REACH), (tip, zr + REACH + 0.15), (a, top), (b, top)]
+        part = fuse(part, arm, extrude_yz([(sign * y, z) for y, z in nose], x0, x1 - x0))
+    return part
+
+
+def ltr_ring_check(qw):
+    """LTR390 in the ring: fit, plug, front parts, view of the aperture, and
+    the board and knob against the case wall (ring at its stop)."""
+    r = quartz_ring()
+    zs = THREAD_LEN + FRONT_CLEAR
+    end = -LTR_CHIP - LTR_W / 2 + 1.3
+    plug = box(2.6, LTR_H, 20, (end, 0, zs + LTR_T + 10))  # header and plug, behind
+    joints = box(2.6, LTR_H, 1.4, (end, 0, zs - 0.7))  # header solder joints, front
+    front = box(LTR_W - 1.6, LTR_H - 1.6, 1.4, (-LTR_CHIP, 0, zs - 0.7))
+    z_ap = WALL_T - Q_LIP - LEDGE_Z  # narrowest aperture, ring coordinates
+    view = cq.Solid.makeCone(APERTURE_R, 1.0, zs - z_ap, cq.Vector(0, 0, z_ap))
+    knob = r.intersect(box(60, 60, 20, (0, 0, THREAD_LEN + 10)))
+
+    def place(s, turn=180):
+        return s.rotate((0, 0, 0), (0, 0, 1), turn).translate((0, 0, LEDGE_Z))
+
+    arm_len = zs + LTR_T - CLEAR - 0.3
+    return {
+        "seated_mm3": round(overlap(r, ltr_in_ring()), 4),
+        "lifted_0p3_mm3": round(overlap(r, ltr_in_ring().translate((0, 0, 0.3))), 3),
+        "thickest_preload_mm3": round(overlap(r, ltr_in_ring(LTR_T + REACH)), 2),
+        "plug_and_joints_mm3": round(overlap(r, plug) + overlap(r, joints) + overlap(r, front), 4),
+        "chip_view_of_aperture_mm3": round(overlap(r, view), 4),
+        "view_half_angle_deg": round(math.degrees(math.atan(APERTURE_R / (zs - z_ap))), 1),
+        "chip_depth_below_outer_face_mm": round(LEDGE_Z + zs, 2),
+        "board_parts_in_wall_mm3": round(sum(overlap(place(s), qw) for s in (
+            ltr_in_ring(LTR_T + REACH), plug, joints, front)), 4),
+        "knob_turning_in_wall_mm3": round(max(overlap(place(knob, t), qw) for t in range(0, 360, 30)), 4),
+        "arm_strain": round(1.5 * RING_ARM * (REACH + CLEAR) / arm_len ** 2, 3),
+    }
 
 
 def quartz_gasket():
@@ -640,7 +712,7 @@ def main():
         "Kabelverschraubung_Wandprobe": export(gw, a.out / "Kabelverschraubung_Wandprobe.stl", LAY),
         "TPU/Kabelverschraubung_Dichthuelse": export(gs, tpu / "Kabelverschraubung_Dichthuelse.stl"),
         "TPU/Quarzglas_Dichtung": export(quartz_gasket(), tpu / "Quarzglas_Dichtung_2x.stl", copies=2),
-        "Quarzglas_Schraubring": export(quartz_ring(), a.out / "Quarzglas_Schraubring.stl", ((1, 0, 0), 180)),
+        "Quarzglas_Schraubring": export(quartz_ring(), a.out / "Quarzglas_Schraubring.stl"),
         "Quarzglas_Wandprobe": export(quartz_case(qw), a.out / "Quarzglas_Wandprobe.stl"),
         "TPU/Siebring": export(bezel, tpu / "Siebring.stl"),
         "Sieb_Wandprobe": export(mw, a.out / "Sieb_Wandprobe.stl", LAY),
@@ -687,6 +759,7 @@ def main():
             "gasket_squeeze_at_stop_mm": SQUEEZE,
         },
     }
+    report["ltr_in_quartz_ring"] = ltr_ring_check(qw)
     (a.out / "checks.json").write_text(json.dumps(report, indent=1))
     print(json.dumps(report, indent=1))
 
