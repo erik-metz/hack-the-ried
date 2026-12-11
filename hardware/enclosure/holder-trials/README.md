@@ -143,7 +143,9 @@ nichts, denn die Dehnung hängt nur vom Überstand über dem Glas ab.
     Stecker und Kabel gehen nach hinten ins Gehäuse und sind frei
     (geprüft mit 2,6 × 14 × 20 mm für Stiftleiste und Stecker).
   - Zwei aufrechte Federarme mit 45°-Rastnasen halten die Längskanten. Sie
-    sind etwa 6,5 mm lang und 1 mm dick, die Dehnung liegt bei etwa 3 %.
+    wachsen aus der Kegelwand der Bohrung und ragen nicht in sie hinein. Die
+    Arme federn ab 1 mm über der Druckfläche, sind also etwa 6 mm lang und
+    1 mm dick. Die Nase greift 0,6 mm über, die Dehnung liegt bei etwa 3,3 %.
     Die Taschenwand am Chipende ist der Anschlag.
   - **Einbau:** Ring festdrehen, Platine einrasten, Stecker aufstecken. Zum
     Ausbau zuerst den Stecker abziehen. Beim Abziehen die Platine festhalten,

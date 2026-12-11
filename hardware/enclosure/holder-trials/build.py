@@ -296,8 +296,9 @@ LTR_CHIP = 7.0  # UV chip from the board centre, away from the header
 FRONT_CLEAR = 1.5  # front parts and header solder joints above the boss rim
 GRIP_R, GRIP_TOP = 17.0, 14.0
 ARM_X = (-4.0, 1.0)  # spring arms beside the long board edges
-ARM_FOOT = 0.6  # the arm gaps start here; the arms stand on the bed
-RING_ARM = 1.0  # arm thickness: about 6.5 mm long, about 3 % strain
+ARM_FOOT = 1.0  # the arm gaps start here; below, the arms join the core
+RING_ARM = 1.0  # arm thickness: about 6 mm long
+RING_REACH = 0.6  # nose overlap; with the short arms about 3.3 % strain
 
 
 def ltr_in_ring(t=LTR_T):
@@ -335,17 +336,18 @@ def quartz_ring():
     part = part.cut(box(inner - near, LTR_H - 1.6, GRIP_TOP, ((inner + near) / 2, 0, h + GRIP_TOP / 2)))
     a, b = ey + CLEAR, ey + CLEAR + RING_ARM
     zr = zs + LTR_T
-    za, tip = zr - CLEAR, ey - REACH
-    top = zr + REACH + 0.15 + (a - tip)
+    za, tip = zr - CLEAR, ey - RING_REACH
+    top = zr + RING_REACH + 0.15 + (a - tip)
     x0, x1 = ARM_X
     for sign in (-1, 1):
         lo, hi = ey - 0.6, b + TRAVEL
         part = part.cut(box(x1 - x0 + 0.6, hi - lo, GRIP_TOP,
                             ((x0 + x1) / 2, sign * (lo + hi) / 2, ARM_FOOT + GRIP_TOP / 2)))
         arm = box(x1 - x0, RING_ARM, za, ((x0 + x1) / 2, sign * (a + b) / 2, za / 2))
-        nose = [(b, za), (a, za), (tip, zr + REACH), (tip, zr + REACH + 0.15), (a, top), (b, top)]
+        nose = [(b, za), (a, za), (tip, zr + RING_REACH), (tip, zr + RING_REACH + 0.15), (a, top), (b, top)]
         part = fuse(part, arm, extrude_yz([(sign * y, z) for y, z in nose], x0, x1 - x0))
-    return part
+    # The arms grow out of the bore cone, not into it.
+    return part.cut(cone(APERTURE_R, 0.01, APERTURE_R - 0.01, 0))
 
 
 def ltr_ring_check(qw):
@@ -364,19 +366,19 @@ def ltr_ring_check(qw):
     def place(s, turn=180):
         return s.rotate((0, 0, 0), (0, 0, 1), turn).translate((0, 0, LEDGE_Z))
 
-    arm_len = zs + LTR_T - CLEAR - 0.3
+    arm_len = zs + LTR_T - CLEAR - ARM_FOOT
     return {
         "seated_mm3": round(overlap(r, ltr_in_ring()), 4),
         "lifted_0p3_mm3": round(overlap(r, ltr_in_ring().translate((0, 0, 0.3))), 3),
-        "thickest_preload_mm3": round(overlap(r, ltr_in_ring(LTR_T + REACH)), 2),
+        "thickest_preload_mm3": round(overlap(r, ltr_in_ring(LTR_T + RING_REACH)), 2),
         "plug_and_joints_mm3": round(overlap(r, plug) + overlap(r, joints) + overlap(r, front), 4),
         "chip_view_of_aperture_mm3": round(overlap(r, view), 4),
         "view_half_angle_deg": round(math.degrees(math.atan(APERTURE_R / (zs - z_ap))), 1),
         "chip_depth_below_outer_face_mm": round(LEDGE_Z + zs, 2),
         "board_parts_in_wall_mm3": round(sum(overlap(place(s), qw) for s in (
-            ltr_in_ring(LTR_T + REACH), plug, joints, front)), 4),
+            ltr_in_ring(LTR_T + RING_REACH), plug, joints, front)), 4),
         "knob_turning_in_wall_mm3": round(max(overlap(place(knob, t), qw) for t in range(0, 360, 30)), 4),
-        "arm_strain": round(1.5 * RING_ARM * (REACH + CLEAR) / arm_len ** 2, 3),
+        "arm_strain": round(1.5 * RING_ARM * (RING_REACH + CLEAR) / arm_len ** 2, 3),
     }
 
 
