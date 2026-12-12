@@ -87,10 +87,10 @@ dem Bett. Die Seitenwände stehen senkrecht, die Dachschräge hat 35,5°.
     im Druck 52° oder steiler. Das Gewinde läuft rundum und wird nicht
     gekürzt.
   - Kabel (Achse waagerecht): Kappe 52°/70°, der Dom spiegelbildlich.
-  - Quarz (Achse fällt nach innen 15°): Die +z-Flanke im Dom würde im Druck
-    15° flacher. Dieses Flankenpaar trägt aber nicht, denn die Dichtungen
-    drücken den Ring nach innen. Es braucht nur Spiel: Ring 52°, Dom 70°
-    (im Druck 55°). Das tragende Paar steht auf beiden Seiten 70°, das
+  - Quarz (Achse fällt nach innen 5°): Die +z-Flanke im Dom würde im Druck
+    um diese Neigung flacher. Dieses Flankenpaar trägt aber nicht, denn die
+    Dichtungen drücken den Ring nach innen. Es braucht nur Spiel: Ring 52°,
+    Dom 70° (im Druck 65°). Das ginge bis etwa 18° Dachneigung. Das tragende Paar steht auf beiden Seiten 70°, das
     drückt den Dom auch weniger auseinander.
   - Die Domwand um das Gewinde ist 3 mm (Kabel) bzw. 3,5 mm (Quarz) dick.
   - Ganz oben schließen sich die Zahnspitzen mit kurzen Brücken, wie die
@@ -99,12 +99,13 @@ dem Bett. Die Seitenwände stehen senkrecht, die Dachschräge hat 35,5°.
   ist `Niet_Aufnahme` richtig ausgerichtet. Der Mikrofonhalter hängt an
   einer Seitenwand, dafür gibt es `Niet_Wandaufnahme`: Hals und Hinterschnitt
   als Tropfen, das Polster mit einer 45°-Schräge zur Wand.
-- **Quarzglas** sitzt oben im Dach. In R8 fällt das Dach 15° nach vorn ab:
-  Das Wasser läuft ab, und das UV-Fenster schaut vom Montageort weg zum
-  Himmel. Im Gehäusedruck steht diese Wand deshalb 15° schräg, die
-  Domachse fällt nach innen.
-  Bei R7 lag das Fenster in der 35,5°-Schräge, dort ließe sich der
-  Gewindedom nicht ohne Stützen drucken.
+- **Quarzglas** sitzt oben im Dach. In Version 8 fällt das Dach 5° nach
+  vorn ab: Das Wasser läuft ab, und das UV-Fenster schaut fast senkrecht in
+  den Himmel. Im Gehäusedruck steht diese Wand deshalb 5° schräg, die
+  Domachse fällt nach innen. In Version 7 lag das Fenster in der
+  35,5°-Schräge und schaute 54,5° von der Senkrechten weg, eher nach vorn
+  als in den Himmel. Dort ließe sich der Gewindedom auch nicht ohne Stützen
+  drucken.
 
 ## Kabelverschraubung
 
@@ -178,19 +179,22 @@ nichts, denn die Dehnung hängt nur vom Überstand über dem Glas ab.
     wird die Gewindephase so gelegt, dass der Stecker zur Kabelseite zeigt.
 - **Platz in R8:** Innen braucht das Griffrad Ø 34 frei und Raum für zwei
   Finger. Es reicht 21,4 mm tief ins Gehäuse.
-- **Lage in R8:** Oben im Dach, das 15° nach vorn abfällt. Weil die Wand im
-  Druck 15° schräg steht, gilt für die Probe:
-  - Das Gewinde läuft rundum, die Domflanken stehen im Druck 55° und 85°.
-  - Der Dom hat oben ein Tropfendach. Darunter läuft eine 60°-Stütze zur
+- **Lage in Version 8:** Oben im Dach, das 5° nach vorn abfällt. Weil die
+  Wand im Druck 5° schräg steht, gilt für die Probe:
+  - Das Gewinde läuft rundum, die Domflanken stehen im Druck 65° und 75°.
+  - Der Dom hat oben ein Tropfendach. Darunter läuft eine 50°-Stütze zur
     Wand, die im Druck 45° steil ist. Die Wand reicht unter der Stütze bis
     zum Bodenstreifen.
   - Die Öffnung ist unten ein Halbkreis (Ø 17), oben ein 45°-Dach, das
     innerhalb der Dichtung bleibt. Außen ist sie 45° angefast und lässt einen
     0,8 mm dünnen Rand stehen.
-- **Wasser:** Das Glas liegt hinter dem Rand und der Dichtung, also etwa
-  1,4 mm tiefer als die Außenfläche. An der unteren Kante kann ein schmaler
-  Wasserrest stehen bleiben. Ganz bündig ginge es nur, wenn das Glas außen
-  aufgeklebt würde.
+- **Wasser:** Das Glas liegt hinter der Wand, rund 3 mm unter der
+  Außenfläche (die äußere Fase steigt auch an der tiefen Seite an). Bei 5°
+  bleibt nach Regen über dem Fenster Wasser stehen, bis es verdunstet. UV
+  geht durch wenige Millimeter klares Wasser fast ungehindert; es können
+  aber Schmutz- oder Kalkränder bleiben. Ganz bündig ginge es nur mit außen
+  eingeklebtem Glas; das Gewinde bleibt aber, weil es werkzeuglos tauschbar
+  ist.
 
 ## TPU-Niet
 

@@ -276,10 +276,11 @@ APERTURE_R = 8.5
 # the bed); their +z flank faces up and may be steep. Every flank in a lying
 # boss must stand 52 degrees or more in print.
 # Cable gland (boss axis level): cap 52/70, boss the mirror image.
-# Quartz (boss axis falls 15 degrees going in): the boss's +z flank prints
-# 15 degrees flatter, so it cannot mirror the ring's 52-degree flank. That
+# Quartz (boss axis falls 5 degrees going in, up to 18 would work): the
+# boss's +z flank prints that much flatter, so it does not mirror the
+# ring's 52-degree flank. That
 # pair carries no load (the gaskets push the ring towards +z), so it only
-# needs clearance: ring -z 52, boss +z 70 (55 in print). The loaded pair
+# needs clearance: ring -z 52, boss +z 70 (65 in print). The loaded pair
 # (ring +z, boss -z) is 70 degrees on both, which also spreads the boss
 # less than a flatter flank.
 PITCH = 1.5
@@ -426,7 +427,7 @@ def quartz_gasket():
     return ring(POCKET_R - 0.2, APERTURE_R + 0.1, GASKET_T)
 
 
-TOP_TILT = 15.0  # top face falls this much towards the front: the UV window faces the sky, away from the mounting wall
+TOP_TILT = 5.0  # top face falls this much towards the front: water runs off, the UV window faces the sky
 Q_LIP = 0.8  # wall left at the aperture; outside it a 45-degree chamfer
 
 
@@ -439,14 +440,14 @@ def dshape_wire(r, z):
 def quartz_wall():
     """Top wall section in local coordinates: z = 0 outer face, z into the
     case, +x up the wall in print (= towards the front, downhill in use).
-    The top wall stands 15 degrees off vertical in the case print and the
-    boss axis falls 15 degrees going in: the thread runs from the wall all
-    the way round (boss flanks 55 and 85 degrees in print), the boss has a
-    teardrop top and a 60-degree chin down to the wall (45 in print), and
+    The top wall stands 5 degrees off vertical in the case print and the
+    boss axis falls 5 degrees going in: the thread runs from the wall all
+    the way round (boss flanks 65 and 75 degrees in print), the boss has a
+    teardrop top and a chin down to the wall (45 degrees in print), and
     the aperture is a half circle with a 45-degree roof inside the gasket."""
     top = RING_Z + THREAD_LEN
     minor_b, major_b = RING_MINOR + THREAD_GAP, RING_MAJOR + THREAD_GAP
-    run = (top - WALL_T) * 3 ** 0.5
+    run = (top - WALL_T) * math.tan(math.radians(45 + TOP_TILT))
     chin = (cq.Workplane("XZ").polyline([(0, WALL_T), (0, top), (-BOSS_R, top), (-BOSS_R - run, WALL_T)])
             .close().extrude(2 * BOSS_R).translate((0, BOSS_R, 0)).val())
     x_lo = -BOSS_R - run - 4  # the wall reaches below the chin: it stands on the floor strip
@@ -461,7 +462,7 @@ def quartz_wall():
 
 
 def quartz_case(local):
-    """Printing pose: the wall leans 15 degrees, its foot on a floor strip."""
+    """Printing pose: the wall leans TOP_TILT degrees, its foot on a floor strip."""
     t = math.radians(TOP_TILT)
     part = local.rotate((0, 0, 0), (0, 1, 0), -90 - TOP_TILT)
     zcut = part.BoundingBox().zmin + 2
