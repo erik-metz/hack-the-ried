@@ -81,22 +81,28 @@ dem Bett. Die Seitenwände stehen senkrecht, die Dachschräge hat 35,5°.
 - **Gewinde (Testdruck V5):** Die 45°-Flanken scheiterten oben im liegenden
   Dom. Die oben gekürzten Zähne liefen dünn aus, die Domwand (1,6 mm) bog
   sich auf, und der Ring rutschte durch. Neu:
-  - 1,5 mm Steigung, 0,9 mm tief, unsymmetrisch: Die Flanke, die beim
-    stehend gedruckten Gegenstück (Ring, Kappe) zum Bett zeigt, steht 52°
-    zur Achse (38° zum Bett), die andere 70°.
-  - Im liegenden Dom sind damit beide Flanken 52° oder steiler, im
-    15°-Dach 55° und 67°. Das Gewinde läuft rundum und wird nicht gekürzt.
+  - 1,5 mm Steigung, 0,9 mm tief, unsymmetrisch, sechs Gänge. Die Flanke,
+    die beim stehend gedruckten Gegenstück (Ring, Kappe) zum Bett zeigt,
+    steht 52° zur Achse (38° zum Bett). Jede Flanke im liegenden Dom steht
+    im Druck 52° oder steiler. Das Gewinde läuft rundum und wird nicht
+    gekürzt.
+  - Kabel (Achse waagerecht): Kappe 52°/70°, der Dom spiegelbildlich.
+  - Quarz (Achse fällt nach innen 15°): Die +z-Flanke im Dom würde im Druck
+    15° flacher. Dieses Flankenpaar trägt aber nicht, denn die Dichtungen
+    drücken den Ring nach innen. Es braucht nur Spiel: Ring 52°, Dom 70°
+    (im Druck 55°). Das tragende Paar steht auf beiden Seiten 70°, das
+    drückt den Dom auch weniger auseinander.
   - Die Domwand um das Gewinde ist 3 mm (Kabel) bzw. 3,5 mm (Quarz) dick.
-  - Ganz oben schließen sich die Zahnspitzen mit kurzen Brücken unter 2 mm,
-    wie bei jedem runden Loch.
+  - Ganz oben schließen sich die Zahnspitzen mit kurzen Brücken, wie die
+    Kuppe jedes runden Lochs.
 - **Niet-Aufnahmen:** Die Sensorhalter sitzen auf Sockeln am Boden, dafür
   ist `Niet_Aufnahme` richtig ausgerichtet. Der Mikrofonhalter hängt an
   einer Seitenwand, dafür gibt es `Niet_Wandaufnahme`: Hals und Hinterschnitt
   als Tropfen, das Polster mit einer 45°-Schräge zur Wand.
-- **Quarzglas** sitzt oben im Dach. In R8 fällt das Dach 15° nach hinten
-  (zur Rückwand) ab, damit Wasser abläuft. Im Gehäusedruck lehnt diese Wand
-  deshalb 15° nach innen, und die Domachse steigt nach innen an. Nach vorn
-  abfallend zeigte eine Gewindeflanke im Dom flacher als 45° nach unten.
+- **Quarzglas** sitzt oben im Dach. In R8 fällt das Dach 15° nach vorn ab:
+  Das Wasser läuft ab, und das UV-Fenster schaut vom Montageort weg zum
+  Himmel. Im Gehäusedruck steht diese Wand deshalb 15° schräg, die
+  Domachse fällt nach innen.
   Bei R7 lag das Fenster in der 35,5°-Schräge, dort ließe sich der
   Gewindedom nicht ohne Stützen drucken.
 
@@ -108,8 +114,8 @@ Gewinde. Außer der Wand gibt es nur zwei Teile, beide werden von Hand ohne
 Werkzeug montiert.
 
 - **Wand (PETG):** Innen steht ein waagerechter Gewindedom (Ø 21,5, ragt
-  18,4 mm ins Gehäuse) auf dem Boden, Achse 12,5 mm über der Bodenaußenseite.
-  Das Innengewinde hat fünf Gänge (7,5 mm), siehe Gewinde oben. Danach
+  19,9 mm ins Gehäuse) auf dem Boden, Achse 12,5 mm über der Bodenaußenseite.
+  Das Innengewinde hat sechs Gänge (9 mm), siehe Gewinde oben. Danach
   folgen ein Auslaufkegel mit 60° zur Achse, eine Tropfenbohrung mit Ø 8,2
   und ein 45°-Sitz für die Hülse.
 - **Dichthülse (TPU):** Tropfenform Ø 8 × 6 mm mit 45°-Spitze, Bohrung
@@ -134,20 +140,26 @@ nichts, denn die Dehnung hängt nur vom Überstand über dem Glas ab.
 - **Aufbau:** Auf der Wandinnenseite steht ein Gewindedom. Darin liegen
   TPU-Dichtung, Glas und TPU-Dichtung (je 0,8 mm). Ein PETG-Schraubring
   presst sie gegen die Wand um die Öffnung (Ø 17).
-- **Gewinde:** Vier Gänge (6 mm), Flanken 52°/70°, 0,25 mm Spiel pro Seite,
-  Domwand 3,5 mm (Dom Ø 32,5). Dom und Ring drucken sich ohne Stützen.
+- **Ring als Topf:** Sein Rand (Bohrung Ø 21) reicht um Dichtungen und Glas
+  herum bis auf die Wand, dort ist der Anschlag. Ein 45°-Kegel innen drückt
+  die obere Dichtung am Glasrand 0,4 mm zusammen. Das Gewinde beginnt so
+  direkt an der Wand und hat sechs Gänge, ohne dass der LTR weiter ins
+  Gehäuse rückt. Die Dichtungen bleiben unverändert.
+- **Gewinde:** Sechs Gänge (9 mm), 0,25 mm Spiel pro Seite, Domwand 3,5 mm
+  (Dom Ø 33,3), Flanken siehe oben. Dom und Ring drucken sich ohne
+  Stützen.
 - **Werkzeuglos:** Über dem Gewinde sitzt ein Griffrad (Ø 34, neun
   Fingermulden). Es weitet sich unter 45° aus dem Gewindekern und bleibt
   1,5 mm über dem Dom. Gedruckt wird der Ring auf seiner Druckfläche.
-- **Anschlag:** Nach 0,4 mm Zusammendrücken liegt der Ring auf der Stufe im
-  Dom. Das begrenzt die Kraft auf das Glas.
+- **Anschlag:** Nach 0,4 mm Zusammendrücken steht der Ringrand auf der Wand.
+  Das begrenzt die Kraft auf das Glas.
 - **LTR390 im Ring:** Die Kassette und die Führung aus R7 passen hinter dem
   Dom nicht mehr. Der Chip läge mitten im Dom. Deshalb trägt der Ring die
   Platine selbst:
   - Die Platine liegt mit der Sensorseite zum Glas in einer Tasche oben im
-    Ring. Der UV-Chip (7 mm aus der Plattenmitte) sitzt auf der Achse, 13,1 mm
+    Ring. Der UV-Chip (7 mm aus der Plattenmitte) sitzt auf der Achse, 12,9 mm
     hinter der Außenfläche.
-  - Die Bohrung ist ein 45°-Kegel. Der Chip sieht die Öffnung unter ±36,5°, und
+  - Die Bohrung ist ein 45°-Kegel. Der Chip sieht die Öffnung unter ±37°, und
     der Ring ragt nicht in diesen Kegel.
   - Unter der Platine bleiben 1,5 mm frei für Bauteile und die Lötstellen der
     Stiftleiste. Sie liegt nur an den Längskanten und am Chipende auf.
@@ -155,9 +167,9 @@ nichts, denn die Dehnung hängt nur vom Überstand über dem Glas ab.
     Stecker und Kabel gehen nach hinten ins Gehäuse und sind frei
     (geprüft mit 2,6 × 14 × 20 mm für Stiftleiste und Stecker).
   - Zwei aufrechte Federarme mit 45°-Rastnasen halten die Längskanten. Sie
-    wachsen aus der Kegelwand der Bohrung und ragen nicht in sie hinein. Die
-    Arme federn ab 1 mm über der Druckfläche, sind also etwa 6 mm lang und
-    1 mm dick. Die Nase greift 0,6 mm über, die Dehnung liegt bei etwa 3,3 %.
+    wachsen aus dem Innenkegel und ragen nicht in ihn hinein. Sie sitzen
+    etwas neben der Achse (x −6 bis −1), etwa 5,8 mm federnd und 1 mm dick.
+    Die Nase greift 0,6 mm über, die Dehnung liegt bei etwa 3,4 %.
     Die Taschenwand am Chipende ist der Anschlag.
   - **Einbau:** Ring festdrehen, Platine einrasten, Stecker aufstecken. Zum
     Ausbau zuerst den Stecker abziehen. Beim Abziehen die Platine festhalten,
@@ -165,13 +177,13 @@ nichts, denn die Dehnung hängt nur vom Überstand über dem Glas ab.
   - Wohin der Schlitz zeigt, hängt davon ab, wo der Ring anschlägt. In R8
     wird die Gewindephase so gelegt, dass der Stecker zur Kabelseite zeigt.
 - **Platz in R8:** Innen braucht das Griffrad Ø 34 frei und Raum für zwei
-  Finger. Es reicht 21,6 mm tief ins Gehäuse.
-- **Lage in R8:** Oben im Dach, das 15° nach hinten abfällt. Weil die Wand im
-  Druck 15° nach innen lehnt, gilt für die Probe:
-  - Die Glastasche ist eine Tropfenbohrung.
-  - Das Gewinde läuft rundum, die Flanken stehen im Druck 55° und 67°.
-  - Der Dom hat oben ein Tropfendach. Darunter läuft eine kurze Stütze zur
-    Wand, die im Druck 45° steil ist.
+  Finger. Es reicht 21,4 mm tief ins Gehäuse.
+- **Lage in R8:** Oben im Dach, das 15° nach vorn abfällt. Weil die Wand im
+  Druck 15° schräg steht, gilt für die Probe:
+  - Das Gewinde läuft rundum, die Domflanken stehen im Druck 55° und 85°.
+  - Der Dom hat oben ein Tropfendach. Darunter läuft eine 60°-Stütze zur
+    Wand, die im Druck 45° steil ist. Die Wand reicht unter der Stütze bis
+    zum Bodenstreifen.
   - Die Öffnung ist unten ein Halbkreis (Ø 17), oben ein 45°-Dach, das
     innerhalb der Dichtung bleibt. Außen ist sie 45° angefast und lässt einen
     0,8 mm dünnen Rand stehen.

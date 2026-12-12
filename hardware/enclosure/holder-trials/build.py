@@ -268,38 +268,56 @@ GLASS_R, GLASS_T = 10.0, 2.0
 GASKET_T = 0.8
 POCKET_R = 10.6
 APERTURE_R = 8.5
-# Threads: 1.5 mm pitch, 0.9 mm deep, asymmetric. The 45-degree threads
-# failed where the case boss lies on its side: tooth tips at the top of the
-# bore sagged, and the trimmed teeth were too thin. The external parts
-# (ring, cap) print standing on the face that points to -z, so their -z
-# flank leans 52 degrees from the axis (38 degrees from the bed); the +z
-# flank faces up and leans 70 degrees. In a lying boss both flanks are then
-# 52 degrees or steeper (55 and 67 in the top wall tilted 15 degrees), and
-# the thread runs all the way round.
+# Threads: 1.5 mm pitch, 0.9 mm deep, asymmetric, all the way round. The
+# 45-degree threads failed where the case boss lies on its side: tooth tips
+# at the top of the bore sagged, and the trimmed teeth were too thin. The
+# external parts (ring, cap) print standing on the face that points to -z,
+# so their -z flank leans at most 52 degrees from the axis (38 degrees from
+# the bed); their +z flank faces up and may be steep. Every flank in a lying
+# boss must stand 52 degrees or more in print.
+# Cable gland (boss axis level): cap 52/70, boss the mirror image.
+# Quartz (boss axis falls 15 degrees going in): the boss's +z flank prints
+# 15 degrees flatter, so it cannot mirror the ring's 52-degree flank. That
+# pair carries no load (the gaskets push the ring towards +z), so it only
+# needs clearance: ring -z 52, boss +z 70 (55 in print). The loaded pair
+# (ring +z, boss -z) is 70 degrees on both, which also spreads the boss
+# less than a flatter flank.
 PITCH = 1.5
 T_DEPTH = 0.9
 FLANK_LO, FLANK_HI = 52.0, 70.0  # external thread: -z flank, +z flank (to the axis)
 RUN_LO = T_DEPTH / math.tan(math.radians(FLANK_LO))
 RUN_HI = T_DEPTH / math.tan(math.radians(FLANK_HI))
 TIP_W = (PITCH - 0.1 - RUN_LO - RUN_HI) / 2  # tooth tip flat; teeth interleave with 0.1 mm
-RING_MINOR = 11.6
-RING_MAJOR = RING_MINOR + T_DEPTH
+Q_RING = (RUN_LO, RUN_HI, 0.2, 0.0)  # quartz ring: -z run, +z run, tip, shift
+Q_BOSS = (RUN_HI, RUN_HI, 0.4, 0.6 - PITCH / 2)  # tip centred 0.6 above the ring's
 THREAD_GAP = 0.25  # radial clearance per side
-SQUEEZE = 0.4  # ring stops on the ledge after 0.4 mm gasket squeeze
-LEDGE_Z = WALL_T + 2 * GASKET_T + GLASS_T - SQUEEZE
-THREAD_LEN = 4 * PITCH  # was 3 turns, of which about 2 carried
+# The ring is a cup: its skirt (bore Ø 21) reaches down around gaskets and
+# glass to the wall and stops there; a 45-degree cone inside presses the
+# upper gasket 0.4 mm at the glass edge. The thread thus runs from the wall
+# (6 turns) without pushing the LTR further in.
+SQUEEZE = 0.4
+LEDGE_Z = WALL_T + 2 * GASKET_T + GLASS_T - SQUEEZE  # upper gasket face after squeeze
+RING_Z = WALL_T  # skirt bottom on the wall = ring z 0
+SKIRT_R = 10.5  # clears glass (r 10) and gaskets (r 10.4)
+CONE_Z = LEDGE_Z - RING_Z - (SKIRT_R - GLASS_R)  # pressing cone starts at the skirt bore
+RING_MINOR = 12.0  # 1.5 mm skirt wall under the thread root
+RING_MAJOR = RING_MINOR + T_DEPTH
+THREAD_LEN = 6 * PITCH  # V5 had 3 turns, of which about 2 carried
 BOSS_WALL = 3.5  # around the thread; 1.6 mm spread open and let the ring slip
 BOSS_R = RING_MAJOR + THREAD_GAP + BOSS_WALL
 
 
-def thread(r_base, r_tip, z0, length):
-    """Helical tooth from r_base to r_tip, trimmed to z0..z0+length. An
-    internal tooth mirrors the external one and is shifted so that the
-    external part, turned 180 degrees, sits centred in its gaps."""
+def thread(r_base, r_tip, z0, length, prof=None):
+    """Helical tooth from r_base to r_tip, trimmed to z0..z0+length.
+    prof = (run on the -z side, run on the +z side, tip width, shift); by
+    default the 52/70 tooth, and for an internal thread its mirror image,
+    shifted so that the external part, turned 180 degrees, sits centred."""
     sgn = 1 if r_tip > r_base else -1
-    lo, hi, shift = (RUN_LO, RUN_HI, 0.0) if sgn > 0 else (RUN_HI, RUN_LO, (RUN_HI - RUN_LO) / 2)
+    if prof is None:
+        prof = (RUN_LO, RUN_HI, TIP_W, 0.0) if sgn > 0 else (RUN_HI, RUN_LO, TIP_W, (RUN_HI - RUN_LO) / 2)
+    lo, hi, tw, shift = prof
     rb = r_base - sgn * 0.1  # overlap into the core
-    w = TIP_W / 2
+    w = tw / 2
     prof = (cq.Workplane("XZ").polyline([(rb, -w - lo), (r_tip, -w), (r_tip, w), (rb, w + hi)]).close()
             .wire().val().translate((0, 0, z0 - PITCH + shift)))
     helix = cq.Wire.makeHelix(PITCH, length + 2 * PITCH, r_base, center=cq.Vector(0, 0, z0 - PITCH))
@@ -314,8 +332,9 @@ LTR_CHIP = 7.0  # UV chip from the board centre, away from the header
 FRONT_CLEAR = 1.5  # front parts and header solder joints above the boss rim
 GRIP_R = 17.0
 GRIP_TOP = THREAD_LEN + 10.0  # knob top; about 2 mm straight grip above the flare
-ARM_X = (-4.0, 1.0)  # spring arms beside the long board edges
-ARM_FOOT = 1.0  # the arm gaps start here; below, the arms join the core
+ARM_X = (-6.0, -1.0)  # spring arms beside the long board edges; off the axis, so
+# their slots meet the cone lowest at the outer end (no mid-air start)
+ARM_FOOT = CONE_Z + SKIRT_R - 7.6  # the arm gaps start here; below, the arms join the cone
 RING_ARM = 1.0  # arm thickness: about 6 mm long
 RING_REACH = 0.6  # nose overlap; with the short arms about 3.3 % strain
 
@@ -325,14 +344,15 @@ def ltr_in_ring(t=LTR_T):
 
 
 def quartz_ring():
-    """PETG retaining ring and LTR390 holder in one, printed on its pressing
-    face (z = 0) and turned by hand at the knob.
+    """PETG retaining ring and LTR390 holder in one, printed on its skirt
+    (z = 0, stops on the wall) and turned by hand at the knob.
 
     The board lies face down in a pocket on top, its UV chip on the axis,
     1.5 mm above the boss rim. The header end reaches out through a slot in
     the knob, so the plug goes on from behind. The knob flares from the
-    thread core at 45 degrees, clear of the boss rim; the bore is a
-    45-degree cone and stays outside the chip's view of the aperture. Two
+    thread core at 45 degrees, clear of the boss rim; inside the skirt a
+    45-degree cone presses the upper gasket and stays outside the chip's
+    view of the aperture. Two
     upright spring arms beside the long edges hold the board; the pocket's
     far wall is the end stop. The thread is whole pitches inside a core of
     equal height: OCC drops helix sweeps that a face cuts part-way."""
@@ -345,8 +365,9 @@ def quartz_ring():
                 cone(GRIP_R, GRIP_R - 1, 1, GRIP_TOP - 1))
     for i in range(9):  # finger flutes
         knob = knob.cut(cyl(3, GRIP_TOP, (GRIP_R + 1.5, 0, zs)).rotate((0, 0, 0), (0, 0, 1), 20 + i * 40))
-    part = fuse(fuse(cyl(RING_MINOR, h), thread(RING_MINOR, RING_MAJOR, 0, h)), knob)
-    part = part.cut(cone(APERTURE_R, 0.01, APERTURE_R - 0.01, 0))
+    part = fuse(fuse(cyl(RING_MINOR, h), thread(RING_MINOR, RING_MAJOR, 0, h, Q_RING)), knob)
+    bore = fuse(cyl(SKIRT_R, CONE_Z + 1.01, (0, 0, -1)), cone(SKIRT_R, 0.01, SKIRT_R - 0.01, CONE_Z))
+    part = part.cut(bore)
     far = cx + ex + STOP_GAP
     near = -GRIP_R - 2
     # Pocket and slot to the outside, then the front relief inside the seat.
@@ -365,8 +386,8 @@ def quartz_ring():
         arm = box(x1 - x0, RING_ARM, za, ((x0 + x1) / 2, sign * (a + b) / 2, za / 2))
         nose = [(b, za), (a, za), (tip, zr + RING_REACH), (tip, zr + RING_REACH + 0.15), (a, top), (b, top)]
         part = fuse(part, arm, extrude_yz([(sign * y, z) for y, z in nose], x0, x1 - x0))
-    # The arms grow out of the bore cone, not into it.
-    return part.cut(cone(APERTURE_R, 0.01, APERTURE_R - 0.01, 0))
+    # The arms grow out of the cone, not into it.
+    return part.cut(bore)
 
 
 def ltr_ring_check(qw):
@@ -378,12 +399,12 @@ def ltr_ring_check(qw):
     plug = box(2.6, LTR_H, 20, (end, 0, zs + LTR_T + 10))  # header and plug, behind
     joints = box(2.6, LTR_H, 1.4, (end, 0, zs - 0.7))  # header solder joints, front
     front = box(LTR_W - 1.6, LTR_H - 1.6, 1.4, (-LTR_CHIP, 0, zs - 0.7))
-    z_ap = WALL_T - Q_LIP - LEDGE_Z  # narrowest aperture, ring coordinates
+    z_ap = WALL_T - Q_LIP - RING_Z  # narrowest aperture, ring coordinates
     view = cq.Solid.makeCone(APERTURE_R, 1.0, zs - z_ap, cq.Vector(0, 0, z_ap))
     knob = r.intersect(box(60, 60, 20, (0, 0, THREAD_LEN + 10)))
 
     def place(s, turn=180):
-        return s.rotate((0, 0, 0), (0, 0, 1), turn).translate((0, 0, LEDGE_Z))
+        return s.rotate((0, 0, 0), (0, 0, 1), turn).translate((0, 0, RING_Z))
 
     arm_len = zs + LTR_T - CLEAR - ARM_FOOT
     return {
@@ -393,7 +414,7 @@ def ltr_ring_check(qw):
         "plug_and_joints_mm3": round(overlap(r, plug) + overlap(r, joints) + overlap(r, front), 4),
         "chip_view_of_aperture_mm3": round(overlap(r, view), 4),
         "view_half_angle_deg": round(math.degrees(math.atan(APERTURE_R / (zs - z_ap))), 1),
-        "chip_depth_below_outer_face_mm": round(LEDGE_Z + zs, 2),
+        "chip_depth_below_outer_face_mm": round(RING_Z + zs, 2),
         "board_parts_in_wall_mm3": round(sum(overlap(place(s), qw) for s in (
             ltr_in_ring(LTR_T + RING_REACH), plug, joints, front)), 4),
         "knob_turning_in_wall_mm3": round(max(overlap(place(knob, t), qw) for t in range(0, 360, 30)), 4),
@@ -405,7 +426,7 @@ def quartz_gasket():
     return ring(POCKET_R - 0.2, APERTURE_R + 0.1, GASKET_T)
 
 
-TOP_TILT = 15.0  # top face falls this much towards the rear (water runs off)
+TOP_TILT = 15.0  # top face falls this much towards the front: the UV window faces the sky, away from the mounting wall
 Q_LIP = 0.8  # wall left at the aperture; outside it a 45-degree chamfer
 
 
@@ -417,35 +438,35 @@ def dshape_wire(r, z):
 
 def quartz_wall():
     """Top wall section in local coordinates: z = 0 outer face, z into the
-    case, +x up the wall in print (= towards the front, uphill in use).
-    The top wall leans 15 degrees in the case print and the boss axis rises
-    15 degrees going in: the pocket is a teardrop, the thread runs all the
-    way round (flanks 55 and 67 degrees in print), the boss has a teardrop
-    top and a short chin down to the wall, and the aperture is a half
-    circle with a 45-degree roof inside the gasket."""
-    top = LEDGE_Z + THREAD_LEN
+    case, +x up the wall in print (= towards the front, downhill in use).
+    The top wall stands 15 degrees off vertical in the case print and the
+    boss axis falls 15 degrees going in: the thread runs from the wall all
+    the way round (boss flanks 55 and 85 degrees in print), the boss has a
+    teardrop top and a 60-degree chin down to the wall (45 in print), and
+    the aperture is a half circle with a 45-degree roof inside the gasket."""
+    top = RING_Z + THREAD_LEN
     minor_b, major_b = RING_MINOR + THREAD_GAP, RING_MAJOR + THREAD_GAP
-    run = (top - WALL_T) * math.tan(math.radians(32))  # 45 degrees in print
+    run = (top - WALL_T) * 3 ** 0.5
     chin = (cq.Workplane("XZ").polyline([(0, WALL_T), (0, top), (-BOSS_R, top), (-BOSS_R - run, WALL_T)])
             .close().extrude(2 * BOSS_R).translate((0, BOSS_R, 0)).val())
-    part = fuse(box(56, 40, WALL_T, (-2, 0, WALL_T / 2)),
+    x_lo = -BOSS_R - run - 4  # the wall reaches below the chin: it stands on the floor strip
+    part = fuse(box(26 - x_lo, 40, WALL_T, ((26 + x_lo) / 2, 0, WALL_T / 2)),
                 teardrop(BOSS_R, top - WALL_T, WALL_T), chin)
     part = part.cut(cq.Solid.extrudeLinear(dshape_wire(APERTURE_R, -1), [], cq.Vector(0, 0, WALL_T + 2)))
     grow = WALL_T - Q_LIP + 0.5
     part = part.cut(cq.Solid.makeLoft([dshape_wire(APERTURE_R + grow, -0.5),
                                        dshape_wire(APERTURE_R, WALL_T - Q_LIP)], True))
-    part = part.cut(teardrop(POCKET_R, LEDGE_Z - WALL_T + 0.01, WALL_T))
-    part = part.cut(cyl(major_b, THREAD_LEN + 1, (0, 0, LEDGE_Z)))
-    return fuse(part, thread(major_b, minor_b, LEDGE_Z, THREAD_LEN))
+    part = part.cut(cyl(major_b, THREAD_LEN + 1, (0, 0, RING_Z)))
+    return fuse(part, thread(major_b, minor_b, RING_Z, THREAD_LEN, Q_BOSS))
 
 
 def quartz_case(local):
     """Printing pose: the wall leans 15 degrees, its foot on a floor strip."""
     t = math.radians(TOP_TILT)
-    part = local.rotate((0, 0, 0), (0, 1, 0), -90 + TOP_TILT)
+    part = local.rotate((0, 0, 0), (0, 1, 0), -90 - TOP_TILT)
     zcut = part.BoundingBox().zmin + 2
     part = part.intersect(box(200, 200, 100, (0, 0, zcut + 50)))
-    xo = math.tan(t) * zcut  # outer wall face at the floor
+    xo = -math.tan(t) * zcut  # outer wall face at the floor
     return fuse(part, box(16, 40, WALL_T, (xo - 8 + 0.01, 0, zcut - WALL_T / 2 + 0.01)))
 
 
@@ -461,7 +482,7 @@ CABLE_D = 4.0
 CABLE_HOLE = CABLE_D / 2 + 0.3
 G_MINOR = 6.6  # cap thread
 G_MAJOR = G_MINOR + T_DEPTH
-G_THREAD = 5 * PITCH  # whole pitches only; 3 were too few
+G_THREAD = 6 * PITCH  # whole pitches only; 3 were too few
 G_STEEP = math.tan(math.radians(30))  # thread run-out cones: 60 degrees to the axis
 G_BORE_R = 4.1
 G_SQUEEZE = 1.0
@@ -725,7 +746,7 @@ def main():
     g = quartz_gasket()
     stack = fuse(g.translate((0, 0, WALL_T)), cyl(GLASS_R, GLASS_T, (0, 0, WALL_T + GASKET_T)),
                  g.translate((0, 0, WALL_T + GASKET_T + GLASS_T)))
-    qring = quartz_ring().rotate((0, 0, 0), (0, 0, 1), 180).translate((0, 0, LEDGE_Z))
+    qring = quartz_ring().rotate((0, 0, 0), (0, 0, 1), 180).translate((0, 0, RING_Z))
     parts |= {
         "Kabelverschraubung_Kappe": export(gc, a.out / "Kabelverschraubung_Kappe.stl"),
         "Kabelverschraubung_Wandprobe": export(gw, a.out / "Kabelverschraubung_Wandprobe.stl", LAY),
@@ -773,8 +794,9 @@ def main():
             # The ring's thread phase is 180 degrees from the boss's.
             "ring_at_stop_in_wall": round(overlap(qring, qw), 4),
             "ring_one_turn_out_in_wall": round(overlap(qring.translate((0, 0, PITCH)), qw), 4),
-            "ring_wrong_phase_collides": round(overlap(quartz_ring().translate((0, 0, LEDGE_Z)), qw), 2),
+            "ring_wrong_phase_collides": round(overlap(quartz_ring().translate((0, 0, RING_Z)), qw), 2),
             "gasket_squeeze_at_stop_mm3": round(overlap(qring, stack), 2),
+            "ring_on_glass_mm3": round(overlap(qring, cyl(GLASS_R, GLASS_T, (0, 0, WALL_T + GASKET_T))), 4),
             "gasket_squeeze_at_stop_mm": SQUEEZE,
         },
     }
