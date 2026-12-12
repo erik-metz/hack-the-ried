@@ -85,12 +85,12 @@ dem Bett. Die Seitenwände stehen senkrecht, die Dachschräge hat 35,5°.
     die beim stehend gedruckten Gegenstück (Ring, Kappe) zum Bett zeigt,
     steht 52° zur Achse (38° zum Bett). Jede Flanke im liegenden Dom steht
     im Druck 52° oder steiler.
-  - An der Decke des liegenden Doms (±50° um oben) fehlen die Zähne, dort
+  - An der Decke des liegenden Doms (±20° um oben) fehlen die Zähne, dort
     hängen sie frei und lassen sich nicht drucken. Der Kreis des
     Gewindegrunds läuft oben weiter, der Drucker überbrückt ihn wie jedes
-    runde Loch. Die Zähne enden bei ±50° stumpf auf radialen Flächen, die
+    runde Loch. Die Zähne enden bei ±20° stumpf auf radialen Flächen, die
     nach oben schauen, nicht in dünnen Spitzen. Es greifen
-    also 260° von 360°, bei 6 Gängen etwa so viel wie 4,3 volle Gänge.
+    also 320° von 360°, bei 6 Gängen etwa so viel wie 5,3 volle Gänge.
   - Kabel (Achse waagerecht): Kappe 52°/70°, der Dom spiegelbildlich.
   - Quarz (Achse fällt nach innen 5°): Die +z-Flanke im Dom würde im Druck
     um diese Neigung flacher. Dieses Flankenpaar trägt aber nicht, denn die

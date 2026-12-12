@@ -443,7 +443,7 @@ def quartz_wall():
     The top wall stands 5 degrees off vertical in the case print and the
     boss axis falls 5 degrees going in: the thread runs from the wall
     (boss flanks 65 and 75 degrees in print) and leaves out the ceiling
-    (no teeth within +-50 degrees of the top; the root circle stays), the
+    (no teeth within +-20 degrees of the top; the root circle stays), the
     boss is round with a chin down to the wall (45 degrees in print), and
     the aperture is a half circle with a 45-degree roof inside the gasket."""
     top = RING_Z + THREAD_LEN
@@ -527,7 +527,7 @@ def teardrop_cone(r0, r1, h, z):
     return cq.Solid.makeLoft([teardrop_wire(r0, z), teardrop_wire(r1, z + h)], True)
 
 
-CEIL_HALF = 50.0  # internal threads in lying bosses end this far from the top
+CEIL_HALF = 20.0  # internal threads in lying bosses end this far from the top
 
 
 def ceiling_relief(r_root, z0, length):
@@ -556,7 +556,7 @@ G_AXIS_Z = 12.5  # above the outer floor face; the Ø 22 knob clears it by 1.5
 def gland_wall():
     """Case section, cable axis horizontal. The boss stands on the floor
     (no overhang below it); the plain bores are teardrops, the thread has
-    52/70-degree flanks and no teeth within +-50 degrees of the top (the
+    52/70-degree flanks and no teeth within +-20 degrees of the top (the
     root circle stays round), and the run-out cone behind it stands 60
     degrees to the axis."""
     minor_b, major_b = G_MINOR + THREAD_GAP, G_MAJOR + THREAD_GAP
