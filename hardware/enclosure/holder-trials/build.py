@@ -443,8 +443,8 @@ def quartz_wall():
     The top wall stands 5 degrees off vertical in the case print and the
     boss axis falls 5 degrees going in: the thread runs from the wall
     (boss flanks 65 and 75 degrees in print) and leaves out the ceiling
-    (+-50 degrees, 45-degree roof instead), the boss has a
-    teardrop top and a chin down to the wall (45 degrees in print), and
+    (no teeth within +-50 degrees of the top; the root circle stays), the
+    boss is round with a chin down to the wall (45 degrees in print), and
     the aperture is a half circle with a 45-degree roof inside the gasket."""
     top = RING_Z + THREAD_LEN
     minor_b, major_b = RING_MINOR + THREAD_GAP, RING_MAJOR + THREAD_GAP
@@ -453,7 +453,7 @@ def quartz_wall():
             .close().extrude(2 * BOSS_R).translate((0, BOSS_R, 0)).val())
     x_lo = -BOSS_R - run - 4  # the wall reaches below the chin: it stands on the floor strip
     part = fuse(box(26 - x_lo, 40, WALL_T, ((26 + x_lo) / 2, 0, WALL_T / 2)),
-                teardrop(BOSS_R, top - WALL_T, WALL_T), chin)
+                cyl(BOSS_R, top - WALL_T, (0, 0, WALL_T)), chin)
     part = part.cut(cq.Solid.extrudeLinear(dshape_wire(APERTURE_R, -1), [], cq.Vector(0, 0, WALL_T + 2)))
     grow = WALL_T - Q_LIP + 0.5
     part = part.cut(cq.Solid.makeLoft([dshape_wire(APERTURE_R + grow, -0.5),
@@ -532,15 +532,14 @@ CEIL_HALF = 50.0  # internal threads in lying bosses end this far from the top
 
 def ceiling_relief(r_root, z0, length):
     """Cut for a lying internal thread: no teeth within +-CEIL_HALF degrees
-    of the top (+x), where they would hang in mid-air, and a 45-degree
-    roof above the thread root. The teeth end bluntly on radial planes
-    whose faces look upwards, not in thin slivers along a roof plane."""
+    of the top (+x), where they would hang in mid-air. The root circle
+    stays round, and the teeth end bluntly on radial planes whose faces
+    look upwards, not in thin slivers."""
     r, a = r_root + 0.01, math.radians(CEIL_HALF)
     sector = (cq.Workplane("XY", origin=(0, 0, z0)).moveTo(0, 0)
               .lineTo(r * math.cos(a), -r * math.sin(a)).threePointArc((r, 0), (r * math.cos(a), r * math.sin(a)))
               .close().extrude(length).val())
-    roof = teardrop(r_root, length, z0).cut(cyl(r, length + 2, (0, 0, z0 - 1)))
-    return fuse(sector, roof)
+    return sector
 
 
 def floor_and_wall(axis_z, height, depth, width=34):
@@ -557,13 +556,13 @@ G_AXIS_Z = 12.5  # above the outer floor face; the Ø 22 knob clears it by 1.5
 def gland_wall():
     """Case section, cable axis horizontal. The boss stands on the floor
     (no overhang below it); the plain bores are teardrops, the thread has
-    52/70-degree flanks and leaves out the ceiling (+-50 degrees, 45-degree
-    roof instead), and the run-out cone behind it stands 60 degrees to the
-    axis. The boss is a teardrop too, so 3 mm of wall stay above the roof."""
+    52/70-degree flanks and no teeth within +-50 degrees of the top (the
+    root circle stays round), and the run-out cone behind it stands 60
+    degrees to the axis."""
     minor_b, major_b = G_MINOR + THREAD_GAP, G_MAJOR + THREAD_GAP
     fl = -G_AXIS_Z
     part = fuse(floor_and_wall(G_AXIS_Z, 30, G_BOSS_TOP + 4),
-                teardrop(G_BOSS_R, G_BOSS_TOP - WALL_T, WALL_T),
+                cyl(G_BOSS_R, G_BOSS_TOP - WALL_T, (0, 0, WALL_T)),
                 box(G_AXIS_Z - WALL_T, 2 * G_BOSS_R, G_BOSS_TOP - WALL_T,
                     ((fl + WALL_T) / 2, 0, (G_BOSS_TOP + WALL_T) / 2)))
     part = part.cut(teardrop(CABLE_HOLE, G_BOSS_TOP + 2, -1))

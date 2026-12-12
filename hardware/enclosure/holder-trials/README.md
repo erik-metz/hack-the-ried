@@ -85,10 +85,11 @@ dem Bett. Die Seitenwände stehen senkrecht, die Dachschräge hat 35,5°.
     die beim stehend gedruckten Gegenstück (Ring, Kappe) zum Bett zeigt,
     steht 52° zur Achse (38° zum Bett). Jede Flanke im liegenden Dom steht
     im Druck 52° oder steiler.
-  - An der Decke des liegenden Doms (±50° um oben) fehlt das Gewinde ganz,
-    dort ist ein 45°-Tropfendach. Durchgehende Zähne hängen dort frei und
-    lassen sich nicht drucken. Die Zähne enden bei ±50° stumpf auf radialen
-    Flächen, die nach oben schauen, nicht in dünnen Spitzen. Es greifen
+  - An der Decke des liegenden Doms (±50° um oben) fehlen die Zähne, dort
+    hängen sie frei und lassen sich nicht drucken. Der Kreis des
+    Gewindegrunds läuft oben weiter, der Drucker überbrückt ihn wie jedes
+    runde Loch. Die Zähne enden bei ±50° stumpf auf radialen Flächen, die
+    nach oben schauen, nicht in dünnen Spitzen. Es greifen
     also 260° von 360°, bei 6 Gängen etwa so viel wie 4,3 volle Gänge.
   - Kabel (Achse waagerecht): Kappe 52°/70°, der Dom spiegelbildlich.
   - Quarz (Achse fällt nach innen 5°): Die +z-Flanke im Dom würde im Druck
@@ -183,10 +184,10 @@ nichts, denn die Dehnung hängt nur vom Überstand über dem Glas ab.
   Finger. Es reicht 21,4 mm tief ins Gehäuse.
 - **Lage in Version 8:** Oben im Dach, das 5° nach vorn abfällt. Weil die
   Wand im Druck 5° schräg steht, gilt für die Probe:
-  - Die Domflanken stehen im Druck 65° und 75°, an der Decke fehlt das
-    Gewinde (siehe oben).
-  - Der Dom hat oben ein Tropfendach. Darunter läuft eine 50°-Stütze zur
-    Wand, die im Druck 45° steil ist. Die Wand reicht unter der Stütze bis
+  - Die Domflanken stehen im Druck 65° und 75°, an der Decke fehlen die
+    Zähne (siehe oben).
+  - Der Dom ist rund. Darunter läuft eine 50°-Stütze zur Wand, die im Druck
+    45° steil ist. Die Wand reicht unter der Stütze bis
     zum Bodenstreifen.
   - Die Öffnung ist unten ein Halbkreis (Ø 17), oben ein 45°-Dach, das
     innerhalb der Dichtung bleibt. Außen ist sie 45° angefast und lässt einen
