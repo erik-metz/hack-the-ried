@@ -76,16 +76,27 @@ dem Bett. Die Seitenwände stehen senkrecht, die Dachschräge hat 35,5°.
   kommt in R8 ebenfalls dorthin, nahe am Boden. Beide Proben sind
   Gehäuseausschnitte: ein Streifen Boden mit der senkrechten Wand darauf.
   Ihre Löcher laufen waagerecht.
-- **Waagerechte Löcher** bekommen oben ein 45°-Dach (Tropfenform).
-  45°-Kegel und Gewinde mit 45°-Flanken drucken auch waagerecht ohne Stützen.
-  Nur die Zahnspitzen ganz oben im Innengewinde hängen frei, deshalb ist das
-  Gewinde dort auf das 45°-Dach gekürzt. Es greift trotzdem fast rundum.
+- **Waagerechte Löcher** bekommen oben ein 45°-Dach (Tropfenform). Nur das
+  Siebloch (Ø 18,4) bleibt rund, der Drucker überbrückt die flache Kuppe.
+- **Gewinde (Testdruck V5):** Die 45°-Flanken scheiterten oben im liegenden
+  Dom. Die oben gekürzten Zähne liefen dünn aus, die Domwand (1,6 mm) bog
+  sich auf, und der Ring rutschte durch. Neu:
+  - 1,5 mm Steigung, 0,9 mm tief, unsymmetrisch: Die Flanke, die beim
+    stehend gedruckten Gegenstück (Ring, Kappe) zum Bett zeigt, steht 52°
+    zur Achse (38° zum Bett), die andere 70°.
+  - Im liegenden Dom sind damit beide Flanken 52° oder steiler, im
+    15°-Dach 55° und 67°. Das Gewinde läuft rundum und wird nicht gekürzt.
+  - Die Domwand um das Gewinde ist 3 mm (Kabel) bzw. 3,5 mm (Quarz) dick.
+  - Ganz oben schließen sich die Zahnspitzen mit kurzen Brücken unter 2 mm,
+    wie bei jedem runden Loch.
 - **Niet-Aufnahmen:** Die Sensorhalter sitzen auf Sockeln am Boden, dafür
   ist `Niet_Aufnahme` richtig ausgerichtet. Der Mikrofonhalter hängt an
   einer Seitenwand, dafür gibt es `Niet_Wandaufnahme`: Hals und Hinterschnitt
   als Tropfen, das Polster mit einer 45°-Schräge zur Wand.
-- **Quarzglas** sitzt oben im Dach. In R8 fällt das Dach 15° nach vorn ab,
-  damit Wasser abläuft. Im Gehäusedruck steht diese Wand deshalb 15° schräg.
+- **Quarzglas** sitzt oben im Dach. In R8 fällt das Dach 15° nach hinten
+  (zur Rückwand) ab, damit Wasser abläuft. Im Gehäusedruck lehnt diese Wand
+  deshalb 15° nach innen, und die Domachse steigt nach innen an. Nach vorn
+  abfallend zeigte eine Gewindeflanke im Dom flacher als 45° nach unten.
   Bei R7 lag das Fenster in der 35,5°-Schräge, dort ließe sich der
   Gewindedom nicht ohne Stützen drucken.
 
@@ -96,10 +107,11 @@ drücken, weil das harte TPU nicht nachgibt. Jetzt trägt die Wand selbst das
 Gewinde. Außer der Wand gibt es nur zwei Teile, beide werden von Hand ohne
 Werkzeug montiert.
 
-- **Wand (PETG):** Innen steht ein waagerechter Gewindedom (Ø 18,4, ragt
-  14,4 mm ins Gehäuse) auf dem Boden, Achse 12,5 mm über der Bodenaußenseite.
-  Das Innengewinde hat 1,5 mm Steigung, darüber folgen ein 45°-Dach, eine
-  Tropfenbohrung mit Ø 8,2 und ein 45°-Sitz für die Hülse.
+- **Wand (PETG):** Innen steht ein waagerechter Gewindedom (Ø 21,5, ragt
+  18,4 mm ins Gehäuse) auf dem Boden, Achse 12,5 mm über der Bodenaußenseite.
+  Das Innengewinde hat fünf Gänge (7,5 mm), siehe Gewinde oben. Danach
+  folgen ein Auslaufkegel mit 60° zur Achse, eine Tropfenbohrung mit Ø 8,2
+  und ein 45°-Sitz für die Hülse.
 - **Dichthülse (TPU):** Tropfenform Ø 8 × 6 mm mit 45°-Spitze, Bohrung
   Ø 4,4. Sie gleitet leicht über das Kabel (Ø 4) und kann sich in der
   Tropfenbohrung nicht mitdrehen.
@@ -122,8 +134,8 @@ nichts, denn die Dehnung hängt nur vom Überstand über dem Glas ab.
 - **Aufbau:** Auf der Wandinnenseite steht ein Gewindedom. Darin liegen
   TPU-Dichtung, Glas und TPU-Dichtung (je 0,8 mm). Ein PETG-Schraubring
   presst sie gegen die Wand um die Öffnung (Ø 17).
-- **Gewinde:** 1,5 mm Steigung, 45°-Flanken, 0,25 mm Spiel pro Seite. Dom
-  und Ring drucken sich ohne Stützen.
+- **Gewinde:** Vier Gänge (6 mm), Flanken 52°/70°, 0,25 mm Spiel pro Seite,
+  Domwand 3,5 mm (Dom Ø 32,5). Dom und Ring drucken sich ohne Stützen.
 - **Werkzeuglos:** Über dem Gewinde sitzt ein Griffrad (Ø 34, neun
   Fingermulden). Es weitet sich unter 45° aus dem Gewindekern und bleibt
   1,5 mm über dem Dom. Gedruckt wird der Ring auf seiner Druckfläche.
@@ -133,9 +145,9 @@ nichts, denn die Dehnung hängt nur vom Überstand über dem Glas ab.
   Dom nicht mehr. Der Chip läge mitten im Dom. Deshalb trägt der Ring die
   Platine selbst:
   - Die Platine liegt mit der Sensorseite zum Glas in einer Tasche oben im
-    Ring. Der UV-Chip (7 mm aus der Plattenmitte) sitzt auf der Achse, 11,6 mm
+    Ring. Der UV-Chip (7 mm aus der Plattenmitte) sitzt auf der Achse, 13,1 mm
     hinter der Außenfläche.
-  - Die Bohrung ist ein 45°-Kegel. Der Chip sieht die Öffnung unter ±40°, und
+  - Die Bohrung ist ein 45°-Kegel. Der Chip sieht die Öffnung unter ±36,5°, und
     der Ring ragt nicht in diesen Kegel.
   - Unter der Platine bleiben 1,5 mm frei für Bauteile und die Lötstellen der
     Stiftleiste. Sie liegt nur an den Längskanten und am Chipende auf.
@@ -153,13 +165,13 @@ nichts, denn die Dehnung hängt nur vom Überstand über dem Glas ab.
   - Wohin der Schlitz zeigt, hängt davon ab, wo der Ring anschlägt. In R8
     wird die Gewindephase so gelegt, dass der Stecker zur Kabelseite zeigt.
 - **Platz in R8:** Innen braucht das Griffrad Ø 34 frei und Raum für zwei
-  Finger. Es reicht 19,6 mm tief ins Gehäuse.
-- **Lage in R8:** Oben im Dach, das 15° nach vorn abfällt. Weil die Wand im
-  Druck 15° schräg steht, gilt für die Probe:
+  Finger. Es reicht 21,6 mm tief ins Gehäuse.
+- **Lage in R8:** Oben im Dach, das 15° nach hinten abfällt. Weil die Wand im
+  Druck 15° nach innen lehnt, gilt für die Probe:
   - Die Glastasche ist eine Tropfenbohrung.
-  - Das Gewinde ist oben auf ein 45°-Dach gekürzt und greift noch etwa 270°.
-  - Der Dom hat oben ein Tropfendach. Darunter läuft eine 60°-Stütze zur Wand,
-    die im Druck 45° steil ist.
+  - Das Gewinde läuft rundum, die Flanken stehen im Druck 55° und 67°.
+  - Der Dom hat oben ein Tropfendach. Darunter läuft eine kurze Stütze zur
+    Wand, die im Druck 45° steil ist.
   - Die Öffnung ist unten ein Halbkreis (Ø 17), oben ein 45°-Dach, das
     innerhalb der Dichtung bleibt. Außen ist sie 45° angefast und lässt einen
     0,8 mm dünnen Rand stehen.
@@ -192,8 +204,9 @@ sauber drucken. Der neue ist für TPU bemessen:
 Die zwei runden Lüftungsöffnungen haben ein Gitter (Ø 20 × 0,3) in einem
 TPU-Ring, Form wie R7 `mesh_bezel`. Der Ring sitzt in einem Loch mit
 Ø 18,4 mm in der 2,4 mm dicken senkrechten Wand und rastet innen in einer
-45°-Senkung ein. Das Loch hat oben ein 45°-Dach bis r 13, deshalb ist der
-äußere Kragen Ø 28 statt Ø 24. `Sieb_Wandprobe` ist dieses Wandstück mit
+45°-Senkung ein. Das Loch ist rund. Das 45°-Dach der vorigen Probe reichte
+bis r 13 und schaute unter dem Kragen hervor, das gab ein Loch nach außen.
+Der Kragen bleibt Ø 28, der Siebring muss nicht neu gedruckt werden. `Sieb_Wandprobe` ist dieses Wandstück mit
 einem Streifen Boden, Lochmitte 14,5 mm über der Bodenaußenseite wie in R7.
 
 ## Für R8 entfallen

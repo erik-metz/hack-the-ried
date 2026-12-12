@@ -268,22 +268,40 @@ GLASS_R, GLASS_T = 10.0, 2.0
 GASKET_T = 0.8
 POCKET_R = 10.6
 APERTURE_R = 8.5
+# Threads: 1.5 mm pitch, 0.9 mm deep, asymmetric. The 45-degree threads
+# failed where the case boss lies on its side: tooth tips at the top of the
+# bore sagged, and the trimmed teeth were too thin. The external parts
+# (ring, cap) print standing on the face that points to -z, so their -z
+# flank leans 52 degrees from the axis (38 degrees from the bed); the +z
+# flank faces up and leans 70 degrees. In a lying boss both flanks are then
+# 52 degrees or steeper (55 and 67 in the top wall tilted 15 degrees), and
+# the thread runs all the way round.
 PITCH = 1.5
-RING_MINOR, RING_MAJOR = 11.6, 12.35  # 45-degree flanks, depth 0.75
+T_DEPTH = 0.9
+FLANK_LO, FLANK_HI = 52.0, 70.0  # external thread: -z flank, +z flank (to the axis)
+RUN_LO = T_DEPTH / math.tan(math.radians(FLANK_LO))
+RUN_HI = T_DEPTH / math.tan(math.radians(FLANK_HI))
+TIP_W = (PITCH - 0.1 - RUN_LO - RUN_HI) / 2  # tooth tip flat; teeth interleave with 0.1 mm
+RING_MINOR = 11.6
+RING_MAJOR = RING_MINOR + T_DEPTH
 THREAD_GAP = 0.25  # radial clearance per side
 SQUEEZE = 0.4  # ring stops on the ledge after 0.4 mm gasket squeeze
 LEDGE_Z = WALL_T + 2 * GASKET_T + GLASS_T - SQUEEZE
-THREAD_LEN = 4.5
-BOSS_R = RING_MAJOR + THREAD_GAP + 1.6
+THREAD_LEN = 4 * PITCH  # was 3 turns, of which about 2 carried
+BOSS_WALL = 3.5  # around the thread; 1.6 mm spread open and let the ring slip
+BOSS_R = RING_MAJOR + THREAD_GAP + BOSS_WALL
 
 
 def thread(r_base, r_tip, z0, length):
-    """Helical 45-degree tooth from r_base to r_tip, trimmed to z0..z0+length."""
-    half = PITCH / 2 - 0.05
+    """Helical tooth from r_base to r_tip, trimmed to z0..z0+length. An
+    internal tooth mirrors the external one and is shifted so that the
+    external part, turned 180 degrees, sits centred in its gaps."""
     sgn = 1 if r_tip > r_base else -1
+    lo, hi, shift = (RUN_LO, RUN_HI, 0.0) if sgn > 0 else (RUN_HI, RUN_LO, (RUN_HI - RUN_LO) / 2)
     rb = r_base - sgn * 0.1  # overlap into the core
-    prof = (cq.Workplane("XZ").polyline([(rb, -half), (r_tip, 0), (rb, half)]).close()
-            .wire().val().translate((0, 0, z0 - PITCH)))
+    w = TIP_W / 2
+    prof = (cq.Workplane("XZ").polyline([(rb, -w - lo), (r_tip, -w), (r_tip, w), (rb, w + hi)]).close()
+            .wire().val().translate((0, 0, z0 - PITCH + shift)))
     helix = cq.Wire.makeHelix(PITCH, length + 2 * PITCH, r_base, center=cq.Vector(0, 0, z0 - PITCH))
     tooth = cq.Solid.sweep(prof, [], helix, isFrenet=True)
     lo, hi = min(r_base, r_tip) - 0.3, max(r_base, r_tip) + 0.3
@@ -294,7 +312,8 @@ def thread(r_base, r_tip, z0, length):
 # the boss and knob inside the wall there is no room for them).
 LTR_CHIP = 7.0  # UV chip from the board centre, away from the header
 FRONT_CLEAR = 1.5  # front parts and header solder joints above the boss rim
-GRIP_R, GRIP_TOP = 17.0, 14.0
+GRIP_R = 17.0
+GRIP_TOP = THREAD_LEN + 10.0  # knob top; about 2 mm straight grip above the flare
 ARM_X = (-4.0, 1.0)  # spring arms beside the long board edges
 ARM_FOOT = 1.0  # the arm gaps start here; below, the arms join the core
 RING_ARM = 1.0  # arm thickness: about 6 mm long
@@ -386,7 +405,7 @@ def quartz_gasket():
     return ring(POCKET_R - 0.2, APERTURE_R + 0.1, GASKET_T)
 
 
-TOP_TILT = 15.0  # top face falls this much towards the front (water runs off)
+TOP_TILT = 15.0  # top face falls this much towards the rear (water runs off)
 Q_LIP = 0.8  # wall left at the aperture; outside it a 45-degree chamfer
 
 
@@ -398,15 +417,15 @@ def dshape_wire(r, z):
 
 def quartz_wall():
     """Top wall section in local coordinates: z = 0 outer face, z into the
-    case, +x up the wall in print (= towards the front, downhill in use).
-    The top wall stands 15 degrees off vertical in the case print, so the
-    boss axis falls 15 degrees going in: plain bores are teardrops, the
-    thread is trimmed to a 45-degree roof (engages about 270 degrees), the
-    boss has a teardrop top and a 60-degree chin down to the wall, and the
-    aperture is a half circle with a 45-degree roof inside the gasket."""
+    case, +x up the wall in print (= towards the front, uphill in use).
+    The top wall leans 15 degrees in the case print and the boss axis rises
+    15 degrees going in: the pocket is a teardrop, the thread runs all the
+    way round (flanks 55 and 67 degrees in print), the boss has a teardrop
+    top and a short chin down to the wall, and the aperture is a half
+    circle with a 45-degree roof inside the gasket."""
     top = LEDGE_Z + THREAD_LEN
     minor_b, major_b = RING_MINOR + THREAD_GAP, RING_MAJOR + THREAD_GAP
-    run = (top - WALL_T) * 3 ** 0.5
+    run = (top - WALL_T) * math.tan(math.radians(32))  # 45 degrees in print
     chin = (cq.Workplane("XZ").polyline([(0, WALL_T), (0, top), (-BOSS_R, top), (-BOSS_R - run, WALL_T)])
             .close().extrude(2 * BOSS_R).translate((0, BOSS_R, 0)).val())
     part = fuse(box(56, 40, WALL_T, (-2, 0, WALL_T / 2)),
@@ -417,20 +436,16 @@ def quartz_wall():
                                        dshape_wire(APERTURE_R, WALL_T - Q_LIP)], True))
     part = part.cut(teardrop(POCKET_R, LEDGE_Z - WALL_T + 0.01, WALL_T))
     part = part.cut(cyl(major_b, THREAD_LEN + 1, (0, 0, LEDGE_Z)))
-    part = fuse(part, thread(major_b, minor_b, LEDGE_Z, THREAD_LEN))
-    chord = major_b / 2 ** 0.5  # only the roof wedge above the tangent chord
-    wedge = teardrop(major_b, THREAD_LEN + 1, LEDGE_Z).intersect(
-        box(major_b, 2 * major_b, THREAD_LEN + 3, (chord + major_b / 2, 0, LEDGE_Z + THREAD_LEN / 2)))
-    return part.cut(wedge)
+    return fuse(part, thread(major_b, minor_b, LEDGE_Z, THREAD_LEN))
 
 
 def quartz_case(local):
     """Printing pose: the wall leans 15 degrees, its foot on a floor strip."""
     t = math.radians(TOP_TILT)
-    part = local.rotate((0, 0, 0), (0, 1, 0), -90 - TOP_TILT)
+    part = local.rotate((0, 0, 0), (0, 1, 0), -90 + TOP_TILT)
     zcut = part.BoundingBox().zmin + 2
     part = part.intersect(box(200, 200, 100, (0, 0, zcut + 50)))
-    xo = -math.tan(t) * zcut  # outer wall face at the floor
+    xo = math.tan(t) * zcut  # outer wall face at the floor
     return fuse(part, box(16, 40, WALL_T, (xo - 8 + 0.01, 0, zcut - WALL_T / 2 + 0.01)))
 
 
@@ -439,20 +454,22 @@ def quartz_case(local):
 # 45-degree flanks) on its inside. A TPU sleeve (Ø 4.4 bore, slides over
 # the Ø 4 cable) sits in the boss on a 45-degree seat; the fluted PETG cap
 # screws in from outside until its knob lands on the wall. Its pusher
-# (45-degree shoulder, then Ø 8) presses the sleeve 1 mm shorter in the
+# (shoulder, then Ø 8) presses the sleeve 1 mm shorter in the
 # Ø 8.2 bore, which closes the sleeve bore to about Ø 3.7.
 # Coordinates: z = 0 outer wall face (on the bed), z up = into the case.
 CABLE_D = 4.0
 CABLE_HOLE = CABLE_D / 2 + 0.3
-G_MINOR, G_MAJOR = 6.6, 7.35  # cap thread
-G_THREAD = 3 * PITCH  # whole pitches only
+G_MINOR = 6.6  # cap thread
+G_MAJOR = G_MINOR + T_DEPTH
+G_THREAD = 5 * PITCH  # whole pitches only; 3 were too few
+G_STEEP = math.tan(math.radians(30))  # thread run-out cones: 60 degrees to the axis
 G_BORE_R = 4.1
 G_SQUEEZE = 1.0
 SLEEVE_RO, SLEEVE_RI, SLEEVE_CYL = 4.0, 2.2, 6.0
-G_PUSH_END = G_THREAD + (G_MAJOR + THREAD_GAP - G_BORE_R) + 0.5  # cap pusher tip
+G_PUSH_END = G_THREAD + (G_MAJOR + THREAD_GAP - G_BORE_R) * G_STEEP + 0.5  # cap pusher tip
 SEAT_Z = G_PUSH_END - G_SQUEEZE + SLEEVE_CYL  # start of the 45-degree seat
 G_BOSS_TOP = SEAT_Z + (G_BORE_R - CABLE_HOLE) + 1.5
-G_BOSS_R = G_MAJOR + THREAD_GAP + 1.6
+G_BOSS_R = G_MAJOR + THREAD_GAP + 3.0
 G_KNOB_R, G_KNOB_H = 11.0, 5.0
 
 
@@ -499,8 +516,9 @@ G_AXIS_Z = 12.5  # above the outer floor face; the Ø 22 knob clears it by 1.5
 
 def gland_wall():
     """Case section, cable axis horizontal. The boss stands on the floor
-    (no overhang below it); the plain bores are teardrops, the thread and the
-    cones have 45-degree flanks, which print upright as well."""
+    (no overhang below it); the plain bores are teardrops, the thread has
+    52/70-degree flanks and runs all the way round, and the run-out cone
+    behind it stands 60 degrees to the axis."""
     minor_b, major_b = G_MINOR + THREAD_GAP, G_MAJOR + THREAD_GAP
     fl = -G_AXIS_Z
     part = fuse(floor_and_wall(G_AXIS_Z, 30, G_BOSS_TOP + 4),
@@ -511,17 +529,14 @@ def gland_wall():
     part = part.cut(teardrop(G_BORE_R, SEAT_Z + 1, -1))
     part = part.cut(teardrop_cone(G_BORE_R, CABLE_HOLE, G_BORE_R - CABLE_HOLE, SEAT_Z))
     part = part.cut(cyl(major_b, G_THREAD + 1, (0, 0, -1)))
-    part = part.cut(cone(major_b, G_BORE_R, major_b - G_BORE_R, G_THREAD))  # 45-degree roof
-    part = fuse(part, thread(major_b, minor_b, 0, G_THREAD))
-    # Tooth tips at the top of the bore would hang in mid-air: trim them to
-    # a 45-degree roof that peaks at the thread root.
-    return part.cut(teardrop((major_b - 0.02) / 2 ** 0.5, G_THREAD + 1, -1))
+    part = part.cut(cone(major_b, G_BORE_R, (major_b - G_BORE_R) * G_STEEP, G_THREAD))
+    return fuse(part, thread(major_b, minor_b, 0, G_THREAD))
 
 
 def gland_cap():
     """Knob outside (z < 0), threaded shank z 0..G_THREAD; printed knob down."""
     push_r = SLEEVE_RO
-    shoulder = G_MINOR - push_r
+    shoulder = (G_MINOR - push_r) * G_STEEP
     part = fuse(fuse(cyl(G_MINOR, G_THREAD), thread(G_MINOR, G_MAJOR, 0, G_THREAD)),
                 fluted(G_KNOB_R, G_KNOB_H, -G_KNOB_H),
                 cone(G_MINOR, push_r, shoulder, G_THREAD),
@@ -569,8 +584,8 @@ def rivet_wall():
 # Screened vent (R7 mesh_bezel): Ø 20 x 0.3 mesh in a TPU bezel, snapped
 # into a Ø 18.4 wall hole with a 45-degree countersink on the inside.
 # Bezel z = 0 is the outside face; the wall sits at z 2.8..5.2. In the
-# upright side wall the hole is a teardrop (roof up to r 13); the flange is
-# Ø 28 instead of Ø 24 so it still covers the roof.
+# upright side wall the hole stays round (the printer bridges its top); the
+# Ø 28 flange from the teardrop trial stays, so the bezel need not change.
 MESH_AXIS_Z = 14.5  # R7 vent height above the outer floor face
 
 
@@ -587,7 +602,9 @@ def mesh_bezel():
 
 def mesh_wall():
     """Case section in bezel coordinates (+x up in print)."""
-    part = floor_and_wall(MESH_AXIS_Z, 32, 12).translate((0, 0, 2.8)).cut(teardrop(9.2, 5, 2))
+    # Round hole: the teardrop's peak reached past the bezel and left a hole
+    # to the outside; the printer bridges the flat top of the circle.
+    part = floor_and_wall(MESH_AXIS_Z, 32, 12).translate((0, 0, 2.8)).cut(cyl(9.2, 5, (0, 0, 2)))
     return part.cut(cone(9.2, 10.05, 0.85, 4.35)).cut(cyl(10.05, 1, (0, 0, 5.199)))
 
 
