@@ -84,8 +84,12 @@ dem Bett. Die Seitenwände stehen senkrecht, die Dachschräge hat 35,5°.
   - 1,5 mm Steigung, 0,9 mm tief, unsymmetrisch, sechs Gänge. Die Flanke,
     die beim stehend gedruckten Gegenstück (Ring, Kappe) zum Bett zeigt,
     steht 52° zur Achse (38° zum Bett). Jede Flanke im liegenden Dom steht
-    im Druck 52° oder steiler. Das Gewinde läuft rundum und wird nicht
-    gekürzt.
+    im Druck 52° oder steiler.
+  - An der Decke des liegenden Doms (±50° um oben) fehlt das Gewinde ganz,
+    dort ist ein 45°-Tropfendach. Durchgehende Zähne hängen dort frei und
+    lassen sich nicht drucken. Die Zähne enden bei ±50° stumpf auf radialen
+    Flächen, die nach oben schauen, nicht in dünnen Spitzen. Es greifen
+    also 260° von 360°, bei 6 Gängen etwa so viel wie 4,3 volle Gänge.
   - Kabel (Achse waagerecht): Kappe 52°/70°, der Dom spiegelbildlich.
   - Quarz (Achse fällt nach innen 5°): Die +z-Flanke im Dom würde im Druck
     um diese Neigung flacher. Dieses Flankenpaar trägt aber nicht, denn die
@@ -93,8 +97,6 @@ dem Bett. Die Seitenwände stehen senkrecht, die Dachschräge hat 35,5°.
     Dom 70° (im Druck 65°). Das ginge bis etwa 18° Dachneigung. Das tragende Paar steht auf beiden Seiten 70°, das
     drückt den Dom auch weniger auseinander.
   - Die Domwand um das Gewinde ist 3 mm (Kabel) bzw. 3,5 mm (Quarz) dick.
-  - Ganz oben schließen sich die Zahnspitzen mit kurzen Brücken, wie die
-    Kuppe jedes runden Lochs.
 - **Niet-Aufnahmen:** Die Sensorhalter sitzen auf Sockeln am Boden, dafür
   ist `Niet_Aufnahme` richtig ausgerichtet. Der Mikrofonhalter hängt an
   einer Seitenwand, dafür gibt es `Niet_Wandaufnahme`: Hals und Hinterschnitt
@@ -181,7 +183,8 @@ nichts, denn die Dehnung hängt nur vom Überstand über dem Glas ab.
   Finger. Es reicht 21,4 mm tief ins Gehäuse.
 - **Lage in Version 8:** Oben im Dach, das 5° nach vorn abfällt. Weil die
   Wand im Druck 5° schräg steht, gilt für die Probe:
-  - Das Gewinde läuft rundum, die Domflanken stehen im Druck 65° und 75°.
+  - Die Domflanken stehen im Druck 65° und 75°, an der Decke fehlt das
+    Gewinde (siehe oben).
   - Der Dom hat oben ein Tropfendach. Darunter läuft eine 50°-Stütze zur
     Wand, die im Druck 45° steil ist. Die Wand reicht unter der Stütze bis
     zum Bodenstreifen.
