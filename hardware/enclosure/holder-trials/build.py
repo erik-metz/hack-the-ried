@@ -266,7 +266,10 @@ def sps_clip():
 WALL_T = 2.4
 GLASS_R, GLASS_T = 10.0, 2.0
 GASKET_T = 0.8
-POCKET_R = 10.6
+POCKET_R = 10.3  # glass Ø 20 and gaskets centred in a pocket (V5: loose in the Ø 26 thread bore)
+GLASS_SINK = 0.6  # pocket floor this far into the wall
+Q_PLATE = 0.8  # pocket rim above the wall inside the boss; the ring skirt stops on it
+GLASS_FLOOR = WALL_T - GLASS_SINK
 APERTURE_R = 8.5
 # Threads: 1.5 mm pitch, 0.9 mm deep, asymmetric, all the way round. The
 # 45-degree threads failed where the case boss lies on its side: tooth tips
@@ -290,15 +293,18 @@ RUN_LO = T_DEPTH / math.tan(math.radians(FLANK_LO))
 RUN_HI = T_DEPTH / math.tan(math.radians(FLANK_HI))
 TIP_W = (PITCH - 0.1 - RUN_LO - RUN_HI) / 2  # tooth tip flat; teeth interleave with 0.1 mm
 Q_RING = (RUN_LO, RUN_HI, 0.2, 0.0)  # quartz ring: -z run, +z run, tip, shift
-Q_BOSS = (RUN_HI, RUN_HI, 0.4, 0.6 - PITCH / 2)  # tip centred 0.6 above the ring's
+Q_BOSS = (RUN_HI, RUN_HI, 0.2, 0.63 - PITCH / 2)  # 0.2 mm axial play per flank, as the gland
+# (V5 had 0.08 / 0.14 and bound after three turns)
 THREAD_GAP = 0.25  # radial clearance per side
 # The ring is a cup: its skirt (bore Ø 21) reaches down around gaskets and
-# glass to the wall and stops there; a 45-degree cone inside presses the
-# upper gasket 0.4 mm at the glass edge. The thread thus runs from the wall
+# glass to the pocket rim (0.8 mm above the wall) and stops there; a
+# 45-degree cone inside presses the upper gasket 0.4 mm at the glass edge.
+# The pocket (Ø 20.6, 1.4 deep) centres the lower gasket and the glass.
+# The thread thus runs from the rim
 # (6 turns) without pushing the LTR further in.
 SQUEEZE = 0.4
-LEDGE_Z = WALL_T + 2 * GASKET_T + GLASS_T - SQUEEZE  # upper gasket face after squeeze
-RING_Z = WALL_T  # skirt bottom on the wall = ring z 0
+LEDGE_Z = GLASS_FLOOR + 2 * GASKET_T + GLASS_T - SQUEEZE  # upper gasket face after squeeze
+RING_Z = WALL_T + Q_PLATE  # skirt bottom on the pocket rim = ring z 0
 SKIRT_R = 10.5  # clears glass (r 10) and gaskets (r 10.4)
 CONE_Z = LEDGE_Z - RING_Z - (SKIRT_R - GLASS_R)  # pressing cone starts at the skirt bore
 RING_MINOR = 12.0  # 1.5 mm skirt wall under the thread root
@@ -400,7 +406,7 @@ def ltr_ring_check(qw):
     plug = box(2.6, LTR_H, 20, (end, 0, zs + LTR_T + 10))  # header and plug, behind
     joints = box(2.6, LTR_H, 1.4, (end, 0, zs - 0.7))  # header solder joints, front
     front = box(LTR_W - 1.6, LTR_H - 1.6, 1.4, (-LTR_CHIP, 0, zs - 0.7))
-    z_ap = WALL_T - Q_LIP - RING_Z  # narrowest aperture, ring coordinates
+    z_ap = GLASS_FLOOR - Q_LIP - RING_Z  # narrowest aperture, ring coordinates
     view = cq.Solid.makeCone(APERTURE_R, 1.0, zs - z_ap, cq.Vector(0, 0, z_ap))
     knob = r.intersect(box(60, 60, 20, (0, 0, THREAD_LEN + 10)))
 
@@ -424,7 +430,7 @@ def ltr_ring_check(qw):
 
 
 def quartz_gasket():
-    return ring(POCKET_R - 0.2, APERTURE_R + 0.1, GASKET_T)
+    return ring(POCKET_R - 0.15, APERTURE_R + 0.1, GASKET_T)
 
 
 TOP_TILT = 5.0  # top face falls this much towards the front: water runs off, the UV window faces the sky
@@ -455,9 +461,10 @@ def quartz_wall():
     part = fuse(box(26 - x_lo, 40, WALL_T, ((26 + x_lo) / 2, 0, WALL_T / 2)),
                 cyl(BOSS_R, top - WALL_T, (0, 0, WALL_T)), chin)
     part = part.cut(cq.Solid.extrudeLinear(dshape_wire(APERTURE_R, -1), [], cq.Vector(0, 0, WALL_T + 2)))
-    grow = WALL_T - Q_LIP + 0.5
+    grow = GLASS_FLOOR - Q_LIP + 0.5
     part = part.cut(cq.Solid.makeLoft([dshape_wire(APERTURE_R + grow, -0.5),
-                                       dshape_wire(APERTURE_R, WALL_T - Q_LIP)], True))
+                                       dshape_wire(APERTURE_R, GLASS_FLOOR - Q_LIP)], True))
+    part = part.cut(cyl(POCKET_R, RING_Z - GLASS_FLOOR + 0.01, (0, 0, GLASS_FLOOR)))
     part = part.cut(cyl(major_b, THREAD_LEN + 1, (0, 0, RING_Z)))
     part = fuse(part, thread(major_b, minor_b, RING_Z, THREAD_LEN, Q_BOSS))
     return part.cut(ceiling_relief(major_b, RING_Z, THREAD_LEN + 0.01))
@@ -764,8 +771,8 @@ def main():
     }
     bezel, mw = mesh_bezel(), mesh_wall()
     g = quartz_gasket()
-    stack = fuse(g.translate((0, 0, WALL_T)), cyl(GLASS_R, GLASS_T, (0, 0, WALL_T + GASKET_T)),
-                 g.translate((0, 0, WALL_T + GASKET_T + GLASS_T)))
+    stack = fuse(g.translate((0, 0, GLASS_FLOOR)), cyl(GLASS_R, GLASS_T, (0, 0, GLASS_FLOOR + GASKET_T)),
+                 g.translate((0, 0, GLASS_FLOOR + GASKET_T + GLASS_T)))
     qring = quartz_ring().rotate((0, 0, 0), (0, 0, 1), 180).translate((0, 0, RING_Z))
     parts |= {
         "Kabelverschraubung_Kappe": export(gc, a.out / "Kabelverschraubung_Kappe.stl"),
@@ -816,7 +823,7 @@ def main():
             "ring_one_turn_out_in_wall": round(overlap(qring.translate((0, 0, PITCH)), qw), 4),
             "ring_wrong_phase_collides": round(overlap(quartz_ring().translate((0, 0, RING_Z)), qw), 2),
             "gasket_squeeze_at_stop_mm3": round(overlap(qring, stack), 2),
-            "ring_on_glass_mm3": round(overlap(qring, cyl(GLASS_R, GLASS_T, (0, 0, WALL_T + GASKET_T))), 4),
+            "ring_on_glass_mm3": round(overlap(qring, cyl(GLASS_R, GLASS_T, (0, 0, GLASS_FLOOR + GASKET_T))), 4),
             "gasket_squeeze_at_stop_mm": SQUEEZE,
         },
     }
