@@ -144,23 +144,27 @@ nichts, denn die Dehnung hängt nur vom Überstand über dem Glas ab.
 - **Aufbau:** Auf der Wandinnenseite steht ein Gewindedom. Darin liegen
   TPU-Dichtung, Glas und TPU-Dichtung (je 0,8 mm). Ein PETG-Schraubring
   presst sie gegen die Wand um die Öffnung (Ø 17).
-- **Glastasche:** Dichtung, Glas und Dichtung liegen ganz in einer Tasche
-  Ø 20,6 (0,6 mm in der Wand, Rest im Dom). Das Gewinde beginnt erst über
-  der Tasche. Der Ring drückt mit seiner flachen Stirn auf die obere Dichtung.
-- **Kein Topf-Ring mehr:** In Version 5 (zweiter Stand) reichte der Ring als
-  Topf um den Stapel herum. Dafür musste das Gewinde auf Ø 26 wachsen, und
-  Glas und Dichtungen lagen lose darin. Jetzt hat der Ring wieder den
-  kleineren Kern Ø 23,2, das kostet 2,4 mm Domhöhe.
+- **Gewinde kaum größer als das Glas:** Die Zahnspitzen im Dom (Ø 20,9)
+  zentrieren Dichtung (Ø 20,3), Glas (Ø 20) und Dichtung. Der Stapel liegt
+  0,6 mm in der Wand vertieft direkt im Gewinde, es gibt keine Tasche und
+  keinen Rand. Der Ring (außen Ø 22,2) drückt mit seiner flachen Stirn
+  immer auf die obere Dichtung und kann nirgends anders aufsitzen. Das
+  Domgewinde läuft von der Wand an, die sechs Gänge des Rings greifen alle
+  über dem Stapel.
+- **Verlauf:** Version 5 hatte eine Tasche mit Rand als Anschlag. Wäre sie
+  etwas zu tief gedruckt, säße der Ring auf dem Rand statt auf den
+  Dichtungen. Der Topf-Ring danach brauchte ein Gewinde mit Ø 26, darin
+  lagen Glas und Dichtungen lose.
 - **Gewinde:** Sechs Gänge (9 mm), 0,25 mm Spiel pro Seite radial und
   0,2 mm pro Flanke axial wie bei der Kabelverschraubung (Version 5 hatte
   nur 0,08/0,14 mm und hakte nach drei Gängen), Domwand 3,5 mm
-  (Dom Ø 32,5), Flanken siehe oben. Dom und Ring drucken sich ohne
+  (Dom Ø 29,7), Flanken siehe oben. Dom und Ring drucken sich ohne
   Stützen.
 - **Werkzeuglos:** Über dem Gewinde sitzt ein Griffrad (Ø 34, neun
   Fingermulden). Es weitet sich unter 45° aus dem Gewindekern und bleibt
   1,5 mm über dem Dom. Gedruckt wird der Ring auf seiner Druckfläche.
-- **Anschlag:** Nach 0,4 mm Zusammendrücken steht die Ringstirn auf dem Taschenrand.
-  Das begrenzt die Kraft auf das Glas.
+- **Kein Anschlag:** Der Ring wird von Hand angezogen, bis er fest sitzt.
+  Die Prüfungen rechnen mit 0,4 mm Zusammendrücken der Dichtungen.
 - **LTR390 im Ring:** Die Kassette und die Führung aus R7 passen hinter dem
   Dom nicht mehr. Der Chip läge mitten im Dom. Deshalb trägt der Ring die
   Platine selbst:

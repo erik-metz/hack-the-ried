@@ -266,7 +266,7 @@ def sps_clip():
 WALL_T = 2.4
 GLASS_R, GLASS_T = 10.0, 2.0
 GASKET_T = 0.8
-POCKET_R = 10.3  # gasket, glass, gasket lie whole in this pocket, the thread starts above it
+POCKET_R = 10.3  # sets the gasket size (Ø 20.3)
 GLASS_SINK = 0.6  # pocket floor this far into the wall
 GLASS_FLOOR = WALL_T - GLASS_SINK
 APERTURE_R = 8.5
@@ -295,14 +295,17 @@ Q_RING = (RUN_LO, RUN_HI, 0.2, 0.0)  # quartz ring: -z run, +z run, tip, shift
 Q_BOSS = (RUN_HI, RUN_HI, 0.2, 0.63 - PITCH / 2)  # 0.2 mm axial play per flank, as the gland
 # (V5 had 0.08 / 0.14 and bound after three turns)
 THREAD_GAP = 0.25  # radial clearance per side
-# The stack lies whole in the pocket (Ø 20.6); the ring's flat face presses
-# the upper gasket 0.4 mm and stops on the pocket rim. The thread starts
-# above the pocket. (Version 5 coupon 2: a cup ring reached around the stack
-# instead, which needed a Ø 26 thread bore and left the glass loose in it.)
+# The thread is barely wider than the glass: its tooth tips (Ø 20.9) centre
+# gasket, glass and gasket, which lie on the wall inside the boss thread.
+# The ring's flat face presses straight on the upper gasket; there is no
+# rim it could land on instead, it is tightened by hand. The boss thread
+# runs from the wall, the ring's 6 turns all engage above the stack.
+# (Version 5: a pocket rim as the stop, but a pocket printed a little deep
+# would let the ring stop on the rim without pressing the gaskets.)
 SQUEEZE = 0.4
 LEDGE_Z = GLASS_FLOOR + 2 * GASKET_T + GLASS_T - SQUEEZE  # upper gasket face after squeeze
-RING_Z = LEDGE_Z  # ring face on the squeezed gasket and the pocket rim = ring z 0
-RING_MINOR = 11.6  # as before the cup ring; 1.3 mm rim around the pocket
+RING_Z = LEDGE_Z  # ring face on the gasket squeezed 0.4 mm = ring z 0
+RING_MINOR = 10.2  # boss tooth tips at r 10.45 clear the gaskets (r 10.15)
 RING_MAJOR = RING_MINOR + T_DEPTH
 THREAD_LEN = 6 * PITCH  # V5 had 3 turns, of which about 2 carried
 BOSS_WALL = 3.5  # around the thread; 1.6 mm spread open and let the ring slip
@@ -349,7 +352,7 @@ def ltr_in_ring(t=LTR_T):
 
 def quartz_ring():
     """PETG retaining ring and LTR390 holder in one, printed on its flat
-    face (z = 0, presses the gasket, stops on the pocket rim) and turned by
+    face (z = 0, presses the gasket) and turned by
     hand at the knob.
 
     The board lies face down in a pocket on top, its UV chip on the axis,
@@ -462,10 +465,11 @@ def quartz_wall():
     grow = GLASS_FLOOR - Q_LIP + 0.5
     part = part.cut(cq.Solid.makeLoft([dshape_wire(APERTURE_R + grow, -0.5),
                                        dshape_wire(APERTURE_R, GLASS_FLOOR - Q_LIP)], True))
-    part = part.cut(cyl(POCKET_R, RING_Z - GLASS_FLOOR + 0.01, (0, 0, GLASS_FLOOR)))
-    part = part.cut(cyl(major_b, THREAD_LEN + 1, (0, 0, RING_Z)))
-    part = fuse(part, thread(major_b, minor_b, RING_Z, THREAD_LEN, Q_BOSS))
-    return part.cut(ceiling_relief(major_b, RING_Z, THREAD_LEN + 0.01))
+    part = part.cut(cyl(major_b, top - GLASS_FLOOR + 1, (0, 0, GLASS_FLOOR)))
+    # Whole pitches from the ring's phase; the part below the floor merges into the wall.
+    z0 = RING_Z - math.ceil((RING_Z - GLASS_FLOOR) / PITCH) * PITCH
+    part = fuse(part, thread(major_b, minor_b, z0, top - z0, Q_BOSS))
+    return part.cut(ceiling_relief(major_b, GLASS_FLOOR, top - GLASS_FLOOR + 0.01))
 
 
 def quartz_case(local):
