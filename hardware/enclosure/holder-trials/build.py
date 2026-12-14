@@ -266,9 +266,8 @@ def sps_clip():
 WALL_T = 2.4
 GLASS_R, GLASS_T = 10.0, 2.0
 GASKET_T = 0.8
-POCKET_R = 10.3  # glass Ø 20 and gaskets centred in a pocket (V5: loose in the Ø 26 thread bore)
+POCKET_R = 10.3  # gasket, glass, gasket lie whole in this pocket, the thread starts above it
 GLASS_SINK = 0.6  # pocket floor this far into the wall
-Q_PLATE = 0.8  # pocket rim above the wall inside the boss; the ring skirt stops on it
 GLASS_FLOOR = WALL_T - GLASS_SINK
 APERTURE_R = 8.5
 # Threads: 1.5 mm pitch, 0.9 mm deep, asymmetric, all the way round. The
@@ -296,18 +295,14 @@ Q_RING = (RUN_LO, RUN_HI, 0.2, 0.0)  # quartz ring: -z run, +z run, tip, shift
 Q_BOSS = (RUN_HI, RUN_HI, 0.2, 0.63 - PITCH / 2)  # 0.2 mm axial play per flank, as the gland
 # (V5 had 0.08 / 0.14 and bound after three turns)
 THREAD_GAP = 0.25  # radial clearance per side
-# The ring is a cup: its skirt (bore Ø 21) reaches down around gaskets and
-# glass to the pocket rim (0.8 mm above the wall) and stops there; a
-# 45-degree cone inside presses the upper gasket 0.4 mm at the glass edge.
-# The pocket (Ø 20.6, 1.4 deep) centres the lower gasket and the glass.
-# The thread thus runs from the rim
-# (6 turns) without pushing the LTR further in.
+# The stack lies whole in the pocket (Ø 20.6); the ring's flat face presses
+# the upper gasket 0.4 mm and stops on the pocket rim. The thread starts
+# above the pocket. (Version 5 coupon 2: a cup ring reached around the stack
+# instead, which needed a Ø 26 thread bore and left the glass loose in it.)
 SQUEEZE = 0.4
 LEDGE_Z = GLASS_FLOOR + 2 * GASKET_T + GLASS_T - SQUEEZE  # upper gasket face after squeeze
-RING_Z = WALL_T + Q_PLATE  # skirt bottom on the pocket rim = ring z 0
-SKIRT_R = 10.5  # clears glass (r 10) and gaskets (r 10.4)
-CONE_Z = LEDGE_Z - RING_Z - (SKIRT_R - GLASS_R)  # pressing cone starts at the skirt bore
-RING_MINOR = 12.0  # 1.5 mm skirt wall under the thread root
+RING_Z = LEDGE_Z  # ring face on the squeezed gasket and the pocket rim = ring z 0
+RING_MINOR = 11.6  # as before the cup ring; 1.3 mm rim around the pocket
 RING_MAJOR = RING_MINOR + T_DEPTH
 THREAD_LEN = 6 * PITCH  # V5 had 3 turns, of which about 2 carried
 BOSS_WALL = 3.5  # around the thread; 1.6 mm spread open and let the ring slip
@@ -341,7 +336,9 @@ GRIP_R = 17.0
 GRIP_TOP = THREAD_LEN + 10.0  # knob top; about 2 mm straight grip above the flare
 ARM_X = (-6.0, -1.0)  # spring arms beside the long board edges; off the axis, so
 # their slots meet the cone lowest at the outer end (no mid-air start)
-ARM_FOOT = CONE_Z + SKIRT_R - 7.6  # the arm gaps start here; below, the arms join the cone
+BORE_APEX = 11.8  # ring bore: Ø 17 straight, then a 45-degree cone that would close here
+# (the chip's view of the aperture just passes it)
+ARM_FOOT = BORE_APEX - 7.6  # the arm gaps start here; below, the arms join the bore cone
 RING_ARM = 1.0  # arm thickness: about 6 mm long
 RING_REACH = 0.6  # nose overlap; with the short arms about 3.3 % strain
 
@@ -351,15 +348,15 @@ def ltr_in_ring(t=LTR_T):
 
 
 def quartz_ring():
-    """PETG retaining ring and LTR390 holder in one, printed on its skirt
-    (z = 0, stops on the wall) and turned by hand at the knob.
+    """PETG retaining ring and LTR390 holder in one, printed on its flat
+    face (z = 0, presses the gasket, stops on the pocket rim) and turned by
+    hand at the knob.
 
     The board lies face down in a pocket on top, its UV chip on the axis,
     1.5 mm above the boss rim. The header end reaches out through a slot in
     the knob, so the plug goes on from behind. The knob flares from the
-    thread core at 45 degrees, clear of the boss rim; inside the skirt a
-    45-degree cone presses the upper gasket and stays outside the chip's
-    view of the aperture. Two
+    thread core at 45 degrees, clear of the boss rim; the bore is a
+    45-degree cone and stays outside the chip's view of the aperture. Two
     upright spring arms beside the long edges hold the board; the pocket's
     far wall is the end stop. The thread is whole pitches inside a core of
     equal height: OCC drops helix sweeps that a face cuts part-way."""
@@ -373,7 +370,8 @@ def quartz_ring():
     for i in range(9):  # finger flutes
         knob = knob.cut(cyl(3, GRIP_TOP, (GRIP_R + 1.5, 0, zs)).rotate((0, 0, 0), (0, 0, 1), 20 + i * 40))
     part = fuse(fuse(cyl(RING_MINOR, h), thread(RING_MINOR, RING_MAJOR, 0, h, Q_RING)), knob)
-    bore = fuse(cyl(SKIRT_R, CONE_Z + 1.01, (0, 0, -1)), cone(SKIRT_R, 0.01, SKIRT_R - 0.01, CONE_Z))
+    cz = BORE_APEX - APERTURE_R
+    bore = fuse(cyl(APERTURE_R, cz + 1.01, (0, 0, -1)), cone(APERTURE_R, 0.01, APERTURE_R - 0.01, cz))
     part = part.cut(bore)
     far = cx + ex + STOP_GAP
     near = -GRIP_R - 2
@@ -447,7 +445,7 @@ def quartz_wall():
     """Top wall section in local coordinates: z = 0 outer face, z into the
     case, +x up the wall in print (= towards the front, downhill in use).
     The top wall stands 5 degrees off vertical in the case print and the
-    boss axis falls 5 degrees going in: the thread runs from the wall
+    boss axis falls 5 degrees going in: the thread starts above the glass pocket
     (boss flanks 65 and 75 degrees in print) and leaves out the ceiling
     (no teeth within +-20 degrees of the top; the root circle stays), the
     boss is round with a chin down to the wall (45 degrees in print), and
