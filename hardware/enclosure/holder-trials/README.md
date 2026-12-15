@@ -63,6 +63,11 @@ gemessen. Bei SHT41, SGP41, SCD41 und LTR390 hat der Druck sie bestätigt.
   Auflage und Boden auf 3,4 mm Breite offen, sodass Lötstellen und Stiftenden
   bis zum Gehäuseboden frei hängen (2,4 mm). Die Endanschläge sitzen an den
   Ecken neben der Leiste.
+- **SHT41, zweiter Druck:** Auf der Unterseite sitzen Bauteile; sie lagen auf
+  den Bodenzungen neben dem Fenster. Jetzt ist unter der Platine gar nichts
+  mehr: Sie liegt nur auf 0,4 mm breiten Leisten am Fuß der Federarme (bis
+  vor den Stiftleisten-Schlitz) und wird von den Nasen niedergehalten.
+  Bauteile bis 2 mm Höhe, ab 0,5 mm vom Rand, hängen frei.
 - **INA226:** Die Adress-Lötbrücke liegt nach dem Drehen unter der Mitte der
   Arm-Kanten, deshalb ist die Auflage dort ebenfalls offen. Ein Quersteg direkt
   hinter den Lötstellen der Stiftleiste trägt die Platine, wenn der Stecker

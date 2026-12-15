@@ -37,8 +37,11 @@ STOP_GAP = 0.3  # end stops to PCB edge
 # ("header"). The INA226 address jumper is then under the middle of the arm
 # edges, so the seat there is open too ("sides"); the board rests on the
 # corners.
+# SHT41 (second V6 print): parts on the underside sat on the floor tongues
+# beside the window. It now rests only on 0.4 mm ledges at the arm edges
+# ("edge_only"); nothing else is under the board.
 BOARDS = {
-    "SHT41_SGP41": (13, 10.5, 0.75, {"header": True}),
+    "SHT41_SGP41": (13, 10.5, 0.75, {"header": True, "edge_only": True}),
     "BME688": (18.5, 16.5, 1.35, {"relief": "ends", "tab_stop": True}),
     "SCD41": (13.7, 21.5, 1.25, {}),
     "INA226": (21, 20.2, 1.25, {"relief": "sides", "header": True}),
@@ -162,7 +165,10 @@ def rivet_ears(part, pegx):
 HEADER_SLOT = 3.4  # free strip under the header row from the +X edge
 
 
-def holder(w, h, t_min, relief=None, tab_stop=False, header=False):
+EDGE_LEDGE = 0.4  # how far the edge_only ledges reach under the PCB
+
+
+def holder(w, h, t_min, relief=None, tab_stop=False, header=False, edge_only=False):
     """Rectangular PCB holder on the R7 carrier footprint and rivet positions.
 
     relief "ends": no seat or floor under the middle of the X ends
@@ -171,6 +177,9 @@ def holder(w, h, t_min, relief=None, tab_stop=False, header=False):
     header: no seat or floor under the pin header row along the +X end, so
     its solder joints and pin tails hang free down to the case floor.
     tab_stop: +X end stop in the middle instead of at the corners.
+    edge_only: parts on the underside; no seat or floor under the board at
+    all, it rests on narrow ledges at the foot of the spring arms (up to the
+    header slot) and is held from above by the noses.
     """
     ex, ey = w / 2, h / 2
     part = fuse(
@@ -190,7 +199,15 @@ def holder(w, h, t_min, relief=None, tab_stop=False, header=False):
         xb = ex - HEADER_SLOT - 0.6
         part = fuse(part, box(1.2, h - 5.2, SEAT, (xb, 0, SEAT / 2)),
                     box(xb + ex - 1.5, 2, 1.6, ((xb - ex + 1.5) / 2, 0, 0.8)))
+    if edge_only:
+        part = part.cut(box(w + 0.5, h + 0.2, 5))
     part = catches(part, ex, ey, t_min, 0, ex + 2.5)
+    if edge_only:
+        x1 = ex - HEADER_SLOT if header else ex - 0.5
+        for sign in (-1, 1):
+            y0, y1 = ey - EDGE_LEDGE, ey + CLEAR + 0.3
+            part = fuse(part, box(x1 + 1.5, y1 - y0, SEAT,
+                                  ((x1 - 1.5) / 2, sign * (y0 + y1) / 2, SEAT / 2)))
     top = SEAT + t_min - 0.3
     for sx in (-1, 1):
         if tab_stop and sx > 0:
@@ -843,6 +860,10 @@ def main():
             # Solder joints Ø 2 under the header row, pin tails 2 mm long.
             joints = box(2.2, h - 1.0, 2.0, (w / 2 - 1.27, 0, SEAT - 1.0))
             fits[name]["header_joints_in_holder_mm3"] = round(overlap(part, joints), 4)
+        if opts.get("edge_only"):
+            # Underside parts up to 2 mm high anywhere 0.5 mm inside the edge.
+            under = box(w - 1.0, h - 1.0, 2.0, (0, 0, SEAT - 1.0))
+            fits[name]["underside_parts_in_holder_mm3"] = round(overlap(part, under), 4)
     strips = a.out / "Nietsockel"
     strips.mkdir(exist_ok=True)
     rivet_fit = {}
