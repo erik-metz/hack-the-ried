@@ -59,6 +59,12 @@ INSERT_R, INSERT_DEPTH = 1.9, 7.5  # M3 x 5 heat-set insert (gateway: Ø 3.8)
 LID_T = 4.0
 PART_Y = -12.0  # partition between the vented lower and the dry upper room
 PART_LAND = 6.0  # partition land at the lid face, with the cord's cross bar
+# Two screws hold the lid down on the partition too. The cord loops round
+# each in an eye, so the screw hole lies in a sealed island, outside both
+# rooms - the same rule as at the rim: screws never inside the seal.
+PART_SCREWS_X = (-20.0, 20.0)
+EYE_R = INSERT_R + 1.5 + GROOVE_W / 2  # cord centre line round the screw
+EYE_BOSS_R = EYE_R + GROOVE_W / 2 + 1.6
 PART_TOP = DEPTH
 SOCKET_TOP = 6.4  # rivet socket face = holder underside (as Nietsockel)
 # Mounting tabs in the rear plane (printed on the bed): one on top in the
@@ -84,7 +90,8 @@ def screws():
     xs, yb = HALF - SCREW_IN, -(HALF - SCREW_IN)
     yt = top_y(DEPTH, SCREW_IN)
     pts = [(sx * xs, y) for sx in (-1, 1) for y in (yb, -38.0, 4.0, 44.0, yt)]
-    return pts + [(x, y) for x in (-27.0, 27.0) for y in (yb, yt)]
+    pts += [(x, y) for x in (-27.0, 27.0) for y in (yb, yt)]
+    return pts + [(x, PART_Y) for x in PART_SCREWS_X]
 
 
 def outline(inset, z0, h, r):
@@ -191,9 +198,22 @@ def partition():
             (PART_LAND / 2, PART_TOP), (-PART_LAND / 2, PART_TOP), (-PART_LAND / 2, PART_TOP - 1), (-WALL / 2, zl)]
     wall = (cq.Workplane("YZ", origin=(-span / 2, 0, 0)).polyline([(PART_Y + y, z) for y, z in prof])
             .close().extrude(span).val())
+    for x in PART_SCREWS_X:  # round boss for the eye, 45-degree cone below
+        fall = EYE_BOSS_R - WALL / 2
+        wall = fuse(wall, cyl(EYE_BOSS_R, 3, (x, PART_Y, PART_TOP - 3)),
+                    cone(WALL / 2, EYE_BOSS_R, fall, PART_TOP - 3 - fall).translate((x, PART_Y, 0)))
     for x in CABLE_HOLES_X:
         wall = wall.cut(cyl(CABLE_HOLE_R, PART_LAND + 2, (x, PART_Y - PART_LAND / 2 - 1, CABLE_HOLE_Z), (0, 1, 0)))
     return wall
+
+
+def cross_bar(width, z0, h):
+    """Cord or groove along the partition, looping round each screw."""
+    bar = box(2 * (HALF - SEAL_IN), width, h, (0, PART_Y, z0 + h / 2))
+    for x in PART_SCREWS_X:
+        bar = bar.cut(cyl(EYE_R - width / 2, h + 2, (x, PART_Y, z0 - 1)))
+        bar = fuse(bar, ring(EYE_R + width / 2, EYE_R - width / 2, h, z0).translate((x, PART_Y, 0)))
+    return bar
 
 
 def bus_pocket():
@@ -221,8 +241,7 @@ def build(refdir):
     groove = outline(SEAL_IN - hw, DEPTH - GROOVE_D, GROOVE_D + 1, rc + hw).cut(
         outline(SEAL_IN + hw, DEPTH - GROOVE_D - 1, GROOVE_D + 3, rc - hw))
     body = body.cut(groove)
-    span = 2 * (HALF - SEAL_IN)  # cross bar along the partition, joins the ring
-    body = body.cut(box(span, GROOVE_W, GROOVE_D + 1, (0, PART_Y, DEPTH - GROOVE_D + (GROOVE_D + 1) / 2)))
+    body = body.cut(cross_bar(GROOVE_W, DEPTH - GROOVE_D, GROOVE_D + 1))  # joins the ring
     for x, y in screws():
         z0 = DEPTH - INSERT_DEPTH
         body = body.cut(cyl(INSERT_R, INSERT_DEPTH + 1, (x, y, z0)))
@@ -354,7 +373,7 @@ def cord():
     the cross bar over the partition (z from 0)."""
     hw, rc = CORD_W / 2, 3.0
     ring_ = outline(SEAL_IN - hw, 0, CORD_H, rc + hw).cut(outline(SEAL_IN + hw, -1, CORD_H + 2, rc - hw))
-    return fuse(ring_, box(2 * (HALF - SEAL_IN), CORD_W, CORD_H, (0, PART_Y, CORD_H / 2)))
+    return fuse(ring_, cross_bar(CORD_W, 0, CORD_H))
 
 
 def mount_tabs():
