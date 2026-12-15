@@ -58,8 +58,8 @@ LIP_IN, LIP_T, LIP_H = RIM_IN + 0.5, 1.6, 2.0  # centring lip on the lid
 INSERT_R, INSERT_DEPTH = 1.9, 7.5  # M3 x 5 heat-set insert (gateway: Ø 3.8)
 LID_T = 4.0
 PART_Y = -12.0  # partition between the vented lower and the dry upper room
-PART_LAND, STRIP_T = 6.0, 1.0  # flat TPU strip on the partition, 0.2 squeeze
-PART_TOP = DEPTH - STRIP_T + 0.2
+PART_LAND = 6.0  # partition land at the lid face, with the cord's cross bar
+PART_TOP = DEPTH
 SOCKET_TOP = 6.4  # rivet socket face = holder underside (as Nietsockel)
 # Mounting tabs in the rear plane (printed on the bed): one on top in the
 # middle, two below beside the gland knob, clear of the vents. Each has a
@@ -154,8 +154,10 @@ ANTENNA = (-44.5, 19.0)
 MIC = (55.0, 20.0)  # y, z on the -X wall; ears along y, below the rim underside
 BUS = (45.0, 6.0)
 BUS_BOARD = (33.0, 24.0, 1.5)  # hand-sawn: +-1 mm
-SLOTS_X = (-40.0, 35.0)
-SLOT_W, SLOT_DEPTH = 8.0, 14.0
+# Cables cross the partition in closed round holes below the land (filled
+# with hot glue), so the cord runs on unbroken across the partition.
+CABLE_HOLES_X = (-40.0, 35.0)
+CABLE_HOLE_R, CABLE_HOLE_Z = 6.0, 36.0  # Ø 12: a Dupont plug fits through
 
 
 def holder_part(name):
@@ -181,16 +183,16 @@ def outer():
 
 
 def partition():
-    """Wall at PART_Y with a 6 mm land for the flat TPU strip, 45-degree
-    flanks below, and cable slots open towards the lid."""
+    """Wall at PART_Y with a 6 mm land at the lid face (cord groove),
+    45-degree flanks below, and closed round cable holes."""
     span = 2 * (HALF - WALL) + 0.2
     zl = PART_TOP - 1 - (PART_LAND - WALL) / 2
     prof = [(-WALL / 2, WALL - 0.1), (WALL / 2, WALL - 0.1), (WALL / 2, zl), (PART_LAND / 2, PART_TOP - 1),
             (PART_LAND / 2, PART_TOP), (-PART_LAND / 2, PART_TOP), (-PART_LAND / 2, PART_TOP - 1), (-WALL / 2, zl)]
     wall = (cq.Workplane("YZ", origin=(-span / 2, 0, 0)).polyline([(PART_Y + y, z) for y, z in prof])
             .close().extrude(span).val())
-    for x in SLOTS_X:
-        wall = wall.cut(box(SLOT_W, PART_LAND + 2, SLOT_DEPTH + 1, (x, PART_Y, PART_TOP - SLOT_DEPTH + (SLOT_DEPTH + 1) / 2)))
+    for x in CABLE_HOLES_X:
+        wall = wall.cut(cyl(CABLE_HOLE_R, PART_LAND + 2, (x, PART_Y - PART_LAND / 2 - 1, CABLE_HOLE_Z), (0, 1, 0)))
     return wall
 
 
@@ -219,6 +221,8 @@ def build(refdir):
     groove = outline(SEAL_IN - hw, DEPTH - GROOVE_D, GROOVE_D + 1, rc + hw).cut(
         outline(SEAL_IN + hw, DEPTH - GROOVE_D - 1, GROOVE_D + 3, rc - hw))
     body = body.cut(groove)
+    span = 2 * (HALF - SEAL_IN)  # cross bar along the partition, joins the ring
+    body = body.cut(box(span, GROOVE_W, GROOVE_D + 1, (0, PART_Y, DEPTH - GROOVE_D + (GROOVE_D + 1) / 2)))
     for x, y in screws():
         z0 = DEPTH - INSERT_DEPTH
         body = body.cut(cyl(INSERT_R, INSERT_DEPTH + 1, (x, y, z0)))
@@ -340,21 +344,17 @@ def build(refdir):
         lid = lid.cut(cyl(1.7, LID_T + 2, (x, y, DEPTH - 1)))
     parts["Deckel"] = lid
     tpu["Deckeldichtung"] = cord().translate((0, 0, DEPTH - GROOVE_D))
-    tpu["Trennwand_Dichtung"] = strip().translate((0, 0, PART_TOP))
 
     parts["Gehaeuse"] = body
     return parts, tpu, refs_out
 
 
 def cord():
-    """Closed TPU cord, 2.4 x 1.8, on the groove centre line (z from 0)."""
+    """TPU cord, 2.4 x 1.8, one piece: ring on the groove centre line plus
+    the cross bar over the partition (z from 0)."""
     hw, rc = CORD_W / 2, 3.0
-    return outline(SEAL_IN - hw, 0, CORD_H, rc + hw).cut(outline(SEAL_IN + hw, -1, CORD_H + 2, rc - hw))
-
-
-def strip():
-    """Flat TPU strip on the partition land, between the rims (z from 0)."""
-    return box(2 * (HALF - RIM_IN) - 0.4, PART_LAND - 0.4, STRIP_T, (0, PART_Y, STRIP_T / 2))
+    ring_ = outline(SEAL_IN - hw, 0, CORD_H, rc + hw).cut(outline(SEAL_IN + hw, -1, CORD_H + 2, rc - hw))
+    return fuse(ring_, box(2 * (HALF - SEAL_IN), CORD_W, CORD_H, (0, PART_Y, CORD_H / 2)))
 
 
 def mount_tabs():
@@ -412,11 +412,9 @@ def main():
     report["parts"]["Gehaeuse"] = T.export(parts["Gehaeuse"], a.out / "Gehaeuse.stl")
     report["parts"]["Deckel"] = T.export(parts["Deckel"], a.out / "Deckel.stl", ((1, 0, 0), 180))  # outer face on the bed
     report["parts"]["Deckeldichtung"] = T.export(cord(), a.out / "TPU_Deckeldichtung.stl")
-    report["parts"]["Trennwand_Dichtung"] = T.export(strip(), a.out / "TPU_Trennwand_Dichtung.stl")
     report["seal"] = {
         "cord_squeeze_mm3": round(overlap(tpu["Deckeldichtung"], parts["Deckel"]), 2),
         "cord_squeeze_mm": round(CORD_H - GROOVE_D, 2),
-        "strip_squeeze_mm3": round(overlap(tpu["Trennwand_Dichtung"], parts["Deckel"]), 2),
         "cord_in_groove_mm3": round(overlap(tpu["Deckeldichtung"], body), 4),
         "screws": len(screws()),
         "screw_to_cord_clear_mm": round(SEAL_IN - GROOVE_W / 2 - SCREW_IN - INSERT_R, 2),
