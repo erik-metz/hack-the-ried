@@ -10,6 +10,7 @@ Changes against Version 7 (all features below passed their print tests):
 - Cable gland and both screened vents in the bottom wall (-Y).
 - Every board holder sits on two TPU push rivets in floor sockets; the
   microphone holder on two upright sockets in the -X wall, port to the wall.
+- Mounting tabs: screw holes for a wall, slots for cable ties.
 - Bus board glued into a pocket. Cables cross the partition in slots open
   towards the lid, sealed with hot glue.
 - Lid sealed as on the LoRa-Pi gateway: TPU cord in a groove, screws
@@ -60,7 +61,18 @@ PART_Y = -12.0  # partition between the vented lower and the dry upper room
 PART_LAND, STRIP_T = 6.0, 1.0  # flat TPU strip on the partition, 0.2 squeeze
 PART_TOP = DEPTH - STRIP_T + 0.2
 SOCKET_TOP = 6.4  # rivet socket face = holder underside (as Nietsockel)
-MOUNTS = [(-66, 66), (76, 50), (-76, -76), (76, -76)]  # rear wall-plate inserts, clear of the quartz knob
+# Mounting tabs in the rear plane (printed on the bed): one on top in the
+# middle, two below beside the gland knob, clear of the vents. Each has a
+# Ø 5.5 screw hole (wall: top hole + one below) and a cable-tie slot
+# (around a pipe, downpipe or railing behind the case). The top tab sits at
+# the rear edge of the roof, so roof water still runs off at the front.
+TAB_OUT, TAB_T, TAB_HOLE = 16.0, 5.0, 2.75
+TIE_SLOT = (2.5, 5.5)  # x, y: ties up to 4.8 mm wide
+TABS = [  # (x0, x1, side, hole x, slot xs, rib xs)
+    (-25.0, 25.0, 1, [0.0], [-16.0, 16.0], [(-25.0, -23.0), (23.0, 25.0)]),
+    (18.0, 40.0, -1, [32.0], [21.5], [(38.0, 40.0)]),
+    (-40.0, -18.0, -1, [-32.0], [-21.5], [(-40.0, -38.0)]),
+]
 
 
 def top_y(z, inset=0.0):
@@ -311,12 +323,13 @@ def build(refdir):
     place = lambda s: frame(s.translate((0, -5.4, 0)), (ax, top_y(az), az), (1, 0, 0), (0, COS, SIN), (0, -SIN, COS))
     refs_out["N_Durchfuehrung"] = place(bulk)
 
-    # Rear inserts for the wall plate: local pads, blind Ø 3.6 bores.
-    # 5 mm inserts; the bore ends in a 45-degree point, not a flat ceiling.
-    for x, y in MOUNTS:
-        body = fuse(body, cyl(5, 8.4, (x, y, 0))).cut(cyl(1.8, 5.6, (x, y, -0.01)))
-        body = body.cut(cone(1.8, 0.01, 1.79, 5.59).translate((x, y, 0)))
-        body = body.cut(cone(2.1, 1.8, 0.3).translate((x, y, 0)))
+    body = fuse(body, *mount_tabs())
+    for x0, x1, side, holes, slots, ribs in TABS:
+        yc = side * (HALF + TAB_OUT / 2 + 1)
+        for x in holes:
+            body = body.cut(cyl(TAB_HOLE, TAB_T + 2, (x, yc, -1)))
+        for x in slots:
+            body = body.cut(box(*TIE_SLOT, TAB_T + 2, (x, yc, TAB_T / 2)))
 
     # Lid: flat plate on the rim, centring lip inside the rim, plain screw holes.
     lid = rr(2 * HALF, 2 * HALF, LID_T, (0, 0, DEPTH + LID_T / 2), 4).intersect(under_top())
@@ -344,17 +357,19 @@ def strip():
     return box(2 * (HALF - RIM_IN) - 0.4, PART_LAND - 0.4, STRIP_T, (0, PART_Y, STRIP_T / 2))
 
 
-def mount_plate():
-    plate = rr(162, 162, 3, (0, 0, 1.5), 3)
-    for x, y in MOUNTS:
-        plate = plate.cut(cyl(1.7, 5, (x, y, -1)))
-    for x in (-50, 50):
-        for y in (-50, 50):
-            plate = plate.cut(cyl(2.7, 5, (x, y, -1)))
-    for x in (-32, 32):
-        for y in (-30, 30):
-            plate = plate.cut(box(4, 14, 5, (x, y, 1.5)))
-    return plate
+def mount_tabs():
+    """Flat tabs beyond the top and bottom walls with 45-degree ribs."""
+    out = []
+    for x0, x1, side, holes, slots, ribs in TABS:
+        y0, y1 = side * (HALF - 2), side * (HALF + TAB_OUT)
+        tab = rr(x1 - x0, abs(y1 - y0), TAB_T, ((x0 + x1) / 2, (y0 + y1) / 2, TAB_T / 2), 3)
+        out.append(tab)
+        for a, b in ribs:
+            h = TAB_OUT - 4
+            prof = [(side * (HALF - 2), TAB_T - 0.1), (side * (HALF - 2), TAB_T + h + 2),
+                    (side * (HALF + h), TAB_T - 0.1)]
+            out.append(cq.Workplane("YZ", origin=(a, 0, 0)).polyline(prof).close().extrude(b - a).val())
+    return out
 
 
 def overlap(a, b):
@@ -407,7 +422,6 @@ def main():
         "screw_to_cord_clear_mm": round(SEAL_IN - GROOVE_W / 2 - SCREW_IN - INSERT_R, 2),
         "lid_face_on_rim": True,
     }
-    report["parts"]["Wandplatte"] = T.export(mount_plate(), a.out / "Wandplatte.stl")
     (a.out / "checks.json").write_text(json.dumps(report, indent=1))
     print(json.dumps(report, indent=1))
 
