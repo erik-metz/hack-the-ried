@@ -29,14 +29,19 @@ STOP_GAP = 0.3  # end stops to PCB edge
 # Board sizes (w along the arms, h across) and the thinnest PCB that is held
 # without play. Thicker boards push the 45-degree noses outward and are
 # pressed down; up to t_min + REACH still snaps in.
-# BME688: arms along header -> sensor tab; INA226: arms beside the header.
-# Both get the end relief (solder joints, jumper blob); the BME688 sensor tab
-# needs a centre stop because the corners beside it are notched.
+# BME688: arms along header -> sensor tab, end relief for the solder joints;
+# its sensor tab needs a centre stop because the corners beside it are notched.
+# SHT41 and INA226 (V6 print): the pin header lay along an arm edge, so its
+# solder joints sat on the seat and the plastic blocked the nose. Turned 90
+# degrees: arms along the header, header row at the +X end over a slot
+# ("header"). The INA226 address jumper is then under the middle of the arm
+# edges, so the seat there is open too ("sides"); the board rests on the
+# corners.
 BOARDS = {
-    "SHT41_SGP41": (10.5, 13, 0.75, {}),
-    "BME688": (18.5, 16.5, 1.35, {"relief": True, "tab_stop": True}),
+    "SHT41_SGP41": (13, 10.5, 0.75, {"header": True}),
+    "BME688": (18.5, 16.5, 1.35, {"relief": "ends", "tab_stop": True}),
     "SCD41": (13.7, 21.5, 1.25, {}),
-    "INA226": (20.2, 21, 1.25, {"relief": True}),
+    "INA226": (21, 20.2, 1.25, {"relief": "sides", "header": True}),
     # RAK base board 29 x 40 x 1 turned so the arms hold the long edges; the
     # end stops sit at the corners, so the middle of both short edges
     # (connectors) stays free.
@@ -154,11 +159,17 @@ def rivet_ears(part, pegx):
     return part
 
 
-def holder(w, h, t_min, relief=False, tab_stop=False):
+HEADER_SLOT = 3.4  # free strip under the header row from the +X edge
+
+
+def holder(w, h, t_min, relief=None, tab_stop=False, header=False):
     """Rectangular PCB holder on the R7 carrier footprint and rivet positions.
 
-    relief: no seat or floor under the board ends (|y| < h/2 - 2.6), so solder
-    joints and jumper blobs there hang free; the board rests on the long edges.
+    relief "ends": no seat or floor under the middle of the X ends
+    (|y| < h/2 - 2.6), so solder joints there hang free; "sides": the same
+    under the middle of the arm edges (|x| < w/2 - 2.6).
+    header: no seat or floor under the pin header row along the +X end, so
+    its solder joints and pin tails hang free down to the case floor.
     tab_stop: +X end stop in the middle instead of at the corners.
     """
     ex, ey = w / 2, h / 2
@@ -166,8 +177,19 @@ def holder(w, h, t_min, relief=False, tab_stop=False):
         rr(w + 12, h + 12, 1.6, (0, 0, 0.8), 2),
         box(w + 0.2, h - 0.9, 0.8, (0, 0, 2)).cut(box(w - 1.6, h - 2.4, 2, (0, 0, 2))),
     ).cut(box(w - 4, h - 4, 5))
-    if relief:
+    if relief == "ends":
         part = part.cut(box(w + 0.4, h - 5.2, 5))
+    if relief == "sides":
+        part = part.cut(box(w - 5.2, h + 0.2, 5))
+    if header:
+        part = part.cut(box(HEADER_SLOT + 0.25, h - 0.8, 5, (ex - HEADER_SLOT / 2 + 0.125, 0, 0)))
+    if header and relief == "sides":
+        # Nothing else is left under the header end, and plugging the
+        # connector pushes it down: a cross bar right behind the solder
+        # joints, tied by a floor strip to the far end of the plate.
+        xb = ex - HEADER_SLOT - 0.6
+        part = fuse(part, box(1.2, h - 5.2, SEAT, (xb, 0, SEAT / 2)),
+                    box(xb + ex - 1.5, 2, 1.6, ((xb - ex + 1.5) / 2, 0, 0.8)))
     part = catches(part, ex, ey, t_min, 0, ex + 2.5)
     top = SEAT + t_min - 0.3
     for sx in (-1, 1):
@@ -816,6 +838,11 @@ def main():
         part = holder(w, h, t, **opts)
         parts[f"Halter_{name}"] = export(part, a.out / f"Halter_{name}.stl")
         PEGS[name] = w / 2 + 6.5
+        fits[name] = fit(part, w, h, t)
+        if opts.get("header"):
+            # Solder joints Ø 2 under the header row, pin tails 2 mm long.
+            joints = box(2.2, h - 1.0, 2.0, (w / 2 - 1.27, 0, SEAT - 1.0))
+            fits[name]["header_joints_in_holder_mm3"] = round(overlap(part, joints), 4)
     strips = a.out / "Nietsockel"
     strips.mkdir(exist_ok=True)
     rivet_fit = {}
@@ -828,7 +855,6 @@ def main():
             "holder_on_strip_mm3": round(overlap(held.translate((0, 0, 6.4)), strip), 4),
             "rivets_in_ears_and_strip_mm3": round(overlap(pins, strip) + overlap(pins, held.translate((0, 0, 6.4))), 3),
         }
-        fits[name] = fit(part, w, h, t)
     report = {
         "parts": parts,
         "pcb_fit": fits,

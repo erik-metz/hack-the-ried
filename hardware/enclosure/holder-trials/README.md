@@ -15,9 +15,9 @@ verschmolzen und konnte nicht federn.
 | Quarzglas-Fenster (verschraubt) mit LTR im Schraubring | LTR passt (V5); Gewinde und Dichtheit offen |
 | Alle Platinenhalter mit Ø-12-Ösen auf Nietsockeln | Testdruck V6 offen |
 | Mikrofon, LTR-Kassette und -Führung, SCD41 | passt (V3); LTR in R8 im Quarz-Schraubring |
-| SHT41/SGP41 (gleiche Platine, ein Halter) | passt (V3) |
+| SHT41/SGP41 (gleiche Platine, ein Halter) | V6: rastete an der Stiftleiste nicht ein; um 90° gedreht, Nachdruck V6 offen |
 | BME688 | passt (V4) |
-| INA226 | passt (V4) |
+| INA226 | V6: rastete an der Stiftleiste nicht ein; um 90° gedreht, Nachdruck V6 offen |
 | Busplatine (Lochraster, ca. 33 × 24 × 1,5) | kein Halter: Tasche im R8-Gehäuse, eingeklebt |
 
 ## Gemeinsamer Haltertyp
@@ -40,22 +40,33 @@ gemeinsamen Haltertyp:
 | --- | --- | --- |
 | Mikrofon | Ø 12,85 (gemessen) | 1,2–1,9 |
 | LTR390 | 18,4 × 14 | 1,0–1,7 |
-| SHT41, SGP41 | 10,5 × 13 | 0,75–1,45 |
+| SHT41, SGP41 | 13 × 10,5 (Stiftleiste an der Stirnseite) | 0,75–1,45 |
 | BME688 | 18,5 (Stiftleiste → Sensorlasche) × 16,5 | 1,35–2,05 |
 | SCD41 | 13,7 × 21,5 | 1,25–1,95 |
-| INA226 | 20,2 × 21 | 1,25–1,95 |
+| INA226 | 21 × 20,2 (Stiftleiste an der Stirnseite) | 1,25–1,95 |
 
 Die Maße stammen aus der Fusion-Referenz, der Mikrofondurchmesser ist
 gemessen. Bei SHT41, SGP41, SCD41 und LTR390 hat der Druck sie bestätigt.
 
-### BME688 und INA226
+### BME688, SHT41 und INA226
 
 - **BME688:** Die Federarme laufen von der Stiftleiste zur Sensorlasche. Die
   Ecken neben der Lasche sind ausgeklinkt, deshalb sitzt der Anschlag dort
   mittig an der Lasche. Die TPU-Öse liegt 0,5 mm vor der Lasche.
-- **Freistellung:** Bei BME688 und INA226 sind Auflagering und Boden an beiden
-  Stirnseiten offen. Die Platine liegt nur an den Längskanten auf. Lötstellen
-  und die Adress-Lötbrücke des INA226 hängen frei.
+- **Freistellung BME688:** Auflagering und Boden sind an beiden Stirnseiten
+  offen. Die Platine liegt nur an den Längskanten auf, die Lötstellen hängen frei.
+- **Stiftleiste SHT41 und INA226 (Testdruck V6):** Die Stiftleiste lag an einer
+  Kante mit Federarm. Ihre Lötstellen saßen auf dem Auflagering, und der
+  Kunststoff der Leiste war der Rastnase im Weg, deshalb rastete die Platine
+  dort nicht ein. Beide Halter sind jetzt um 90° gedreht: Die Arme laufen zur
+  Stiftleiste hin, die Leiste liegt an der Stirnseite (+X). Darunter sind
+  Auflage und Boden auf 3,4 mm Breite offen, sodass Lötstellen und Stiftenden
+  bis zum Gehäuseboden frei hängen (2,4 mm). Die Endanschläge sitzen an den
+  Ecken neben der Leiste.
+- **INA226:** Die Adress-Lötbrücke liegt nach dem Drehen unter der Mitte der
+  Arm-Kanten, deshalb ist die Auflage dort ebenfalls offen. Ein Quersteg direkt
+  hinter den Lötstellen der Stiftleiste trägt die Platine, wenn der Stecker
+  aufgesteckt wird.
 
 ### LTR-Kassette
 
