@@ -1,6 +1,7 @@
 # Sensorgehäuse
 
-Aktueller Prüfentwurf: **[R7](v7/README.md)**.
+Aktueller Entwurf: **[Version 8](v8/README.md)**, zusammengesetzt aus den bestandenen
+[Halterproben](holder-trials/README.md). Vorheriger Stand: [R7](v7/README.md).
 
 R7 ergänzt eine seitlich einschiebbare LTR-Kassette mit erreichbarer Rastlasche.
 Der vollständige Ausbauweg und der Zugang zur Lasche werden geprüft.

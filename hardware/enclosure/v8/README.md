@@ -1,0 +1,41 @@
+# Sensorgehäuse Version 8
+
+Version 8 setzt das Gehäuse aus den Teilen zusammen, die in den
+[Halterproben](../holder-trials/README.md) bestanden haben. Halter, Niete,
+Quarzglas, Kabelverschraubung und Sieb kommen unverändert aus
+`holder-trials/build.py`. Dieses Skript zeichnet nur das Gehäuse, den Deckel, die
+Dichtung und die Wandplatte und prüft, wie alles zusammenpasst.
+
+Koordinaten wie in Version 7: X nach rechts, Y nach oben (Antenne), Z von der
+Rückwand (z = 0, beim Druck auf dem Bett) zum Deckel.
+
+## Was sich gegenüber Version 7 ändert
+
+| Bereich | Version 8 |
+| --- | --- |
+| Dach | fällt 5° nach vorn statt der 35,5°-Schräge; der Deckel deckt die ganze Front ab |
+| Quarzfenster | verschraubter Dom aus der Wandprobe bei x = 50, z = 26; LTR im Schraubring |
+| Kabel | Kabelverschraubung unten (−Y), x = 0 |
+| Siebe | unten (−Y), x = ±58, wie Version 7 |
+| Halter | je zwei Bodensockel mit TPU-Niet, wie die Nietsockel aus V6 |
+| Mikrofon | linke Wand, zwei aufrechte Sockel wie `Niet_Wandaufnahme`, Schallöffnung zur Wand, Loch Ø 3 |
+| SHT41/SGP41 | eine Platine, jetzt im belüfteten unteren Raum |
+| Trennwand | Kabelschlitze zur Deckelseite offen, mit Heißkleber gefüllt (statt TPU-Tüllen) |
+| Busplatine | Tasche, 1 mm Spiel je Seite, vier Eckauflagen, eingeklebt |
+| Deckel | 8 Schrauben M3 auf kurzen Wandaufnahmen mit 45°-Stütze |
+| Druck | ohne Stützen: Dichtfläche am Deckel und an der Trennwand mit 45°-Unterseite |
+
+## Prüfungen (`checks.json`)
+
+- Keine Kollision zwischen Gehäuse, Haltern, Platinen-Hüllen, Quarzring,
+  Kabelverschraubung, Sieben, Mikrofon, N-Buchse, Deckel und Dichtung.
+- Bei den Paaren, die Druck aufbauen sollen, sind die Werte dieselben wie in den
+  Tests: Quarzdichtung, Kabelhülse und die Vorspannung der Niete.
+- Die Überhangprüfung meldet nur runde Bohrungskronen (Siebe, Gewinde,
+  Mikrofon- und N-Loch). Die bestandenen Wandproben haben dieselben Meldungen.
+
+```sh
+python build.py /pfad/KAMUE-Sensorgehaeuse-R7-2026-11-13 /pfad/ausgabe
+```
+
+Umgebung wie für `holder-trials` (cadquery 2.8, trimesh, shapely, manifold3d).
