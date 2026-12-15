@@ -361,11 +361,30 @@ def build(refdir):
     lid = fuse(lid, lip)
     for x, y in screws():
         lid = lid.cut(cyl(1.7, LID_T + 2, (x, y, DEPTH - 1)))
-    parts["Deckel"] = lid
+    parts["Deckel"] = lid.cut(lettering(cq.Plane(origin=(0, LABEL_LID_Y, DEPTH + LID_T + 0.2),
+                                                 xDir=(1, 0, 0), normal=(0, 0, 1)), LABEL_LID_SIZE))
     tpu["Deckeldichtung"] = cord().translate((0, 0, DEPTH - GROOVE_D))
 
+    # Name on both side walls, reading upwards (bottom to top in use).
+    for side in (-1, 1):
+        pl = cq.Plane(origin=(side * (HALF + 0.2), LABEL_SIDE_Y, DEPTH / 2), xDir=(0, 1, 0), normal=(side, 0, 0))
+        body = body.cut(lettering(pl, LABEL_SIDE_SIZE))
     parts["Gehaeuse"] = body
     return parts, tpu, refs_out
+
+
+LABEL = "HackTheRied"
+LABEL_DEPTH = 0.8  # engraved: marker ink sits protected in the letters
+LABEL_LID_SIZE, LABEL_LID_Y = 20.0, 25.0  # clear of the partition screws
+LABEL_SIDE_SIZE, LABEL_SIDE_Y = 16.0, -12.0  # left wall: clear of the mic membrane
+FONT = Path("/System/Library/Fonts/Supplemental/Arial Rounded Bold.ttf")
+
+
+def lettering(plane, size):
+    """Text solid from 0.2 mm outside the face to LABEL_DEPTH into it."""
+    wp = cq.Workplane(plane)
+    kw = {"fontPath": str(FONT)} if FONT.exists() else {"font": "Arial", "kind": "bold"}
+    return wp.text(LABEL, size, -(LABEL_DEPTH + 0.2), combine=False, halign="center", valign="center", **kw).val()
 
 
 def cord():

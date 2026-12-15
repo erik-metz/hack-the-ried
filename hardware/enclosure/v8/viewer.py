@@ -135,7 +135,7 @@ for(const s of DATA){
   g=g.toNonIndexed();g.computeVertexNormals();
   const col=GROUPS.find(x=>x[0]===s.group)[2];
   const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:col,roughness:.65,metalness:.05,side:THREE.DoubleSide,clippingPlanes:[clip],
-    transparent:s.group==='lid',opacity:s.group==='lid'?.85:1}));
+    transparent:false}));
   m.userData={name:s.name,group:s.group};root.add(m);meshes.push(m);(byGroup[s.group]=byGroup[s.group]||[]).push(m);
 }
 const box=new THREE.Box3().setFromObject(root),ctr=box.getCenter(new THREE.Vector3());
