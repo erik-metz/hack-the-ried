@@ -22,8 +22,8 @@ Rückwand (z = 0, beim Druck auf dem Bett) zum Deckel.
 | SHT41/SGP41 | eine Platine, jetzt im belüfteten unteren Raum |
 | Trennwand | Kabelschlitze zur Deckelseite offen, mit Heißkleber gefüllt (statt TPU-Tüllen) |
 | Busplatine | Tasche, 1 mm Spiel je Seite, vier Eckauflagen, eingeklebt |
-| Deckel | 8 Schrauben M3 auf kurzen Wandaufnahmen mit 45°-Stütze |
-| Druck | ohne Stützen: Dichtfläche am Deckel und an der Trennwand mit 45°-Unterseite |
+| Deckel | wie LoRa-Pi-Gateway: TPU-Schnur 2,4 × 1,8 in Nut 2,8 × 1,4 (0,4 mm gepresst), 14 Schrauben M3 außerhalb der Schnur, Deckel liegt hart auf, Zentrierrand; Rand innen statt Außenflansch (kein Wasserstau am Dach) |
+| Druck | ohne Stützen: Deckelrand und Trennwand mit 45°-Unterseite; Deckel Außenseite aufs Bett |
 
 ## Prüfungen (`checks.json`)
 
@@ -36,6 +36,7 @@ Rückwand (z = 0, beim Druck auf dem Bett) zum Deckel.
 
 ```sh
 python build.py /pfad/KAMUE-Sensorgehaeuse-R7-2026-11-13 /pfad/ausgabe
+python viewer.py /pfad/ausgabe   # drehbare 3D-Ansicht KAMUE-Version8-3D.html
 ```
 
-Umgebung wie für `holder-trials` (cadquery 2.8, trimesh, shapely, manifold3d).
+Umgebung wie für `holder-trials` (cadquery 2.8, trimesh, shapely, manifold3d), für die Ansicht zusätzlich fast-simplification.

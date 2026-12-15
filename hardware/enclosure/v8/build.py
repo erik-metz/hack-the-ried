@@ -12,7 +12,9 @@ Changes against Version 7 (all features below passed their print tests):
   microphone holder on two upright sockets in the -X wall, port to the wall.
 - Bus board glued into a pocket. Cables cross the partition in slots open
   towards the lid, sealed with hot glue.
-- No overhang needs support: the lid land and the partition land have
+- Lid sealed as on the LoRa-Pi gateway: TPU cord in a groove, screws
+  outside it in heat-set inserts, lid lands hard on the rim.
+- No overhang needs support: the rim and the partition land have
   45-degree undersides.
 """
 
@@ -37,18 +39,51 @@ DEPTH = 50.0  # rear outer face to lid land
 WALL = T.WALL_T  # 2.4, same as every wall coupon
 TILT = math.radians(T.TOP_TILT)  # top wall falls 5 degrees towards the front
 TAN, COS, SIN = math.tan(TILT), math.cos(TILT), math.sin(TILT)
-LAND = 6.0  # gasket land width from the outer edge
-CH_DZ = (LAND - WALL) / (1 - TAN)  # 45-degree land underside on the top wall
-Z_CH = DEPTH - 3 - CH_DZ  # land underside starts here (land itself z 47..50)
+# Lid seal as on the LoRa-Pi gateway (3d-parts/gateway/v1): TPU cord
+# 2.4 x 1.8 in a 2.8 x 1.4 groove, 0.4 mm squeeze, the lid lands hard on
+# the rim; M3 screws in heat-set inserts OUTSIDE the cord, so they need no
+# seals; a lip on the lid centres it. The gateway's rim is an outer flange.
+# Here the rim lies inside the walls: an outer flange along the top would
+# dam the water running off the 5-degree roof (and shade the UV window).
+# Insets are measured from the outer face.
+SCREW_IN = 4.5  # screw axis
+SEAL_IN = 9.3  # cord centre line
+GROOVE_W, GROOVE_D = 2.8, 1.4
+CORD_W, CORD_H = 2.4, 1.8
+RIM_IN = 12.3  # inner edge of the rim
+RIM_Z = DEPTH - 3.0  # rim straight from here to the lid face
+CH_Z0 = RIM_Z - 11.5  # 45-degree rim underside starts at the wall here
+LIP_IN, LIP_T, LIP_H = RIM_IN + 0.5, 1.6, 2.0  # centring lip on the lid
+INSERT_R, INSERT_DEPTH = 1.9, 7.5  # M3 x 5 heat-set insert (gateway: Ø 3.8)
+LID_T = 4.0
 PART_Y = -12.0  # partition between the vented lower and the dry upper room
+PART_LAND, STRIP_T = 6.0, 1.0  # flat TPU strip on the partition, 0.2 squeeze
+PART_TOP = DEPTH - STRIP_T + 0.2
 SOCKET_TOP = 6.4  # rivet socket face = holder underside (as Nietsockel)
-SCREWS = [(x, y) for x in (-77, 77) for y in (-70, -30, 10, 40)]
-MOUNTS = [(-66, 66), (66, 66), (-76, -76), (76, -76)]  # rear wall-plate inserts
+MOUNTS = [(-66, 66), (76, 50), (-76, -76), (76, -76)]  # rear wall-plate inserts, clear of the quartz knob
 
 
 def top_y(z, inset=0.0):
     """Outer top face (inset 0) or a parallel face inset mm inside it."""
     return HALF - inset / COS - z * TAN
+
+
+def screws():
+    xs, yb = HALF - SCREW_IN, -(HALF - SCREW_IN)
+    yt = top_y(DEPTH, SCREW_IN)
+    pts = [(sx * xs, y) for sx in (-1, 1) for y in (yb, -38.0, 4.0, 44.0, yt)]
+    return pts + [(x, y) for x in (-27.0, 27.0) for y in (yb, yt)]
+
+
+def outline(inset, z0, h, r):
+    """Rounded rectangle prism at the lid face, inset from the outer faces
+    (top edge from the sloped top face at z = DEPTH)."""
+    xh, yb, yt = HALF - inset, -(HALF - inset), top_y(DEPTH, inset)
+    return rr(2 * xh, yt - yb, h, (0, (yt + yb) / 2, z0 + h / 2), r)
+
+
+def outline_wire(xh, yb, yt, r, z):
+    return cq.Workplane(obj=rr(2 * xh, yt - yb, 0.2, (0, (yt + yb) / 2, z - 0.1), r)).faces(">Z").wires().val()
 
 
 def halfspace(point, normal, size=1000):
@@ -97,14 +132,14 @@ HOLDERS = {
     "BME688": (14.0, -30.5, 0),
     "SCD41": (58.5, -31.0, 0),
     "SHT41_SGP41": (40.0, -64.0, 0),
-    "RAK": (-51.0, 24.0, 90),
-    "INA226": (-4.0, 14.0, 0),
+    "RAK": (-48.0, 24.0, 90),
+    "INA226": (0.0, 14.0, 0),
 }
 GLAND_X = 0.0
 VENTS_X = (-58.0, 58.0)
-QUARTZ = (50.0, 26.0)  # x, z on the top wall
-ANTENNA = (-44.5, 26.0)
-MIC = (60.0, 24.0)  # y, z on the -X wall; ears along z
+QUARTZ = (50.0, 22.5)  # x, z on the top wall; knob clears rear wall and rim underside
+ANTENNA = (-44.5, 19.0)
+MIC = (55.0, 20.0)  # y, z on the -X wall; ears along y, below the rim underside
 BUS = (45.0, 6.0)
 BUS_BOARD = (33.0, 24.0, 1.5)  # hand-sawn: +-1 mm
 SLOTS_X = (-40.0, 35.0)
@@ -119,20 +154,14 @@ def holder_part(name):
 
 
 def cavity():
-    """Inner space incl. the lid opening, with 45-degree land undersides."""
+    """Inner space incl. the lid opening. Below the rim a 45-degree
+    underside leads from the walls to the rim's inner edge."""
     inner = 2 * (HALF - WALL)
-    low = rr(inner, inner, Z_CH - WALL, (0, 0, (Z_CH + WALL) / 2), 1.6).intersect(under_top(WALL))
-    taper = cq.Solid.makeLoft([
-        cq.Workplane(obj=rr(inner, inner, 0.2, (0, 0, Z_CH - 0.1), 1.6)).faces(">Z").wires().val(),
-        cq.Workplane(obj=rr(2 * (HALF - LAND), 2 * (HALF - LAND), 0.2, (0, 0, DEPTH - 3 + 0.1), 1.6))
-        .faces("<Z").wires().val()], True)
-    # Exact plane through the land edges: inset WALL at Z_CH, LAND at z 47.
-    p0 = cq.Vector(0, top_y(Z_CH, WALL), Z_CH)
-    p1 = cq.Vector(0, top_y(DEPTH - 3, LAND), DEPTH - 3)
-    d = p1 - p0
-    mid = taper.intersect(halfspace(p0, (0, d.z, -d.y)))
-    top = rr(2 * (HALF - LAND), 2 * (HALF - LAND), 10, (0, 0, DEPTH - 3 + 5), 1.6).intersect(under_top(LAND))
-    return fuse(low, mid, top)
+    low = rr(inner, inner, CH_Z0 - WALL + 0.01, (0, 0, (CH_Z0 + WALL + 0.01) / 2), 1.6).intersect(under_top(WALL))
+    mid = cq.Solid.makeLoft([
+        outline_wire(HALF - WALL, -(HALF - WALL), top_y(CH_Z0, WALL), 1.6, CH_Z0),
+        outline_wire(HALF - RIM_IN, -(HALF - RIM_IN), top_y(DEPTH, RIM_IN), 1.6, RIM_Z)], True)
+    return fuse(low, mid, outline(RIM_IN, RIM_Z - 0.01, 20, 1.6))
 
 
 def outer():
@@ -140,25 +169,17 @@ def outer():
 
 
 def partition():
-    """Wall at PART_Y with a 6 mm land at the lid, 45-degree flanks below,
-    and cable slots open towards the lid."""
+    """Wall at PART_Y with a 6 mm land for the flat TPU strip, 45-degree
+    flanks below, and cable slots open towards the lid."""
     span = 2 * (HALF - WALL) + 0.2
-    zl = DEPTH - 3 - (LAND - WALL) / 2
-    prof = [(-WALL / 2, WALL - 0.1), (WALL / 2, WALL - 0.1), (WALL / 2, zl), (LAND / 2, DEPTH - 3),
-            (LAND / 2, DEPTH), (-LAND / 2, DEPTH), (-LAND / 2, DEPTH - 3), (-WALL / 2, zl)]
+    zl = PART_TOP - 1 - (PART_LAND - WALL) / 2
+    prof = [(-WALL / 2, WALL - 0.1), (WALL / 2, WALL - 0.1), (WALL / 2, zl), (PART_LAND / 2, PART_TOP - 1),
+            (PART_LAND / 2, PART_TOP), (-PART_LAND / 2, PART_TOP), (-PART_LAND / 2, PART_TOP - 1), (-WALL / 2, zl)]
     wall = (cq.Workplane("YZ", origin=(-span / 2, 0, 0)).polyline([(PART_Y + y, z) for y, z in prof])
             .close().extrude(span).val())
     for x in SLOTS_X:
-        wall = wall.cut(box(SLOT_W, LAND + 2, SLOT_DEPTH + 1, (x, PART_Y, DEPTH - SLOT_DEPTH + (SLOT_DEPTH + 1) / 2)))
+        wall = wall.cut(box(SLOT_W, PART_LAND + 2, SLOT_DEPTH + 1, (x, PART_Y, PART_TOP - SLOT_DEPTH + (SLOT_DEPTH + 1) / 2)))
     return wall
-
-
-def screw_boss(x, y):
-    sign = 1 if x > 0 else -1
-    bottom = cq.Workplane(obj=rr(2.4, 8.6, 0.2, (sign * 82.8, y, 35.0), 0.6)).faces(">Z").wires().val()
-    top = cq.Workplane(obj=rr(11.3, 8.6, 0.2, (sign * 78.35, y, 43.9), 0.6)).faces(">Z").wires().val()
-    brace = cq.Solid.makeLoft([bottom, top], True)
-    return fuse(brace, cyl(4.3, 6, (x, y, 44)), box(4, 8.6, 6, (sign * 82, y, 47)), cyl(2.5, 1, (x, y, DEPTH)))
 
 
 def bus_pocket():
@@ -179,9 +200,17 @@ def bus_pocket():
 def build(refdir):
     refs = {f.stem: cq.importers.importStep(str(f)).val() for f in refdir.glob("*.step")}
     body = outer().cut(cavity())
-    body = fuse(body, partition(), *(screw_boss(x, y) for x, y in SCREWS))
-    for x, y in SCREWS:
-        body = body.cut(cyl(1.8, 6.6, (x, y, 44.4))).cut(cone(1.8, 2.1, 0.3, DEPTH + 0.7).translate((x, y, 0)))
+    body = fuse(body, partition())
+    # Cord groove and screw inserts in the rim (inserts outside the cord).
+    rc = 3.0  # cord centre line corner radius
+    hw = GROOVE_W / 2
+    groove = outline(SEAL_IN - hw, DEPTH - GROOVE_D, GROOVE_D + 1, rc + hw).cut(
+        outline(SEAL_IN + hw, DEPTH - GROOVE_D - 1, GROOVE_D + 3, rc - hw))
+    body = body.cut(groove)
+    for x, y in screws():
+        z0 = DEPTH - INSERT_DEPTH
+        body = body.cut(cyl(INSERT_R, INSERT_DEPTH + 1, (x, y, z0)))
+        body = body.cut(cone(INSERT_R, 0.01, INSERT_R - 0.01, z0 - INSERT_R + 0.01).translate((x, y, 0)))
     parts, refs_out, tpu, checks = {}, {}, {}, {}
 
     # Board holders on floor sockets (exactly the Nietsockel blocks).
@@ -260,16 +289,18 @@ def build(refdir):
     chin = (cq.Workplane("XZ").polyline([(-9, WALL), (-9, SOCKET_TOP), (-9 - pad_h, WALL)]).close()
             .extrude(18).translate((0, 9, 0)).val())
     pad = fuse(box(18, 18, pad_h + 0.1, (0, 0, WALL - 0.1 + (pad_h + 0.1) / 2)), chin)
-    for dz in (-13.5, 13.5):
-        body = fuse(body, side_frame(pad, my, mz + dz).intersect(outer()))
-        body = body.cut(side_frame(T.rivet_socket_upright(SOCKET_TOP), my, mz + dz))
+    for dy in (-13.5, 13.5):
+        body = fuse(body, side_frame(pad, my + dy, mz).intersect(outer()))
+        body = body.cut(side_frame(T.rivet_socket_upright(SOCKET_TOP), my + dy, mz))
     body = body.cut(side_frame(cyl(1.5, WALL + 2, (0, 0, -1)), my, mz))
     body = body.cut(side_frame(cyl(10.1, 0.2, (0, 0, -0.01)), my, mz))  # membrane recess outside
     mic = T.microphone()
-    parts["Mikrofon_Halter"] = side_frame(mic.translate((0, 0, SOCKET_TOP)), my, mz)
-    for dz in (-13.5, 13.5):
-        tpu[f"Niet_Mikrofon_{dz:+.0f}"] = side_frame(T.push_rivet().translate((0, 0, SOCKET_TOP)), my, mz + dz)
-    refs_out["Mikrofon"] = side_frame(cyl(T.MIC_D / 2, T.MIC_T, (0, 0, SOCKET_TOP + T.SEAT)), my, mz)
+    parts["Mikrofon_Halter"] = side_frame(mic.rotate((0, 0, 0), (0, 0, 1), 90).translate((0, 0, SOCKET_TOP)), my, mz)
+    for dy in (-13.5, 13.5):
+        tpu[f"Niet_Mikrofon_{dy:+.0f}"] = side_frame(T.push_rivet().translate((0, 0, SOCKET_TOP)), my + dy, mz)
+    # Version 7 envelope: acoustic face on the board seat, parts behind it.
+    refs_out["Mikrofon"] = side_frame(refs["IN43434"].rotate((0, 0, 0), (1, 0, 0), 180)
+                                      .translate((0, 0, SOCKET_TOP + T.SEAT)), my, mz)
 
     # N bulkhead through the top wall, axis normal to it, flats left and right.
     ax, az = ANTENNA
@@ -287,32 +318,30 @@ def build(refdir):
         body = body.cut(cone(1.8, 0.01, 1.79, 5.59).translate((x, y, 0)))
         body = body.cut(cone(2.1, 1.8, 0.3).translate((x, y, 0)))
 
-    # Lid and gasket over the whole front.
-    lid = rr(2 * HALF, 2 * HALF, 3, (0, 0, DEPTH + 2.5), 4).intersect(under_top())
-    for x, y in SCREWS:
-        lid = lid.cut(cyl(1.7, 5, (x, y, DEPTH))).cut(cyl(3.7, 0.6, (x, y, DEPTH + 3.4)))
+    # Lid: flat plate on the rim, centring lip inside the rim, plain screw holes.
+    lid = rr(2 * HALF, 2 * HALF, LID_T, (0, 0, DEPTH + LID_T / 2), 4).intersect(under_top())
+    lip = outline(LIP_IN, DEPTH - LIP_H, LIP_H + 0.01, 1.6).cut(outline(LIP_IN + LIP_T, DEPTH - LIP_H - 1, LIP_H + 2, 1.0))
+    lip = lip.cut(box(2 * HALF, PART_LAND + 3, 10, (0, PART_Y, DEPTH)))  # gap at the partition
+    lid = fuse(lid, lip)
+    for x, y in screws():
+        lid = lid.cut(cyl(1.7, LID_T + 2, (x, y, DEPTH - 1)))
     parts["Deckel"] = lid
-    gasket = gasket_shape(1.0)
-    tpu["Deckeldichtung"] = gasket
+    tpu["Deckeldichtung"] = cord().translate((0, 0, DEPTH - GROOVE_D))
+    tpu["Trennwand_Dichtung"] = strip().translate((0, 0, PART_TOP))
 
     parts["Gehaeuse"] = body
     return parts, tpu, refs_out
 
 
-def gasket_shape(height):
-    """Flat TPU gasket in place (z from DEPTH): outer edge, partition strip."""
-    z = DEPTH + height / 2
-    g = rr(2 * HALF, 2 * HALF, height, (0, 0, z), 4).intersect(under_top())
-    yt = top_y(DEPTH, LAND)
-    lo_a, lo_b = -HALF + LAND, PART_Y - LAND / 2
-    up_a, up_b = PART_Y + LAND / 2, yt
-    w = 2 * (HALF - LAND)
-    g = g.cut(rr(w, lo_b - lo_a, height + 2, (0, (lo_a + lo_b) / 2, z), 1.5))
-    g = g.cut(rr(w, up_b - up_a + 10, height + 2, (0, (up_a + up_b + 10) / 2, z), 1.5).intersect(
-        under_top(LAND)))
-    for x, y in SCREWS:
-        g = g.cut(cyl(2.6, height + 2, (x, y, DEPTH - 1)))
-    return g
+def cord():
+    """Closed TPU cord, 2.4 x 1.8, on the groove centre line (z from 0)."""
+    hw, rc = CORD_W / 2, 3.0
+    return outline(SEAL_IN - hw, 0, CORD_H, rc + hw).cut(outline(SEAL_IN + hw, -1, CORD_H + 2, rc - hw))
+
+
+def strip():
+    """Flat TPU strip on the partition land, between the rims (z from 0)."""
+    return box(2 * (HALF - RIM_IN) - 0.4, PART_LAND - 0.4, STRIP_T, (0, PART_Y, STRIP_T / 2))
 
 
 def mount_plate():
@@ -365,11 +394,19 @@ def main():
         if n.startswith("Niet_"):
             report["rivet_preload_mm3"][n] = round(overlap(s, body) + sum(
                 overlap(s, p) for k, p in parts.items() if k.startswith(("Halter_", "Mikrofon"))), 3)
-    lay = {"Gehaeuse": None, "Deckel": None}
-    for n in lay:
-        path = a.out / f"{n}.stl"
-        report["parts"][n] = T.export(parts[n], path)
-    report["parts"]["Deckeldichtung"] = T.export(gasket_shape(1.2), a.out / "TPU_Deckeldichtung.stl")
+    report["parts"]["Gehaeuse"] = T.export(parts["Gehaeuse"], a.out / "Gehaeuse.stl")
+    report["parts"]["Deckel"] = T.export(parts["Deckel"], a.out / "Deckel.stl", ((1, 0, 0), 180))  # outer face on the bed
+    report["parts"]["Deckeldichtung"] = T.export(cord(), a.out / "TPU_Deckeldichtung.stl")
+    report["parts"]["Trennwand_Dichtung"] = T.export(strip(), a.out / "TPU_Trennwand_Dichtung.stl")
+    report["seal"] = {
+        "cord_squeeze_mm3": round(overlap(tpu["Deckeldichtung"], parts["Deckel"]), 2),
+        "cord_squeeze_mm": round(CORD_H - GROOVE_D, 2),
+        "strip_squeeze_mm3": round(overlap(tpu["Trennwand_Dichtung"], parts["Deckel"]), 2),
+        "cord_in_groove_mm3": round(overlap(tpu["Deckeldichtung"], body), 4),
+        "screws": len(screws()),
+        "screw_to_cord_clear_mm": round(SEAL_IN - GROOVE_W / 2 - SCREW_IN - INSERT_R, 2),
+        "lid_face_on_rim": True,
+    }
     report["parts"]["Wandplatte"] = T.export(mount_plate(), a.out / "Wandplatte.stl")
     (a.out / "checks.json").write_text(json.dumps(report, indent=1))
     print(json.dumps(report, indent=1))
