@@ -8,17 +8,18 @@ verschmolzen und konnte nicht federn.
 
 | Halter | Stand |
 | --- | --- |
-| RAK: RayDIY-Probe ([raydiy-trials](../raydiy-trials/README.md), Variante 40) passte; jetzt gemeinsamer Haltertyp mit Ø-12-Ösen | Testdruck V6 offen |
+| RAK: gemeinsamer Haltertyp mit Ø-12-Ösen (früher RayDIY-Probe, [raydiy-trials](../raydiy-trials/README.md)) | passt (V6) |
 | SPS30 (Grundplatte + 4 Clips) | passt, für R8 übernehmen |
 | N-Panel-Probe | passt |
-| TPU-Niet (groß), Dichtungen, Kabelverschraubung, Siebring | Testdruck V5 offen |
-| Quarzglas-Fenster (verschraubt) mit LTR im Schraubring | LTR passt (V5); Gewinde und Dichtheit offen |
-| Alle Platinenhalter mit Ø-12-Ösen auf Nietsockeln | Testdruck V6 offen |
+| TPU-Niet (groß), Dichtungen, Kabelverschraubung, Siebring | passt (V5/V6) |
+| Quarzglas-Fenster (verschraubt) mit LTR im Schraubring | passt (V5, kleines Gewinde) |
+| Alle Platinenhalter mit Ø-12-Ösen auf Nietsockeln | passt (V6) |
 | Mikrofon, LTR-Kassette und -Führung, SCD41 | passt (V3); LTR in R8 im Quarz-Schraubring |
-| SHT41/SGP41 (gleiche Platine, ein Halter) | V6: rastete an der Stiftleiste nicht ein; um 90° gedreht, Nachdruck V6 offen |
+| SHT41/SGP41 (gleiche Platine, ein Halter) | passt (V6-Nachdruck: gedreht, nur Randauflage) |
 | BME688 | passt (V4) |
-| INA226 | V6: rastete an der Stiftleiste nicht ein; um 90° gedreht, Nachdruck V6 offen |
+| INA226 | passt (V6-Nachdruck: gedreht, Quersteg) |
 | Busplatine (Lochraster, ca. 33 × 24 × 1,5) | kein Halter: Tasche im R8-Gehäuse, eingeklebt |
+| Mikrofon-Schallweg | kein eigenes Teil: Halter liegt direkt an der Wand, Schallöffnung zur Wand, Loch in der Wand |
 
 ## Gemeinsamer Haltertyp
 
