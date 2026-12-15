@@ -14,7 +14,7 @@ Rückwand (z = 0, beim Druck auf dem Bett) zum Deckel.
 | Bereich | Version 8 |
 | --- | --- |
 | Dach | fällt 5° nach vorn statt der 35,5°-Schräge; der Deckel deckt die ganze Front ab |
-| Quarzfenster | verschraubter Dom aus der Wandprobe bei x = 50, z = 26; LTR im Schraubring |
+| Quarzfenster | verschraubter Dom aus der Wandprobe bei x = 50, z = 22,5; LTR im Schraubring |
 | Kabel | Kabelverschraubung unten (−Y), x = 0 |
 | Siebe | unten (−Y), x = ±58, wie Version 7 |
 | Halter | je zwei Bodensockel mit TPU-Niet, wie die Nietsockel aus V6 |
