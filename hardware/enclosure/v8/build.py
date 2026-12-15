@@ -59,10 +59,10 @@ INSERT_R, INSERT_DEPTH = 1.9, 7.5  # M3 x 5 heat-set insert (gateway: Ø 3.8)
 LID_T = 4.0
 PART_Y = -12.0  # partition between the vented lower and the dry upper room
 PART_LAND = 6.0  # partition land at the lid face, with the cord's cross bar
-# Two screws hold the lid down on the partition too. The cord loops round
+# Three screws hold the lid down on the partition too. The cord loops round
 # each in an eye, so the screw hole lies in a sealed island, outside both
 # rooms - the same rule as at the rim: screws never inside the seal.
-PART_SCREWS_X = (-20.0, 20.0)
+PART_SCREWS_X = (-36.0, 0.0, 36.0)  # about 36 mm apart, as from the rims
 EYE_R = INSERT_R + 1.5 + GROOVE_W / 2  # cord centre line round the screw
 EYE_BOSS_R = EYE_R + GROOVE_W / 2 + 1.6
 PART_TOP = DEPTH
@@ -163,7 +163,7 @@ BUS = (45.0, 6.0)
 BUS_BOARD = (33.0, 24.0, 1.5)  # hand-sawn: +-1 mm
 # Cables cross the partition in closed round holes below the land (filled
 # with hot glue), so the cord runs on unbroken across the partition.
-CABLE_HOLES_X = (-40.0, 35.0)
+CABLE_HOLES_X = (-55.0, 55.0)  # between the outer screws and the rims
 CABLE_HOLE_R, CABLE_HOLE_Z = 6.0, 36.0  # Ø 12: a Dupont plug fits through
 
 

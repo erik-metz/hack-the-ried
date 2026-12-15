@@ -20,10 +20,10 @@ Rückwand (z = 0, beim Druck auf dem Bett) zum Deckel.
 | Halter | je zwei Bodensockel mit TPU-Niet, wie die Nietsockel aus V6 |
 | Mikrofon | linke Wand, zwei aufrechte Sockel wie `Niet_Wandaufnahme`, Schallöffnung zur Wand, Loch Ø 3 |
 | SHT41/SGP41 | eine Platine, jetzt im belüfteten unteren Raum |
-| Trennwand | oben geschlossen, Dichtschnur läuft als Quersteg ohne Unterbrechung darüber; 2 Deckelschrauben auf der Trennwand, die Schnur läuft in einer Öse um jede herum; Kabel durch 2 runde Löcher Ø 12 darunter, mit Heißkleber gefüllt |
+| Trennwand | oben geschlossen, Dichtschnur läuft als Quersteg ohne Unterbrechung darüber; 3 Deckelschrauben auf der Trennwand, die Schnur läuft in einer Öse um jede herum; Kabel durch 2 runde Löcher Ø 12 darunter, mit Heißkleber gefüllt |
 | Befestigung | angedruckte Laschen in der Rückwandebene: oben 1, unten 2; je Loch Ø 5,5 (Wand, 2 Schrauben) und Kabelbinder-Schlitz (Rohr, Fallrohr, Geländer); keine Wandplatte, keine Mastsättel |
 | Busplatine | Tasche, 1 mm Spiel je Seite, vier Eckauflagen, eingeklebt |
-| Deckel | wie LoRa-Pi-Gateway: TPU-Schnur 2,4 × 1,8 in Nut 2,8 × 1,4 (0,4 mm gepresst), 16 Schrauben M3 außerhalb der Schnur (2 davon auf der Trennwand), Deckel liegt hart auf, Zentrierrand; Rand innen statt Außenflansch (kein Wasserstau am Dach) |
+| Deckel | wie LoRa-Pi-Gateway: TPU-Schnur 2,4 × 1,8 in Nut 2,8 × 1,4 (0,4 mm gepresst), 17 Schrauben M3 außerhalb der Schnur (3 davon auf der Trennwand), Deckel liegt hart auf, Zentrierrand; Rand innen statt Außenflansch (kein Wasserstau am Dach) |
 | Druck | ohne Stützen: Deckelrand und Trennwand mit 45°-Unterseite; Deckel Außenseite aufs Bett |
 
 ## Prüfungen (`checks.json`)
