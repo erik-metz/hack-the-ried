@@ -8,7 +8,7 @@ verschmolzen und konnte nicht federn.
 
 | Halter | Stand |
 | --- | --- |
-| RAK (RayDIY, [raydiy-trials](../raydiy-trials/README.md), Variante 40) | passt, für R8 übernehmen |
+| RAK (RayDIY, [raydiy-trials](../raydiy-trials/README.md), Variante 40) | passt; mit Ø-12-Ösen in Testdruck V6 |
 | SPS30 (Grundplatte + 4 Clips) | passt, für R8 übernehmen |
 | N-Panel-Probe | passt |
 | TPU-Niet (groß), Dichtungen, Kabelverschraubung, Siebring | Testdruck V5 offen |
@@ -232,6 +232,11 @@ sauber drucken. Der neue ist für TPU bemessen:
   jeder Halter mit seinen zwei Nieten so geprüft, wie er auf dem
   Gehäuseboden sitzt. Der Halter liegt kollisionsfrei auf, die Niete haben
   dieselbe leichte Vorspannung wie in `Niet_Aufnahme`.
+- **RAK:** Die bestätigte RayDIY-Grundplatte (Variante 40) bekommt zwei Ösen
+  an den Längsseiten, 22,5 mm von der Mitte. Dort sind sie frei von den
+  Clips an den Enden, die Platine liegt 8 mm höher. Das Skript liest dazu
+  `RAK_40_base.stl` und `RAK_40_assembled.obj` aus den RayDIY-Passproben
+  (`--rak <ordner>`).
 - **Aufnahme:** Sackloch mit 1,6 mm Hals und 45°-Decke, ohne Stützen
   druckbar. Der Widerhaken zieht den Kopf leicht an.
 
@@ -265,7 +270,7 @@ R7-Schienen ohne Gehäuse, aufrecht gedruckt. Der Riegel ist eine rund 4 mm
 lange, beidseitig aufliegende Brücke.
 
 ```sh
-python build.py /pfad/zum/R7-paket /pfad/ausgabe
+python build.py /pfad/zum/R7-paket /pfad/ausgabe [--rak /pfad/PETG-Passproben]
 ```
 
 Das Skript prüft in `checks.json`:

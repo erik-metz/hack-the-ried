@@ -136,6 +136,23 @@ def rivet_strip(pegx):
 
 
 PEGS = {"Mikrofon": 13.5, "SPS30": 30.0}  # board holders: half width + 6.5
+RAK_PEG = 22.5  # RayDIY RAK base (38 wide): ears at the long sides, mid-length,
+# clear of the clips at both ends; the board sits 8 mm higher
+
+
+def to_mesh(shape):
+    vertices, faces = shape.tessellate(0.02, 0.1)
+    mesh = trimesh.Trimesh([v.toTuple() for v in vertices], faces)
+    mesh.fix_normals()
+    return mesh
+
+
+def rak_holder(base):
+    """Confirmed RayDIY RAK base (variant 40) plus the two Ø 12 rivet ears."""
+    ears = fuse(*(cyl(EAR, 1.6, (x, 0, 0)) for x in (-RAK_PEG, RAK_PEG)))
+    for x in (-RAK_PEG, RAK_PEG):
+        ears = rivet_hole(ears, x)
+    return trimesh.boolean.union([base, to_mesh(ears)], engine="manifold")
 
 
 def ear_coupon():
@@ -729,6 +746,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("r7", type=Path, help="released R7 package")
     ap.add_argument("out", type=Path)
+    ap.add_argument("--rak", type=Path, help="RayDIY PETG-Passproben folder (RAK_40_base.stl, RAK_40_assembled.obj)")
     a = ap.parse_args()
     a.out.mkdir(parents=True, exist_ok=True)
     sps = load(a.r7 / "references/SPS30.step").translate((0, 0, 2.4))
@@ -823,6 +841,26 @@ def main():
         rivet_fit[name] = {
             "holder_on_strip_mm3": round(overlap(held.translate((0, 0, 6.4)), strip), 4),
             "rivets_in_ears_and_strip_mm3": round(overlap(pins, strip) + overlap(pins, held.translate((0, 0, 6.4))), 3),
+        }
+    if a.rak:
+        base_m = trimesh.load(a.rak / "RAK_40_base.stl")
+        clips_m = trimesh.load(a.rak / "RAK_40_assembled.obj", force="mesh")
+        rak = rak_holder(base_m)
+        if not rak.is_volume or len(rak.split()) != 1:
+            raise ValueError("Invalid RAK holder")
+        rak.export(a.out / "Halter_RAK.stl")
+        parts["Halter_RAK"] = {"volume": True, "size": rak.extents.round(1).tolist(), "unsupported": layer_check(rak)}
+        strip = rivet_strip(RAK_PEG)
+        parts["Nietsockel/RAK"] = export(strip, strips / "Nietsockel_RAK.stl")
+        pins = to_mesh(fuse(*(push_rivet().translate((x, 0, 0)) for x in (-RAK_PEG, RAK_PEG))))
+
+        def vol(m, n):
+            return round(abs(trimesh.boolean.intersection([m, n], engine="manifold").volume), 3)
+
+        rivet_fit["RAK"] = {
+            "holder_on_strip_mm3": vol(rak, to_mesh(strip).apply_translation((0, 0, -6.4))),
+            "rivets_in_holder_and_clips_mm3": vol(pins, trimesh.boolean.union([rak, clips_m], engine="manifold")),
+            "rivets_in_strip_mm3": vol(pins, to_mesh(strip).apply_translation((0, 0, -6.4))),
         }
         fits[name] = fit(part, w, h, t)
     report = {
