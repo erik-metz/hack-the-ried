@@ -11,7 +11,9 @@ verschmolzen und konnte nicht federn.
 | RAK (RayDIY, [raydiy-trials](../raydiy-trials/README.md), Variante 40) | passt, für R8 übernehmen |
 | SPS30 (Grundplatte + 4 Clips) | passt, für R8 übernehmen |
 | N-Panel-Probe | passt |
-| TPU-Niet (groß), Dichtungen, Kabelverschraubung, Siebring, Quarzglas-Fenster (verschraubt) | Testdruck V5 offen |
+| TPU-Niet (groß), Dichtungen, Kabelverschraubung, Siebring | Testdruck V5 offen |
+| Quarzglas-Fenster (verschraubt) mit LTR im Schraubring | LTR passt (V5); Gewinde und Dichtheit offen |
+| Alle Platinenhalter mit Ø-12-Ösen auf Nietsockeln | Testdruck V6 offen |
 | Mikrofon, LTR-Kassette und -Führung, SCD41 | passt (V3); LTR in R8 im Quarz-Schraubring |
 | SHT41/SGP41 (gleiche Platine, ein Halter) | passt (V3) |
 | BME688 | passt (V4) |
@@ -225,6 +227,11 @@ sauber drucken. Der neue ist für TPU bemessen:
 - **Ösen:** Ø 12, jetzt 6,5 mm vor der Platinenkante (Mikrofon 13,5 mm von
   der Mitte, SPS30 30 mm), damit der größere Kopf die Endanschläge nicht
   berührt. Die Halter selbst bleiben gleich.
+- **Nietsockel:** Für jeden Halter zwei Bodenaufnahmen im Abstand seiner
+  Ösen, verbunden durch einen 2 mm hohen Steg (`Nietsockel/`). Damit wird
+  jeder Halter mit seinen zwei Nieten so geprüft, wie er auf dem
+  Gehäuseboden sitzt. Der Halter liegt kollisionsfrei auf, die Niete haben
+  dieselbe leichte Vorspannung wie in `Niet_Aufnahme`.
 - **Aufnahme:** Sackloch mit 1,6 mm Hals und 45°-Decke, ohne Stützen
   druckbar. Der Widerhaken zieht den Kopf leicht an.
 

@@ -125,6 +125,19 @@ def socket_coupon():
     return rr(18, 18, 6.4, (0, 0, 3.2), 2).cut(rivet_socket(6.4))
 
 
+def rivet_strip(pegx):
+    """Two floor sockets at a holder's rivet spacing, joined by a low bar:
+    tests each holder with its rivets as it will sit on the case floor."""
+    part = fuse(box(2 * pegx, 6, 2, (0, 0, 1)),
+                *(rr(14, 14, 6.4, (x, 0, 3.2), 2) for x in (-pegx, pegx)))
+    for x in (-pegx, pegx):
+        part = part.cut(rivet_socket(6.4).translate((x, 0, 0)))
+    return part
+
+
+PEGS = {"Mikrofon": 13.5, "SPS30": 30.0}  # board holders: half width + 6.5
+
+
 def ear_coupon():
     """Holder ear on its own, to test the rivet before reprinting holders."""
     return rivet_hole(rr(16, 14, 1.6, (0, 0, 0.8), 2), 0)
@@ -798,6 +811,19 @@ def main():
     for name, (w, h, t, opts) in BOARDS.items():
         part = holder(w, h, t, **opts)
         parts[f"Halter_{name}"] = export(part, a.out / f"Halter_{name}.stl")
+        PEGS[name] = w / 2 + 6.5
+    strips = a.out / "Nietsockel"
+    strips.mkdir(exist_ok=True)
+    rivet_fit = {}
+    for name, pegx in PEGS.items():
+        strip = rivet_strip(pegx)
+        parts[f"Nietsockel/{name}"] = export(strip, strips / f"Nietsockel_{name}.stl")
+        held = {"Mikrofon": mic, "SPS30": base}.get(name) or holder(*BOARDS[name][:3], **BOARDS[name][3])
+        pins = fuse(*(push_rivet().translate((x, 0, 6.4)) for x in (-pegx, pegx)))
+        rivet_fit[name] = {
+            "holder_on_strip_mm3": round(overlap(held.translate((0, 0, 6.4)), strip), 4),
+            "rivets_in_ears_and_strip_mm3": round(overlap(pins, strip) + overlap(pins, held.translate((0, 0, 6.4))), 3),
+        }
         fits[name] = fit(part, w, h, t)
     report = {
         "parts": parts,
@@ -812,6 +838,7 @@ def main():
             "sensor": sum(overlap(c, sps.translate((0, 0, 0.8))) for c in clips),
             "clip_in_base": overlap(clips[0].translate((0, 0, 0.8)), base),
         },
+        "rivet_strips": rivet_fit,
         "ltr_insertion_path_mm3": round(path, 4),
         "ltr_latch_holds_mm3": round(overlap(rails, seated.translate((-0.4, 0, 0))), 3),
         "ltr_latch_engagement_mm": 1.6,
