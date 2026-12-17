@@ -86,13 +86,13 @@ export default function AssemblyGuideSection() {
               <Layers className="w-4 h-4 text-cyan-400" /> Gehäuse &amp; 3D-Druck
             </h3>
             <p className="text-xs text-slate-300 leading-relaxed">
-              Gehäuse und Halterungen sind ein nächster Entwicklungsschritt. Bei der späteren
-              Montage müssen die Luftzirkulation für die Klimasensoren und der Luftweg des SPS30
-              berücksichtigt werden.
+              Die Platinen werden mit gedruckten Haltern und TPU-Nieten ins Gehäuse geklickt. Die
+              Luftsensoren und der SPS30 sitzen im unteren, belüfteten Raum, RAK3112 und Elektronik
+              im oberen, trockenen Raum.
             </p>
           </div>
           <div className="pt-2 border-t border-slate-800 text-[11px] text-slate-400">
-            3D-Druck und Gehäuse werden noch ausgearbeitet
+            Gehäuse Version 1 in der Testphase, Druckdateien unter Downloads
           </div>
         </div>
 
