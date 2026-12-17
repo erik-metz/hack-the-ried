@@ -15,6 +15,7 @@ from measurement_reads import ensure_core_ready
 from psycopg.rows import dict_row
 from router import api_router as v1_router
 from startup_schema import schema_mode, validate_existing_schema
+from timescaledb_extension import warn_if_outdated
 
 logger = logging.getLogger(__name__)
 
@@ -76,6 +77,8 @@ async def lifespan(app: FastAPI):
     await app.state.pool.open()
 
     try:
+        async with app.state.pool.connection() as conn:
+            await warn_if_outdated(conn, logger)
         if startup_mode == 'validate':
             async with app.state.pool.connection() as conn:
                 await validate_existing_schema(conn, mcp=mcp_enabled())

@@ -455,6 +455,33 @@ docker compose -f docker-compose.yml -f compose.rollback.yml \
 
 Leave Watchtower stopped during rollback. Do not run `docker compose down -v`, delete state volumes, prune rollback images, or reverse/drop the new schema tables as part of an image rollback. An older Shake image does not drain the new durable spool; retain it for recovery with the updated service.
 
+## After a TimescaleDB image update
+
+`timescale/timescaledb:latest-pg16` ships new PostgreSQL minor releases and new
+extension libraries, but the database keeps loading the installed extension
+version until it is updated. An old extension on a newer PostgreSQL minor
+release can break every background job. TimescaleDB before 2.32.1 on PostgreSQL
+16.16 fails each job, including `core_storage_retention_job` and the
+compression policy, with `cannot drop portal "" while it is being set up`, and
+rolls back the job's work
+([timescale/timescaledb#11038](https://github.com/timescale/timescaledb/issues/11038)).
+The API logs a warning at startup when the extension is older than the image.
+
+After recreating the `timescaledb` container, check and update the extension.
+The update runs as the first statement of its own new session, and it does
+nothing when the extension is already current:
+
+```sh
+docker compose exec backend-api python timescaledb_extension.py --check
+docker compose exec backend-api python timescaledb_extension.py
+```
+
+Then confirm that the next scheduled runs succeed:
+
+```sh
+docker exec -i timescaledb sh -c 'psql -X -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SELECT job_id,last_run_status,last_successful_finish FROM timescaledb_information.job_stats ORDER BY job_id;"'
+```
+
 ## Common failure symptoms
 
 | Symptom | What to check |
@@ -464,6 +491,7 @@ Leave Watchtower stopped during rollback. Do not run `docker compose down -v`, d
 | Dependency has no healthcheck | Recreate TimescaleDB with the updated Compose healthcheck and the exact existing image/volume. |
 | `/data/status.json` permission denied | Stop the collector and repair its state-volume ownership as above. |
 | Schema table/column missing | Apply the new API migration before restarting collectors. |
+| Every TimescaleDB job fails with `cannot drop portal "" while it is being set up` | The image updated PostgreSQL but the database still runs the old extension. Update the extension as below. |
 | Traffic remains degraded | Any required upstream failure rejects the full snapshot; inspect endpoint/validation errors. |
 | Shake receipt conflict | Same batch identity has different contents; preserve the spool and investigate instead of deleting receipts. |
 | Shake database connections exhaust limits | One reusable connection per station plus API/other services; review server connection capacity and station count. |
