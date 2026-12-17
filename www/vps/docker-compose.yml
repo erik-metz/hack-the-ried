@@ -31,6 +31,9 @@ services:
     image: timescale/timescaledb:latest-pg16
     container_name: timescaledb
     restart: always
+    # Parallel query workers share memory via /dev/shm; Docker's 64 MB default
+    # aborts large aggregations with "could not resize shared memory segment".
+    shm_size: 512m
     environment:
       POSTGRES_DB: ${POSTGRES_DB}
       POSTGRES_USER: ${POSTGRES_USER}
