@@ -28,7 +28,11 @@ services:
         condition: service_healthy
 
   timescaledb:
-    image: timescale/timescaledb:latest-pg16
+    # Pinned: PostgreSQL 16.15 with TimescaleDB 2.31.0 libraries (production
+    # extension 2.30.2). latest-pg16 moved to PostgreSQL 16.16, where an
+    # extension older than 2.32.1 fails every background job. Change only
+    # together with ALTER EXTENSION timescaledb UPDATE (see DEPLOYMENT.md).
+    image: timescale/timescaledb:2.31.0-pg16@sha256:322ae364eca3321cf2a48f1ef31213b87843413b3cf8feeebf54e999a26bb731
     container_name: timescaledb
     restart: always
     # Parallel query workers share memory via /dev/shm; Docker's 64 MB default
@@ -216,7 +220,8 @@ services:
       DB_NAME: ${POSTGRES_DB}
       DB_USER: ${POSTGRES_USER}
       DB_PASSWORD: ${POSTGRES_PASSWORD}
-      ENABLE_BLITZORTUNG: ${ENABLE_BLITZORTUNG:-true}
+      # Pending: not in operation until a participant account exists.
+      ENABLE_BLITZORTUNG: ${ENABLE_BLITZORTUNG:-false}
       # Participant account for the protected Blitzortung endpoint; without it
       # the source reports not_configured instead of polling into HTTP 401.
       BLITZORTUNG_USERNAME: ${BLITZORTUNG_USERNAME:-}

@@ -205,7 +205,8 @@ class SourceStatusTests(DatabaseCase):
 
 class BlitzortungConfigurationTests(unittest.TestCase):
     def test_credentials_come_from_environment_and_are_not_repr(self):
-        env = {"BLITZORTUNG_USERNAME": " participant ", "BLITZORTUNG_PASSWORD": "pw-secret"}
+        env = {"ENABLE_BLITZORTUNG": "true", "BLITZORTUNG_USERNAME": " participant ",
+               "BLITZORTUNG_PASSWORD": "pw-secret"}
         with patch.dict(os.environ, env):
             settings = Settings.from_env()
         self.assertEqual((settings.blitzortung_username, settings.blitzortung_password),
@@ -214,5 +215,10 @@ class BlitzortungConfigurationTests(unittest.TestCase):
         self.assertIsNone(blitzortung_unconfigured(settings))
 
     def test_missing_credentials_or_disabled_source_have_reasons(self):
-        self.assertIn("credentials", blitzortung_unconfigured(Settings(db={})))
-        self.assertIn("disabled", blitzortung_unconfigured(Settings(db={}, enable_blitzortung=False)))
+        self.assertIn("credentials", blitzortung_unconfigured(Settings(db={}, enable_blitzortung=True)))
+        self.assertIn("disabled", blitzortung_unconfigured(Settings(db={})))
+
+    def test_source_is_pending_by_default(self):
+        with patch.dict(os.environ, {"BLITZORTUNG_USERNAME": "u", "BLITZORTUNG_PASSWORD": "p"}):
+            os.environ.pop("ENABLE_BLITZORTUNG", None)
+            self.assertFalse(Settings.from_env().enable_blitzortung)

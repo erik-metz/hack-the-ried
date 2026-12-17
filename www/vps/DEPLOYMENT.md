@@ -457,8 +457,9 @@ Leave Watchtower stopped during rollback. Do not run `docker compose down -v`, d
 
 ## After a TimescaleDB image update
 
-`timescale/timescaledb:latest-pg16` ships new PostgreSQL minor releases and new
-extension libraries, but the database keeps loading the installed extension
+`docker-compose.yml` pins `timescale/timescaledb:2.31.0-pg16` by digest
+(PostgreSQL 16.15). Moving to a newer image, such as `latest-pg16`, brings new
+PostgreSQL minor releases and new extension libraries, but the database keeps loading the installed extension
 version until it is updated. An old extension on a newer PostgreSQL minor
 release can break every background job. TimescaleDB before 2.32.1 on PostgreSQL
 16.16 fails each job, including `core_storage_retention_job` and the

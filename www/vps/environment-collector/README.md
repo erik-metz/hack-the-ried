@@ -80,7 +80,8 @@ poll cadence and optional-source health. CI runs the storage tests on TimescaleD
 
 `BLITZORTUNG_URL` defaults to Blitzortung's `Data/Protected` endpoint, which
 requires a participant account (HTTP Basic; anonymous requests get HTTP 401).
-The source is only fetched when `ENABLE_BLITZORTUNG` is not `false` **and**
+The source is pending and off by default (`ENABLE_BLITZORTUNG=false`). It is
+only fetched when `ENABLE_BLITZORTUNG` is `true` **and**
 `BLITZORTUNG_USERNAME` and `BLITZORTUNG_PASSWORD` are set. Otherwise
 `environment-blitzortung` is registered as disabled and gets a single
 `not_configured` attempt with the reason (recorded again only when the reason

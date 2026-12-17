@@ -21,7 +21,7 @@ class Settings:
     xweather_client_secret: str = field(default="", repr=False)
     enable_radolan: bool = True
     enable_mosmix: bool = True
-    enable_blitzortung: bool = True
+    enable_blitzortung: bool = False
     # The configured "Protected" endpoint requires a Blitzortung participant
     # account (HTTP Basic). Without it the source is reported not_configured.
     blitzortung_username: str = field(default="", repr=False)
@@ -60,7 +60,7 @@ class Settings:
         state_dir = Path(os.getenv("ENVIRONMENT_STATE_DIR", "/data"))
         enable_radolan = os.getenv("ENABLE_DWD_RADOLAN", "true").lower() in ("1", "true", "yes")
         enable_mosmix = os.getenv("ENABLE_DWD_MOSMIX", "true").lower() in ("1", "true", "yes")
-        enable_blitzortung = os.getenv("ENABLE_BLITZORTUNG", "true").lower() in ("1", "true", "yes")
+        enable_blitzortung = os.getenv("ENABLE_BLITZORTUNG", "false").lower() in ("1", "true", "yes")
         soil_poll_seconds = int(os.getenv("SOIL_POLL_SECONDS", "3600"))
         if soil_poll_seconds < 3600:
             raise ValueError("SOIL_POLL_SECONDS must be at least 3600")
