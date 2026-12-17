@@ -96,11 +96,26 @@ patches, proxy rotation, imported browser cookies or CAPTCHA workarounds. Any ac
 error stops the cycle and is recorded; it must be resolved with the provider.
 
 The default/minimum cycle interval is 300 seconds, limited to 240 seconds per cycle.
-Map markers discover MMSIs; the normal selected-ship view supplies paired location
-and detail responses. Their exact UTC observation times must agree. Marker age codes
+Each cycle loads the map once and keeps the marker frame the page itself requests.
+Fresh markers are then selected one by one, with a short pause, using the same two
+same-origin requests a click on a marker issues: the ship detail JSON and the map frame
+with that marker selected. The detail carries the MMSI, and the selected marker carries
+position and report time. Their exact UTC report times must agree. Marker age codes
 and retrieval times are not substituted for observation times. Unsupported protocol
 versions, truncated frames, stale reports and sentinel values are rejected. No vessel
 movement is extrapolated. Only fresh, observed points enter the existing animation.
+
+Supported provider protocol (since 2026-12-10): `/api/pub/mp3` frames identify markers
+by an opaque 40-bit id (4+1 bytes), not by MMSI; `/api/pub/click3/<id>` returns the
+detail with `mmsi` and `ts`; the selected marker's row ends with its report time.
+History of breakages: on 2026-11-30 the provider moved location to `ml3` (no longer
+time-stamped), so every observation was rejected while cycles still counted as success;
+on 2026-12-10 `mp2` became `mp3` and every cycle timed out waiting for `mp2`.
+A cycle in which ships were checked but every one was rejected now counts as failed.
+Failures are recorded with a readable reason, e.g. `SourceUnavailable: No map frame
+request within 45 s ...` (endpoint or page changed), `ProtocolChanged: Map frame moved
+to /api/pub/mp4 ...`, `SourceUnavailable: HTTP 403 ...` (blocked) or `Bot protection
+page instead of map`. A protocol change requires an adapter update, not a restart.
 
 Operational identity is `rhein-map`; the frontend labels these as AIS map positions.
 This identity is separate from `aisstream-rhein`, with its actual adapter documented
@@ -113,6 +128,8 @@ The new service requires no API key. Its normal user, resource limits and browse
 runtime are defined in Compose. Use `xvfb-run -a python map_collector.py --once --probe`
 for a bounded read-only test without database access. `--once` alone persists one cycle.
 Health reflects successful acquisition within eleven minutes, not complete coverage.
+`map_health.py` prints the current state or last error, so `docker inspect` shows why
+the adapter is unhealthy; `/tmp/rhein-map-status.json` holds the same state.
 Stop `rhine-map-collector` to disable browser acquisition while keeping AISstream active.
 
 Set `RHINE_MAP_PROVIDER=` in the server-only `.env`. The browser adapter uses this variable for its host and map storage key; it is required when starting the adapter.

@@ -538,7 +538,8 @@ services:
       RHINE_MAP_INTERVAL_SECONDS: 300
       RHINE_MAP_PROVIDER: ${RHINE_MAP_PROVIDER:?Set the Rhine map provider}
     healthcheck:
-      test: ["CMD", "python", "-c", "import pathlib,time; p=pathlib.Path('/tmp/rhein-map-heartbeat'); exit(0 if p.exists() and time.time()-p.stat().st_mtime<660 else 1)"]
+      # Prints the last error (visible in `docker inspect`); healthy only after real data.
+      test: ["CMD", "python", "map_health.py"]
       interval: 30s
       timeout: 5s
       start_period: 240s
