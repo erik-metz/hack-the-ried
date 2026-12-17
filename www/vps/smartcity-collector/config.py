@@ -22,6 +22,9 @@ class Settings:
     state_dir: str
     db: dict
     additional_dashboard_urls: tuple[str, ...] = ()
+    # A cycle whose newest observation (overall or per dashboard) is older than
+    # this is reported as partial: the provider serves frozen data. 0 disables.
+    stale_seconds: int = 21600
 
     @classmethod
     def from_env(cls):
@@ -55,6 +58,11 @@ class Settings:
             raise ValueError(
                 "Unknown SMARTCITY_METRICS: " + ", ".join(sorted(metrics - known))
             )
+        stale = int(os.getenv("SMARTCITY_STALE_SECONDS", "21600"))
+        if stale and not 600 <= stale <= 30 * 86400:
+            raise ValueError(
+                "SMARTCITY_STALE_SECONDS must be 0 (disabled) or 600–2592000"
+            )
         tenant = os.getenv("SMARTCITY_TENANT", "buerstadt").strip()
         if not tenant or len(tenant) > 64:
             raise ValueError("SMARTCITY_TENANT must contain 1–64 characters")
@@ -83,4 +91,5 @@ class Settings:
                 "connect_timeout": 10,
             },
             extra_urls,
+            stale,
         )

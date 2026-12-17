@@ -110,6 +110,7 @@ Temporal backfill and a supported streaming feed are future additions.
 | SMARTCITY_ENTITY_IDS | empty | Optional comma-separated exact source URNs |
 | SMARTCITY_METRICS | empty | Optional comma-separated local metric names from the table |
 | SMARTCITY_STATE_DIR | /data | Latest snapshot and status directory |
+| SMARTCITY_STALE_SECONDS | 21600 | Report a cycle as `partial` when the newest observation overall or of one dashboard is older; `0` disables, otherwise 600–2592000 |
 | SMARTCITY_BASE_URL | https://dashboard-service.smartcity-system.de | Standalone HTTP service override |
 | DB_HOST / DB_PORT | timescaledb / 5432 | Database host and port |
 | DB_NAME / DB_USER / DB_PASSWORD | mydatabase / postgres / empty | Database credentials |
@@ -199,6 +200,40 @@ SELECT s.sensor_id, s.source_name, s.entity_id, o.metric,
 FROM smartcity_sources s JOIN smartcity_observations o USING (sensor_id)
 GROUP BY s.sensor_id, s.source_name, s.entity_id, o.metric;
 ```
+
+## Collection status and frozen upstream data
+
+Every committed cycle also writes a `collection_attempts` row for source
+`smartcity` in the same transaction, so `GET /v1/collection/status` shows the
+collector. `item_count` is the number of accepted observations (unit
+`observations`). Failed cycles are recorded best-effort as `failed` with
+`error_stage` `acquisition`, `processing` or `storage`.
+
+A successful download does not prove fresh data: in December 2026 the provider
+served the same frozen snapshot for weeks. The cycle is therefore `partial`
+when the newest accepted observation is older than `SMARTCITY_STALE_SECONDS`
+(default six hours), with the message
+`upstream_stale: newest observation <timestamp>`, or when one dashboard's newest
+observation is that old (`upstream_stale: dashboard <uuid> newest observation
+<timestamp>`). The stage is `acquisition`. Cycles without accepted observations
+are `partial` with `no_accepted_observations`. In November 2026 the newest
+observation over all dashboards normally advanced every few minutes; the
+longest gap was four hours, and the sparse traffic overview had gaps up to five
+hours. `status.json` contains `outcome`, `outcome_detail` and
+`dashboard_latest_observed_at`. Observations reported by several dashboards are
+attributed to the first configured dashboard. Docker health still only checks
+that cycles commit.
+
+The ledger `smartcity_observations` is a short cache: `maintain_core_storage()`
+removes rows older than seven days once the same value is in `readings`,
+keeping the newest row per sensor and metric. Upstream snapshots repeat older
+observations, so without the ledger row they used to look new and were stored
+again and expired again every few cycles. Before inserting an observation older
+than six days without a ledger row, the collector now looks it up in
+`sensor_data`. An identical stored value is counted as `archived` and not written
+again; the process remembers it, so later cycles skip the lookup. A changed value
+updates the reading and is counted as `revised`. Missing values are inserted as
+before. No migration is required.
 
 ## Tests
 

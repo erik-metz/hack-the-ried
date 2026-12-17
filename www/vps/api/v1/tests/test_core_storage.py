@@ -282,6 +282,40 @@ class CoreStorageTests(DatabaseCase):
         self.assertEqual(await self.scalar('SELECT value FROM smartcity_observations'),8)
         self.assertEqual((await self.scalar('SELECT maintain_core_storage()'))['expired_smartcity_cache'],0)
 
+    async def test_smartcity_collector_does_not_recreate_expired_cache_rows(self):
+        from dataclasses import replace
+        from importlib.util import module_from_spec, spec_from_file_location
+
+        modules={}
+        for name in ('normalize','storage'):
+            spec=spec_from_file_location(f'core_test_smartcity_{name}',
+                Path(__file__).resolve().parents[3]/f'smartcity-collector/{name}.py')
+            modules[name]=module_from_spec(spec)
+            spec.loader.exec_module(modules[name])
+        ingest=modules['storage'].ingest
+        await self.cutover()
+        now=datetime.now(UTC)
+        item=modules['normalize'].Observation('fixture','urn:test','WeatherObserved','temperature',
+            'temperature','°C',12.3,now-timedelta(days=30),now,None,'Fixture',None,None,
+            'https://example.org/dashboards/one',{'q'})
+        head=replace(item,observed_at=now-timedelta(days=29),value=13.0)
+        self.assertEqual((await ingest(self.conn,[item,head]))['inserted'],2)
+        self.assertEqual(await self.scalar("SELECT expire_observation_cache('smartcity_observations',true)"),1)
+        memo={}
+        counts=await ingest(self.conn,[replace(item,fetched_at=now+timedelta(minutes=1)),head],archived=memo)
+        self.assertEqual((counts['archived'],counts['duplicate'],counts['inserted']),(1,1,0))
+        self.assertEqual(await self.scalar('SELECT count(*) FROM smartcity_observations'),1)
+        self.assertEqual(await self.scalar("SELECT expire_observation_cache('smartcity_observations',true)"),0)
+        # A real change of the expired value still reaches the readings.
+        changed=replace(item,value=14.5,fetched_at=now+timedelta(minutes=2))
+        self.assertEqual((await ingest(self.conn,[changed,head],archived=memo))['revised'],1)
+        self.assertEqual(await self.scalar('SELECT count(*) FROM readings'),2)
+        self.assertEqual(await self.scalar('SELECT min(value) FROM readings'),13)
+        self.assertEqual(await self.scalar('SELECT max(value) FROM readings'),14.5)
+        self.assertEqual(await self.scalar("SELECT expire_observation_cache('smartcity_observations',true)"),1)
+        counts=await ingest(self.conn,[replace(changed,fetched_at=now+timedelta(minutes=3)),head])
+        self.assertEqual((counts['archived'],counts['inserted'],counts['revised']),(1,0,0))
+
     async def test_unchanged_compatibility_update_keeps_native_row_untouched(self):
         await self.write(1)
         await self.cutover()

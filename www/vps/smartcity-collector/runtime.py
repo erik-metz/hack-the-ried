@@ -68,7 +68,8 @@ async def run(settings, cycle, service, *, once=False, dry_run=False, input_file
                         return
                     status = record_status(path, status, details=details)
                     LOG.info(
-                        "Cycle committed: accepted=%s ingestion=%s durations=%s",
+                        "Cycle committed: outcome=%s accepted=%s ingestion=%s durations=%s",
+                        details.get("outcome", "success"),
                         details.get("accepted"),
                         details.get("ingestion"),
                         details.get("durations_seconds"),

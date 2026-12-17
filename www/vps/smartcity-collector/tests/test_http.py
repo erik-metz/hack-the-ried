@@ -52,6 +52,7 @@ class HttpTests(unittest.IsolatedAsyncioTestCase):
         async with httpx.AsyncClient(transport=httpx.MockTransport(respond)) as client:
             payloads = await fetch_dashboards(client, settings)
         self.assertEqual(len(requests), 4)
+        self.assertEqual(settings.stale_seconds, 21600)
         self.assertEqual([p["_collector_source_url"] for p in payloads], requests)
 
     def test_retry_after_seconds_and_date(self):
@@ -66,6 +67,7 @@ class HttpTests(unittest.IsolatedAsyncioTestCase):
             {"SMARTCITY_METRICS": "typo"},
             {"SMARTCITY_BASE_URL": "http://example.org"},
             {"SMARTCITY_DASHBOARD_ID": "bad"},
+            {"SMARTCITY_STALE_SECONDS": "60"},
         ]:
             with (
                 self.subTest(variables=variables),

@@ -6,7 +6,7 @@ import os
 import sys
 import unittest
 from dataclasses import replace
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import AsyncMock, patch
@@ -126,6 +126,53 @@ class StorageTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual((await ingest(self.conn, [old]))["superseded"], 1)
         self.assertEqual(await self.scalar("SELECT value FROM sensor_data"), 20)
 
+    def later(self, days, **changes):
+        return replace(self.item, fetched_at=NOW + timedelta(days=days), **changes)
+
+    async def expire_ledger(self):
+        # What expire_observation_cache() does once readings prove the value.
+        await self.conn.execute("DELETE FROM smartcity_observations")
+
+    async def test_expired_ledger_row_is_not_inserted_again(self):
+        await ingest(self.conn, [self.item])
+        await self.expire_ledger()
+        memo = {}
+        counts = await ingest(self.conn, [self.later(8)], archived=memo)
+        self.assertEqual((counts["archived"], counts["inserted"]), (1, 0))
+        self.assertEqual(
+            await self.scalar("SELECT count(*) FROM smartcity_observations"), 0
+        )
+        self.assertEqual(await self.scalar("SELECT count(*) FROM sensor_data"), 1)
+        # Later cycles use the process memo and still store nothing.
+        await self.conn.execute("DELETE FROM sensor_data")
+        counts = await ingest(self.conn, [self.later(9)], archived=memo)
+        self.assertEqual(counts["archived"], 1)
+        self.assertEqual(await self.scalar("SELECT count(*) FROM sensor_data"), 0)
+
+    async def test_old_observation_missing_from_telemetry_is_inserted(self):
+        counts = await ingest(self.conn, [self.later(30)])
+        self.assertEqual((counts["inserted"], counts["archived"]), (1, 0))
+        self.assertEqual(await self.scalar("SELECT count(*) FROM sensor_data"), 1)
+
+    async def test_value_change_after_expiry_is_kept_as_revision(self):
+        await ingest(self.conn, [self.item])
+        await self.expire_ledger()
+        memo = {}
+        await ingest(self.conn, [self.later(8)], archived=memo)
+        counts = await ingest(self.conn, [self.later(9, value=19)], archived=memo)
+        self.assertEqual(counts["revised"], 1)
+        self.assertEqual(await self.scalar("SELECT value FROM sensor_data"), 19)
+        self.assertEqual(await self.scalar("SELECT count(*) FROM sensor_data"), 1)
+        self.assertEqual(
+            await self.scalar("SELECT previous_value FROM smartcity_revisions"), 12
+        )
+        self.assertEqual(
+            await self.scalar("SELECT revision FROM smartcity_observations"), 1
+        )
+        await self.expire_ledger()
+        counts = await ingest(self.conn, [self.later(10, value=19)], archived=memo)
+        self.assertEqual((counts["archived"], counts["revised"]), (1, 0))
+
     async def test_mapping_change_rolls_back_entire_batch(self):
         await ingest(self.conn, [self.item])
         other = replace(self.item, entity_id="another")
@@ -199,7 +246,43 @@ class StorageTests(unittest.IsolatedAsyncioTestCase):
             status_file = Path(directory) / "status.json"
             status = json.loads(status_file.read_text())
             self.assertEqual(status["ingestion"]["duplicate"], 1)
-            self.assertEqual(await self.scalar("SELECT count(*) FROM sensor_data"), 1)
+            # The fixture's 2026-09-14 observation is long past the threshold.
+            self.assertEqual(status["outcome"], "partial")
+            cur = await self.conn.execute(
+                """SELECT status,error,error_stage,item_count,item_count_unit,
+                          processed_at IS NOT NULL
+                   FROM collection_attempts WHERE source_id='smartcity' ORDER BY id"""
+            )
+            attempts = await cur.fetchall()
+            self.assertEqual(len(attempts), 2)
+            self.assertEqual(
+                attempts[-1],
+                (
+                    "partial",
+                    f"upstream_stale: newest observation {NOW.isoformat()}",
+                    "acquisition",
+                    1,
+                    "observations",
+                    True,
+                ),
+            )
+            fresh = dashboard()
+            current = datetime.now(UTC).replace(microsecond=0).isoformat()
+            fresh["panels"][0]["widgets"][0]["tabs"][0]["query"]["queryData"][0][
+                "temperature"
+            ]["observedAt"] = current
+            with patch("source.fetch_json", AsyncMock(return_value=fresh)):
+                await run(settings, once=True)
+            self.assertEqual(json.loads(status_file.read_text())["outcome"], "success")
+            self.assertEqual(
+                await self.scalar(
+                    "SELECT status FROM collection_attempts ORDER BY id DESC LIMIT 1"
+                ),
+                "success",
+            )
+            status = json.loads(status_file.read_text())
+            # The fixture reading plus the fresh one.
+            self.assertEqual(await self.scalar("SELECT count(*) FROM sensor_data"), 2)
             with (
                 patch(
                     "source.fetch_json",
@@ -211,6 +294,13 @@ class StorageTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(
                 json.loads(status_file.read_text())["last_success"],
                 status["last_success"],
+            )
+            cur = await self.conn.execute(
+                """SELECT status,error,error_stage FROM collection_attempts
+                   ORDER BY id DESC LIMIT 1"""
+            )
+            self.assertEqual(
+                await cur.fetchone(), ("failed", "ValueError", "processing")
             )
 
 
