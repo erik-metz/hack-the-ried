@@ -26,8 +26,12 @@ def dashboard_id(url):
     return urlsplit(url).path.rstrip("/").rsplit("/", 1)[-1]
 
 
-def freshness(observations, now, stale_seconds):
-    """Return (newest per dashboard, partial message or None)."""
+def freshness(observations, now, stale_seconds, ignored_dashboards=frozenset()):
+    """Return (newest per dashboard, partial message or None).
+
+    Dashboards in ``ignored_dashboards`` count for the overall newest
+    observation but are not reported as stale on their own.
+    """
     newest = {}
     for item in observations:
         dashboard = dashboard_id(item.source_url)
@@ -44,7 +48,7 @@ def freshness(observations, now, stale_seconds):
     stale = [
         f"dashboard {dashboard} newest observation {observed.isoformat()}"
         for dashboard, observed in sorted(newest.items())
-        if now - observed > limit
+        if now - observed > limit and dashboard not in ignored_dashboards
     ]
     return newest, ("upstream_stale: " + "; ".join(stale)) if stale else None
 
@@ -125,7 +129,12 @@ async def collect(client, settings, *, raw=None, dry_run=False):
     )
     summary = report(result, now)
     normalized = monotonic()
-    newest, problem = freshness(result.observations, now, settings.stale_seconds)
+    newest, problem = freshness(
+        result.observations,
+        now,
+        settings.stale_seconds,
+        settings.stale_ignored_dashboards,
+    )
     summary.update(
         outcome="partial" if problem else "success",
         outcome_detail=problem,

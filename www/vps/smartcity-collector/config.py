@@ -25,6 +25,9 @@ class Settings:
     # A cycle whose newest observation (overall or per dashboard) is older than
     # this is reported as partial: the provider serves frozen data. 0 disables.
     stale_seconds: int = 21600
+    # Dashboards whose own age is not checked (they still count for the overall
+    # newest observation). Default: the traffic overview, frozen since 2026-11-17.
+    stale_ignored_dashboards: frozenset[str] = frozenset()
 
     @classmethod
     def from_env(cls):
@@ -63,6 +66,15 @@ class Settings:
             raise ValueError(
                 "SMARTCITY_STALE_SECONDS must be 0 (disabled) or 600–2592000"
             )
+        stale_ignored = frozenset(
+            str(UUID(value))
+            for value in csv(
+                os.getenv(
+                    "SMARTCITY_STALE_IGNORE_DASHBOARD_IDS",
+                    "26f92cf2-4b45-4856-b0d3-b606ad186e62",
+                )
+            )
+        )
         tenant = os.getenv("SMARTCITY_TENANT", "buerstadt").strip()
         if not tenant or len(tenant) > 64:
             raise ValueError("SMARTCITY_TENANT must contain 1–64 characters")
@@ -92,4 +104,5 @@ class Settings:
             },
             extra_urls,
             stale,
+            stale_ignored,
         )

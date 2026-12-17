@@ -68,6 +68,7 @@ class HttpTests(unittest.IsolatedAsyncioTestCase):
             {"SMARTCITY_BASE_URL": "http://example.org"},
             {"SMARTCITY_DASHBOARD_ID": "bad"},
             {"SMARTCITY_STALE_SECONDS": "60"},
+            {"SMARTCITY_STALE_IGNORE_DASHBOARD_IDS": "bad"},
         ]:
             with (
                 self.subTest(variables=variables),

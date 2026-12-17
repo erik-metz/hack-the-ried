@@ -36,6 +36,19 @@ class FreshnessTests(unittest.TestCase):
             f"upstream_stale: dashboard traffic newest observation {NOW.isoformat()}",
         )
 
+    def test_ignored_dashboard_is_not_reported_alone(self):
+        old = replace(self.item, source_url=OTHER)
+        fresh = replace(self.item, observed_at=NOW + timedelta(days=2))
+        later = NOW + timedelta(days=2, hours=1)
+        self.assertIsNone(
+            freshness([old, fresh], later, 21600, frozenset({"traffic"}))[1]
+        )
+        # An ignored dashboard still cannot hide a frozen provider overall.
+        _, problem = freshness(
+            [old], NOW + timedelta(days=15), 21600, frozenset({"traffic"})
+        )
+        self.assertTrue(problem.startswith("upstream_stale: newest observation"))
+
     def test_newest_per_dashboard_not_oldest_counts(self):
         older = replace(self.item, observed_at=NOW - timedelta(days=30))
         _, problem = freshness([older, self.item], NOW + timedelta(hours=1), 21600)

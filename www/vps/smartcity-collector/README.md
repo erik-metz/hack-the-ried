@@ -111,6 +111,7 @@ Temporal backfill and a supported streaming feed are future additions.
 | SMARTCITY_METRICS | empty | Optional comma-separated local metric names from the table |
 | SMARTCITY_STATE_DIR | /data | Latest snapshot and status directory |
 | SMARTCITY_STALE_SECONDS | 21600 | Report a cycle as `partial` when the newest observation overall or of one dashboard is older; `0` disables, otherwise 600–2592000 |
+| SMARTCITY_STALE_IGNORE_DASHBOARD_IDS | `26f92cf2-4b45-4856-b0d3-b606ad186e62` | Dashboard UUIDs not reported as stale on their own (they still count for the overall check). The default is the traffic overview, which the provider has not updated since 2026-11-17; set empty to check every dashboard |
 | SMARTCITY_BASE_URL | https://dashboard-service.smartcity-system.de | Standalone HTTP service override |
 | DB_HOST / DB_PORT | timescaledb / 5432 | Database host and port |
 | DB_NAME / DB_USER / DB_PASSWORD | mydatabase / postgres / empty | Database credentials |
