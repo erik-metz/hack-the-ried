@@ -29,6 +29,7 @@ Lampertheim, Bürstadt, Biblis oder Groß-Rohrheim; Vereinsadressen ersetzen nie
 | `tv-buerstadt-events` | `club-events` | Öffentliche Vereins-/Ortsteiltermine: TV 1891 Bürstadt; tatsächlicher Veranstaltungsort im Ried. |
 | `kkm-buerstadt-events` | `club-events` | Öffentliche Vereins-/Ortsteiltermine: KKM Bürstadt; tatsächlicher Veranstaltungsort im Ried. |
 | `sg-huettenfeld-events` | `club-events` | Öffentliche Vereins-/Ortsteiltermine: SG 1946 Hüttenfeld; tatsächlicher Veranstaltungsort im Ried. |
+| `project4-events` | `project4-events` | Project4 Events (JSON-API): eigene Veranstaltungen und Catering-Einsätze, nur mit eindeutigem Ort in den vier Kommunen; seit 17.12.2026 wieder im Repository-Manifest (zuvor nur im lokalen VPS-Image vom 05.11.). |
 | `dlrg-lampertheim-events` | `club-events` | Öffentliche Vereins-/Ortsteiltermine: DLRG Ortsverband Lampertheim; tatsächlicher Veranstaltungsort im Ried. |
 | `tv-hofheim-events` | `club-events` | Öffentliche Vereins-/Ortsteiltermine: TV 1896 Hofheim/Ried; tatsächlicher Veranstaltungsort im Ried. |
 | `hofheimer-volkslauf` | `club-events` | Öffentliche Vereins-/Ortsteiltermine: TV 1896 Hofheim/Ried; tatsächlicher Veranstaltungsort im Ried. |

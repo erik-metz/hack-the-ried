@@ -50,6 +50,7 @@ from municipal_notice_events import import_municipal_notice_events
 from news_events import import_news_events
 from osm_addresses import import_addresses
 from prediction import predict_tick
+from project4_events import import_project4_events
 from publications import acquisition_error, import_json, public_url
 from realtime import import_realtime
 from reference_data import import_reference
@@ -155,6 +156,7 @@ ADAPTERS = {
     "buerstadt-lauftreff": import_buerstadt_lauftreff,
     "rompin-stompin-offers": import_rompin_stompin,
     "club-events": import_club_events,
+    "project4-events": import_project4_events,
     "ical-feed": import_ical_feed,
     "ekhn-termine": import_ekhn_termine,
     "mercury-events": import_mercury_events,

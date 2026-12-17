@@ -633,6 +633,17 @@
       "http_retries": 2
     },
     {
+      "id": "project4-events",
+      "group": "social",
+      "adapter": "project4-events",
+      "enabled": true,
+      "url": "https://project4-events.de/api/events",
+      "interval_seconds": 21600,
+      "max_age_seconds": 172800,
+      "http_retries": 2,
+      "reason": "Project4 Events: öffentliche Veranstaltungstermine mit eindeutigem Veranstaltungsort im Ried (Bürstadt, Lampertheim, Biblis, Groß-Rohrheim)."
+    },
+    {
       "id": "dlrg-lampertheim-events",
       "group": "social",
       "adapter": "club-events",
