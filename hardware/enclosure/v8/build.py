@@ -150,10 +150,13 @@ HOLDERS = {
     "SPS30": (-44.0, -49.0, 0),
     "BME688": (14.0, -30.5, 0),
     "SCD41": (58.5, -31.0, 0),
-    "SHT41_SGP41": (40.0, -64.0, 0),
+    "SGP41": (40.0, -64.0, 0),  # gas sensor: vented room
     "RAK": (-48.0, 24.0, 90),
     "INA226": (0.0, 14.0, 0),
+    "SHT41": (0.0, 45.0, 0),  # humidity/temperature: dry room as Version 7, away from RAK
 }
+# SHT41 and SGP41 are two boards of the same size: one holder, printed twice.
+BOARD_OF = {"SHT41": "SHT41_SGP41", "SGP41": "SHT41_SGP41"}
 GLAND_X = 0.0
 VENTS_X = (-58.0, 58.0)
 QUARTZ = (50.0, 22.5)  # x, z on the top wall; knob clears rear wall and rim underside
@@ -170,7 +173,7 @@ CABLE_HOLE_R, CABLE_HOLE_Z = 6.0, 36.0  # Ø 12: a Dupont plug fits through
 def holder_part(name):
     if name == "SPS30":
         return T.sps_base(), 30.0
-    w, h, t, opts = T.BOARDS[name]
+    w, h, t, opts = T.BOARDS[BOARD_OF.get(name, name)]
     return T.holder(w, h, t, **opts), w / 2 + 6.5
 
 
@@ -259,9 +262,9 @@ def build(refdir):
         parts[f"Halter_{name}"] = floor(part.translate((0, 0, SOCKET_TOP)), x, y, rz)
     # Board envelopes (Version 7 references) on their holders.
     seat = SOCKET_TOP + T.SEAT
-    for name, ref, turn in (("BME688", "BME688", 0), ("SCD41", "SCD41", 0), ("SHT41_SGP41", "SHT41", 0)):
+    for name, ref, turn in (("BME688", "BME688", 0), ("SCD41", "SCD41", 0), ("SGP41", "SGP41", 0), ("SHT41", "SHT41", 0)):
         x, y, rz = HOLDERS[name]
-        w, h = T.BOARDS[name][:2]
+        w, h = T.BOARDS[BOARD_OF.get(name, name)][:2]
         r = refs[ref]
         b = r.BoundingBox()
         if (b.xlen > b.ylen) != (w > h):
