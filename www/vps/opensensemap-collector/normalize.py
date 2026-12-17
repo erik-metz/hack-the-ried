@@ -146,14 +146,16 @@ def normalize(
             skipped += 1
             continue
 
-        box_id = str(box.get("_id") or "").strip()
+        box_id = str(box.get("_id") or box.get("id") or "").strip()
         if not box_id:
             skipped += 1
             continue
 
-        # Extract coordinates
+        # Extract coordinates; the current API also exposes flat fields.
         loc = box.get("currentLocation") or {}
-        coords = loc.get("coordinates")
+        coords = loc.get("coordinates") if isinstance(loc, dict) else None
+        if not coords and box.get("longitude") is not None and box.get("latitude") is not None:
+            coords = [box.get("longitude"), box.get("latitude")]
         if not coords or len(coords) < 2:
             skipped += 1
             continue

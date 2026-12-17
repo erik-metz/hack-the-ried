@@ -51,6 +51,7 @@ async def persist_boxes(
     now: datetime | None = None,
     payload_bytes: bytes | None = None,
     payload_sha256: str | None = None,
+    outcome: dict | None = None,
 ) -> dict:
     if payload_bytes is not None and hashlib.sha256(payload_bytes).hexdigest() != payload_sha256:
         raise ValueError("openSenseMap source receipt checksum mismatch")
@@ -99,18 +100,20 @@ async def persist_boxes(
             await cur.execute(
                 """
                 INSERT INTO collection_attempts (source_id, http_status, payload_sha256, status)
-                VALUES ('opensensemap', 200, %s, 'success') RETURNING id
+                VALUES ('opensensemap', 200, %s, 'received') RETURNING id
                 """,
                 (payload_sha256,),
             )
             attempt_id = (await cur.fetchone())[0]
+            status_attempt_id = attempt_id
         else:
             await cur.execute(
                 """
                 INSERT INTO collection_attempts (source_id, http_status, status)
-                VALUES ('opensensemap', 200, 'success')
+                VALUES ('opensensemap', 200, 'received') RETURNING id
                 """
             )
+            status_attempt_id = (await cur.fetchone())[0]
             attempt_id = None
 
         await cur.execute(
@@ -248,5 +251,24 @@ async def persist_boxes(
                     )
 
             stats["boxes_updated"] += 1
+
+        # Complete the attempt in the same transaction. A reachable source
+        # without stored observations is `partial`, never `success`.
+        observations = sum(len(b.measurements) for b in boxes)
+        outcome = outcome or {}
+        if not observations:
+            status, error = "partial", outcome.get("error") or "No usable openSenseMap observations produced"
+            stage = outcome.get("error_stage") or "processing"
+        elif outcome.get("status") == "partial":
+            status, error, stage = "partial", outcome.get("error"), outcome.get("error_stage")
+        else:
+            status, error, stage = "success", None, None
+        await cur.execute(
+            """UPDATE collection_attempts SET status=%s,item_count=%s,item_count_unit='observations',
+            error=%s,error_stage=%s WHERE id=%s AND source_id='opensensemap'""",
+            (status, observations, error, stage, status_attempt_id),
+        )
+        stats["observations"] = observations
+        stats["status"] = status
 
     return stats

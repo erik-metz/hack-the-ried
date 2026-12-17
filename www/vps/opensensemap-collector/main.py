@@ -13,10 +13,36 @@ from source import fetch
 from storage import persist_boxes
 
 
+def cycle_outcome(observations, detail_failures):
+    """Collection status of a cycle whose source was reachable.
+
+    Zero observations is never a success: the source answered, but nothing
+    usable was stored (see collection-status-contract.md).
+    """
+    if not observations:
+        return {
+            "status": "partial",
+            "item_count": 0,
+            "error": "No usable openSenseMap observations produced"
+            + (f"; {detail_failures} box requests failed" if detail_failures else ""),
+            "error_stage": "acquisition" if detail_failures else "processing",
+        }
+    if detail_failures:
+        return {
+            "status": "partial",
+            "item_count": observations,
+            "error": f"{detail_failures} openSenseMap box requests failed",
+            "error_stage": "acquisition",
+        }
+    return {"status": "success", "item_count": observations, "error": None, "error_stage": None}
+
+
 async def poll_cycle(client, settings, *, raw=None, dry_run=False):
     started = monotonic()
+    source = None
     if raw is None:
-        payload, raw_bytes, sha256 = await fetch(client, settings)
+        source = await fetch(client, settings)
+        payload, raw_bytes, sha256 = source.payload, source.raw_bytes, source.sha256
     else:
         payload = raw
         raw_bytes = None
@@ -34,6 +60,17 @@ async def poll_cycle(client, settings, *, raw=None, dry_run=False):
         "bbox": [settings.min_lon, settings.min_lat, settings.max_lon, settings.max_lat],
         "complete": True,
     }
+    if source is not None:
+        summary["source"] = {
+            "mode": source.mode,
+            "discovered": source.discovered,
+            "detail_requests": source.detail_requests,
+            "detail_failures": source.detail_failures,
+            "dormant_skipped": source.dormant_skipped,
+        }
+    failures = source.detail_failures if source is not None else 0
+    outcome = cycle_outcome(total_measurements, failures)
+    summary["collection"] = outcome
     if dry_run:
         return {
             **summary,
@@ -47,6 +84,7 @@ async def poll_cycle(client, settings, *, raw=None, dry_run=False):
             fetched_at,
             payload_bytes=raw_bytes,
             payload_sha256=sha256,
+            outcome=outcome,
         )
     summary["durations_seconds"] = {
         "fetch": fetched - started,

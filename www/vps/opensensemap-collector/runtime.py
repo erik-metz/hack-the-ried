@@ -70,11 +70,20 @@ async def run(settings, cycle, service, *, once=False, dry_run=False, input_file
                         )
                         return
                     status = record_status(path, status, details=details)
-                    LOG.info(
-                        "Cycle committed: accepted=%s ingestion=%s durations=%s",
+                    collection = details.get("collection") or {}
+                    LOG.log(
+                        logging.WARNING
+                        if collection.get("status") == "partial"
+                        else logging.INFO,
+                        "Cycle committed: status=%s observations=%s accepted=%s "
+                        "source=%s ingestion=%s durations=%s%s",
+                        collection.get("status"),
+                        collection.get("item_count"),
                         details.get("accepted"),
+                        details.get("source"),
                         details.get("ingestion"),
                         details.get("durations_seconds"),
+                        f" error={collection['error']}" if collection.get("error") else "",
                     )
                 except Exception as error:
                     if once or dry_run:

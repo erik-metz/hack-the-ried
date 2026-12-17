@@ -145,6 +145,48 @@ class OpenSenseStorageTests(DatabaseCase):
         )
         self.assertEqual(stats2["boxes_updated"], 1)
         self.assertEqual(await self.scalar("SELECT count(*) FROM sensor_data"), 3)
+        attempt = await (await self.conn.execute(
+            """SELECT status,item_count,item_count_unit,error,processed_at IS NOT NULL
+            FROM collection_attempts WHERE source_id='opensensemap' ORDER BY id DESC LIMIT 1"""
+        )).fetchone()
+        self.assertEqual(attempt, ("success", 2, "observations", None, True))
+
+    async def test_reachable_source_without_observations_is_partial(self):
+        settings = Settings(poll_seconds=300, state_dir="/tmp", db={})
+        body = b"[]"
+        stats = await persist_boxes(
+            self.conn, [], settings, payload_bytes=body,
+            payload_sha256=hashlib.sha256(body).hexdigest(),
+        )
+        self.assertEqual(stats["status"], "partial")
+        attempt = await (await self.conn.execute(
+            """SELECT status,item_count,error,error_stage,processed_at IS NOT NULL
+            FROM collection_attempts WHERE source_id='opensensemap' ORDER BY id DESC LIMIT 1"""
+        )).fetchone()
+        self.assertEqual(attempt, (
+            "partial", 0, "No usable openSenseMap observations produced", "processing", True,
+        ))
+
+        stale = replace(sample_box(), measurements=[])
+        await persist_boxes(
+            self.conn, [stale], settings, payload_bytes=body,
+            payload_sha256=hashlib.sha256(body).hexdigest(),
+            outcome={"status": "partial", "error": "No usable openSenseMap observations produced; 3 box requests failed",
+                     "error_stage": "acquisition"},
+        )
+        self.assertEqual(await self.scalar(
+            "SELECT error_stage FROM collection_attempts ORDER BY id DESC LIMIT 1"), "acquisition")
+
+    async def test_failed_box_requests_mark_stored_observations_partial(self):
+        settings = Settings(poll_seconds=300, state_dir="/tmp", db={})
+        await persist_boxes(self.conn, [sample_box()], settings,
+                            outcome={"status": "partial", "error": "2 openSenseMap box requests failed",
+                                     "error_stage": "acquisition"})
+        attempt = await (await self.conn.execute(
+            """SELECT status,item_count,error FROM collection_attempts
+            WHERE source_id='opensensemap' ORDER BY id DESC LIMIT 1"""
+        )).fetchone()
+        self.assertEqual(attempt, ("partial", 2, "2 openSenseMap box requests failed"))
 
     async def test_physical_sensors_remain_distinct_with_same_metric_and_timestamp(self):
         settings = Settings(poll_seconds=300, state_dir='/tmp', db={})

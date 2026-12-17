@@ -1,3 +1,32 @@
+# openSenseMap collector
+
+## Source access since the openSenseMap API change (2026-12-07)
+
+The rewritten openSenseMap API ignores `full=true` on `GET /boxes`, returns at
+most 20 devices (default 5) without sensors and has no paging. The collector
+therefore:
+
+1. requests the old full bbox listing once per cycle and uses every box in it
+   that still carries `sensors` (works again without a code change once the
+   upstream fix openSenseMap/openSenseMap#1243 is deployed),
+2. discovers all box IDs in the bbox by splitting it into tiles until no tile
+   reaches the 20-device cap (cached for one hour, ~40 requests for Ried),
+3. reads `GET /boxes/{id}`, which still returns the legacy document with `_id`,
+   `currentLocation` and `sensors[].lastMeasurement`. Boxes without a value in
+   the last 30 days are re-read only hourly.
+
+Box and sensor IDs are unchanged, so `osem-<boxId>` entities continue. The
+stored receipt is the composed JSON array of box documents of the cycle.
+
+## Collection status
+
+`collection_attempts` gets `item_count` (stored observations, unit
+`observations`). A reachable source without stored observations is `partial`
+with count 0 and a processing message; failed box requests make a cycle
+`partial` (`error_stage=acquisition`). Such zero-observation cycles do not
+refresh `last_success` in `/data/status.json`, so the container healthcheck
+turns unhealthy after 15 minutes without data.
+
 # Physical sensor identities
 
 One senseBox can contain several physical sensors measuring the same metric at

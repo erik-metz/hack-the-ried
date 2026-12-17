@@ -169,3 +169,18 @@ class NormalizeTests(unittest.TestCase):
 
         fallback = parse_timestamp("not a timestamp")
         self.assertIsInstance(fallback, datetime)
+
+
+class CurrentApiShapeTests(unittest.TestCase):
+    def test_flat_listing_fields_keep_entity_ids(self):
+        settings = Settings(poll_seconds=300, state_dir="/tmp", db={})
+        boxes, skipped = normalize(
+            [{"id": "5ac74646c4edec0019aa7d1e", "name": "Nauheim_04",
+              "longitude": 8.462475, "latitude": 49.952964,
+              "updatedAt": "2022-03-30T11:25:43.520Z"}],
+            settings,
+        )
+        self.assertEqual(skipped, 0)
+        self.assertEqual(boxes[0].sensor_id, "osem-5ac74646c4edec0019aa7d1e")
+        self.assertEqual((boxes[0].longitude, boxes[0].latitude), (8.462475, 49.952964))
+        self.assertEqual(boxes[0].measurements, [])

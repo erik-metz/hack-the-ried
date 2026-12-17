@@ -31,6 +31,23 @@ class HealthTests(unittest.TestCase):
             with patch("health.write_json", side_effect=OSError("disk")):
                 self.assertEqual(record_status(path, failed)["status"], "healthy")
 
+    def test_cycle_without_observations_does_not_refresh_health(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "status.json"
+            healthy = record_status(path, {}, details={"collection": {"status": "success", "item_count": 3}})
+            healthy["last_success"] = (datetime.now(UTC) - timedelta(minutes=20)).isoformat()
+            write_json(path, healthy)
+            empty = record_status(path, healthy, details={
+                "accepted": 0, "collection": {"status": "partial", "item_count": 0}})
+            self.assertEqual(empty["status"], "partial")
+            self.assertEqual(empty["last_success"], healthy["last_success"])
+            self.assertEqual(check_health(path, 300), 1)
+            degraded = record_status(path, empty, details={
+                "collection": {"status": "partial", "item_count": 7}})
+            self.assertEqual(degraded["status"], "healthy")
+            self.assertEqual(check_health(path, 300), 0)
+            self.assertEqual(check_health(Path(directory) / "missing.json", 300), 1)
+
     def test_retry_after_is_a_minimum_and_retry_does_not_accelerate_polling(self):
         response = httpx.Response(
             429,

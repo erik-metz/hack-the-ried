@@ -29,7 +29,18 @@ def read_status(path):
 def record_status(path, previous, *, error=None, details=None):
     now = datetime.now(UTC).isoformat()
     status = {**previous, "last_attempt": now}
-    if error is None:
+    collection = (details or {}).get("collection") or {}
+    if error is None and collection.get("status") == "partial" and not collection.get("item_count"):
+        # Source reachable, nothing usable stored: keep last_success so the
+        # healthcheck turns unhealthy when this persists.
+        status.update(
+            status="partial",
+            last_partial=now,
+            consecutive_failures=0,
+            error_category="NoObservations",
+            **details,
+        )
+    elif error is None:
         status.update(
             status="healthy",
             last_success=now,
