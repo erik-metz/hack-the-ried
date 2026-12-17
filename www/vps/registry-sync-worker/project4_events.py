@@ -81,7 +81,7 @@ def project4_events(payload, source, now):
                     raise ValueError("Project4 individual date format changed")
                 d, m, y = match.groups()
                 candidates = [date(int(y or year), int(m), int(d)) for year in range(first.year, last.year + 1)]
-                candidates = set(candidate for candidate in candidates if first <= candidate <= last)
+                candidates = {candidate for candidate in candidates if first <= candidate <= last}
                 if len(candidates) != 1:
                     raise ValueError("Project4 individual day outside published range")
                 occurrence = candidates.pop()
