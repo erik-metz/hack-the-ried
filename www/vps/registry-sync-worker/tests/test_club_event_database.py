@@ -75,3 +75,41 @@ class ClubEventDatabaseTests(DatabaseCase):
             },
             4,
         )
+
+
+class ClubEventFailureEvidenceTests(DatabaseCase):
+    async def test_page_without_seminar_list_names_cause_and_keeps_sample(self):
+        from publications import SourceContentError, acquisition_error
+
+        source = SOURCES["dlrg-lampertheim-events"]
+        degraded = "<html><body><h1>Aktuelle Termine</h1><p>degraded page</p></body></html>"
+        async with httpx.AsyncClient(transport=httpx.MockTransport(
+                lambda request: httpx.Response(200, text=degraded))) as client:
+            with self.assertRaises(SourceContentError) as raised:
+                await import_club_events(self.conn, client, source)
+        self.assertEqual(acquisition_error(raised.exception),
+                         "SourceContentError: DLRG complete embedded seminar list missing")
+        row = await (await self.conn.execute(
+            "SELECT id,status,error,error_stage FROM collection_attempts WHERE source_id=%s",
+            (source["id"],))).fetchone()
+        self.assertEqual(row[1:], ("failed", "DLRG complete embedded seminar list missing", "processing"))
+        self.assertEqual(bytes(await self.scalar(
+            "SELECT body FROM collection_failure_samples WHERE attempt_id=%s", (row[0],))), degraded.encode())
+
+    async def test_rejected_detail_page_fails_only_that_receipt_and_aborts_the_rest(self):
+        source = SOURCES["dlrg-lampertheim-events"]
+
+        def provider(request):
+            if request.url.path == "/aktuelle-termine/":
+                return httpx.Response(200, text=fixture("dlrg-list.html"))
+            return httpx.Response(200, text="<html><body>degraded detail</body></html>")
+
+        async with httpx.AsyncClient(transport=httpx.MockTransport(provider)) as client:
+            with self.assertRaisesRegex(ValueError, "venue or schedule details missing"):
+                await import_club_events(self.conn, client, source)
+        rows = await (await self.conn.execute(
+            "SELECT status,error FROM collection_attempts WHERE source_id=%s ORDER BY id",
+            (source["id"],))).fetchall()
+        self.assertEqual(rows, [("failed", "Run aborted before publication"),
+                                ("failed", "DLRG venue or schedule details missing")])
+        self.assertEqual(await self.scalar("SELECT count(*) FROM cultural_events"), 0)

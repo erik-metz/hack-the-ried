@@ -19,7 +19,7 @@ from municipal_events import (
     event_period,
     municipality_for_venue,
 )
-from publications import acquire
+from publications import SourceContentError, acquire
 
 LOG = logging.getLogger(__name__)
 MONTHS = {
@@ -369,7 +369,9 @@ def dlrg_listing(html):
         if n.attrs.get("id", "").startswith("DlrgSeminarPublicSeminarList")
     ]
     if len(tables) != 1 or "data-data" not in tables[0].attrs:
-        raise ValueError("DLRG complete embedded seminar list missing")
+        # Seen 16./17.12.2026: the provider intermittently served ~29 KB pages
+        # (HTTP 200) without the embedded seminar list or seminar details.
+        raise SourceContentError("DLRG complete embedded seminar list missing")
     rows = json.loads(tables[0].attrs["data-data"])
     if not isinstance(rows, list) or len(rows) > MAX_DETAILS:
         raise ValueError("DLRG seminar list invalid or unbounded")
@@ -402,14 +404,14 @@ def dlrg_detail(html, row, source):
     if "Veranstaltungsort" not in fields or not any(
         k in fields for k in ("Termin", "Termine")
     ):
-        raise ValueError("DLRG venue or schedule details missing")
+        raise SourceContentError("DLRG venue or schedule details missing")
     exports = [
         n.attrs["href"]
         for n in root.find(tag="a")
         if "action=ical" in n.attrs.get("href", "")
     ]
     if len(exports) != 1:
-        raise ValueError("DLRG calendar export missing or ambiguous")
+        raise SourceContentError("DLRG calendar export missing or ambiguous")
     parts = urlsplit(exports[0])
     query = parse_qs(parts.query)
     if (
@@ -616,12 +618,54 @@ def hofheim_race(html, source, now):
 
 
 async def import_club_events(conn, client, source):
+    receipts, bodies = [], []
+    try:
+        return await _import_club_events(conn, client, source, receipts, bodies)
+    except Exception as exc:
+        await fail_receipts(conn, receipts, bodies, exc)
+        raise
+
+
+async def fail_receipts(conn, receipts, bodies, exc):
+    """Keep evidence of the page a parser rejected instead of a bare 'received'.
+
+    Pages are parsed right after their download, so the latest receipt is the
+    rejected one; its body sample is retained for diagnosis (failure samples
+    expire). Earlier receipts of the run are closed as aborted.
+    """
+    if not receipts:
+        return
+    try:
+        await conn.rollback()
+        reason = str(exc) if isinstance(exc, SourceContentError) else type(exc).__name__
+        await conn.execute(
+            """UPDATE collection_attempts SET status='failed',error=%s,error_stage='processing'
+            WHERE id=%s AND status='received'""",
+            (reason[:200], receipts[-1]),
+        )
+        await conn.execute(
+            """UPDATE collection_attempts SET status='failed',
+            error='Run aborted before publication',error_stage='processing'
+            WHERE id=ANY(%s) AND status='received'""",
+            (receipts[:-1],),
+        )
+        await conn.commit()
+        if isinstance(bodies[-1], bytes) and bodies[-1]:
+            await conn.execute("SELECT retain_collection_failure(%s,%s)", (receipts[-1], bodies[-1][:65536]))
+            await conn.commit()
+    except Exception as cleanup:  # noqa: BLE001 - never mask the original failure
+        # The runner rolls the session back before recording the run failure.
+        LOG.warning("Club calendar %s: receipt cleanup failed (%s)", type(exc).__name__, type(cleanup).__name__)
+
+
+async def _import_club_events(conn, client, source, receipts, bodies):
     now = datetime.now(UTC)
-    receipts, digests = [], []
+    digests = []
 
     async def get(url=None, form=None):
         response, digest, attempt = await acquire(conn, client, source, url, form=form)
         receipts.append(attempt)
+        bodies.append(getattr(response, "content", b""))
         digests.append(digest)
         return response
 

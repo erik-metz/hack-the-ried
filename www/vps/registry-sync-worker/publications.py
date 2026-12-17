@@ -18,9 +18,19 @@ def public_url(url):
     return urlunsplit((parts.scheme, parts.hostname or "", parts.path, "", ""))
 
 
+class SourceContentError(ValueError):
+    """A provider page lacks content its parser requires.
+
+    The message is a fixed, secret-free description chosen by the adapter and
+    is published in the collection status, unlike other exception messages.
+    """
+
+
 def acquisition_error(exc):
     """Identify the failing dependency without exposing tokens or address queries."""
     label = type(exc).__name__
+    if isinstance(exc, SourceContentError):
+        return f"{label}: {exc}"
     if isinstance(exc, httpx.HTTPError):
         try:
             host = exc.request.url.host
