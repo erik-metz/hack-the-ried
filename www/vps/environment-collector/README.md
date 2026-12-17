@@ -75,3 +75,22 @@ retrieved on 6 October 2026, for initialization 00 UTC, with all twelve variable
 It contains 8,064 scalar values including eight NULLs. Tests cover this fixture,
 units, depths, interval semantics, failed receipts, atomic replay, separate runs,
 poll cadence and optional-source health. CI runs the storage tests on TimescaleDB.
+
+## Blitzortung lightning source
+
+`BLITZORTUNG_URL` defaults to Blitzortung's `Data/Protected` endpoint, which
+requires a participant account (HTTP Basic; anonymous requests get HTTP 401).
+The source is only fetched when `ENABLE_BLITZORTUNG` is not `false` **and**
+`BLITZORTUNG_USERNAME` and `BLITZORTUNG_PASSWORD` are set. Otherwise
+`environment-blitzortung` is registered as disabled and gets a single
+`not_configured` attempt with the reason (recorded again only when the reason
+changes), instead of a failed HTTP 401 every five minutes. Credentials go only
+into the protected VPS environment; they are sent as Basic auth, never in the
+public status URL, and are redacted from retained failure samples.
+
+There is no freely usable, licensed replacement feed: the public Blitzortung
+map websockets are not offered for reuse. The licensed alternative is
+`environment-xweather` (`ENABLE_XWEATHER`, `XWEATHER_CLIENT_ID`,
+`XWEATHER_CLIENT_SECRET`). Before enabling Blitzortung with real credentials,
+note that the parser still treats `mcg` (station coverage angle) as a current
+substitute; see `docs/quellen-bereinigung-schritt-5-blitzortung.md`.

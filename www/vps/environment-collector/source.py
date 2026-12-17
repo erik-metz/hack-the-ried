@@ -18,6 +18,10 @@ async def fetch(client, settings, conn=None):
         ('blitzortung', getattr(settings, 'blitzortung_url', None), False, getattr(settings, 'enable_blitzortung', False)),
     ]
     endpoints.append(('xweather', 'https://data.api.xweather.com/lightning/closest', False, getattr(settings, 'enable_xweather', False)))
+    unconfigured = {}
+    lightning_reason = blitzortung_unconfigured(settings)
+    if lightning_reason:
+        unconfigured['blitzortung'] = lightning_reason
     if conn:
         for name, url, _, enabled in endpoints:
             parts = urlsplit(url or '')
@@ -27,12 +31,15 @@ async def fetch(client, settings, conn=None):
                 VALUES (%s,%s,'environment',%s,%s) ON CONFLICT(id) DO UPDATE SET
                 source_url=EXCLUDED.source_url,enabled=EXCLUDED.enabled,
                 interval_seconds=EXCLUDED.interval_seconds,updated_at=NOW()""",
-                ('environment-' + name, public_url, bool(enabled and url), settings.poll_seconds),
+                ('environment-' + name, public_url,
+                 bool(enabled and url and name not in unconfigured), settings.poll_seconds),
             )
+        for name, reason in unconfigured.items():
+            await record_not_configured(conn, 'environment-' + name, reason)
         await conn.commit()
 
     for name, url, required, enabled in endpoints:
-        if not enabled or not url:
+        if not enabled or not url or name in unconfigured:
             continue
         if name == 'xweather' and conn:
             previous = await (await conn.execute(
@@ -53,7 +60,10 @@ async def fetch(client, settings, conn=None):
                 params = {'client_id': settings.xweather_client_id, 'client_secret': settings.xweather_client_secret,
                           'p': f'{settings.ried_lat},{settings.ried_lon}', 'radius': f'{settings.blitzortung_radius_km}km',
                           'from': int(window_start.timestamp()), 'to': int(window_end.timestamp()), 'limit': 1000}
-            response = await client.get(url, params=params, timeout=settings.request_timeout)
+            auth = None
+            if name == 'blitzortung':
+                auth = (settings.blitzortung_username, settings.blitzortung_password)
+            response = await client.get(url, params=params, auth=auth, timeout=settings.request_timeout)
         except Exception as exc:
             if conn:
                 await conn.execute(
@@ -67,8 +77,13 @@ async def fetch(client, settings, conn=None):
             continue
 
         body = response.content
+        secrets = ()
         if name == 'xweather':
-            for secret in (settings.xweather_client_id, settings.xweather_client_secret):
+            secrets = (settings.xweather_client_id, settings.xweather_client_secret)
+        elif name == 'blitzortung':
+            secrets = (settings.blitzortung_username, settings.blitzortung_password)
+        for secret in secrets:
+            if secret:
                 body = body.replace(secret.encode(), b'[redacted]')
         digest = hashlib.sha256(body).hexdigest()
         content_type = response.headers.get(
@@ -148,6 +163,35 @@ async def fetch(client, settings, conn=None):
             payload["weather_body"] = body
         payload[name + "_sha256"] = digest
     return payload
+
+
+def blitzortung_unconfigured(settings):
+    """Reason the Blitzortung source cannot run, or None when it may be fetched.
+
+    The default endpoint lies in Blitzortung's "Protected" area, which answers
+    every request without participant credentials with HTTP 401. Polling it
+    without credentials is a configuration gap, not a provider failure.
+    """
+    if not getattr(settings, 'enable_blitzortung', False):
+        return 'Blitzortung disabled (ENABLE_BLITZORTUNG=false)'
+    if not getattr(settings, 'blitzortung_url', None):
+        return 'Blitzortung URL not configured'
+    if not (getattr(settings, 'blitzortung_username', '') and getattr(settings, 'blitzortung_password', '')):
+        return 'Blitzortung participant credentials not configured (BLITZORTUNG_USERNAME/BLITZORTUNG_PASSWORD)'
+    return None
+
+
+async def record_not_configured(conn, source_id, reason):
+    """Record one not_configured attempt per state change instead of every cycle."""
+    latest = await (await conn.execute(
+        """SELECT status,error FROM collection_attempts WHERE source_id=%s
+        ORDER BY received_at DESC,id DESC LIMIT 1""", (source_id,),
+    )).fetchone()
+    if latest != ('not_configured', reason):
+        await conn.execute(
+            "INSERT INTO collection_attempts(source_id,status,error) VALUES (%s,'not_configured',%s)",
+            (source_id, reason),
+        )
 
 
 def _xweather_retry_at(error, received_at=None):

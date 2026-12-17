@@ -22,6 +22,10 @@ class Settings:
     enable_radolan: bool = True
     enable_mosmix: bool = True
     enable_blitzortung: bool = True
+    # The configured "Protected" endpoint requires a Blitzortung participant
+    # account (HTTP Basic). Without it the source is reported not_configured.
+    blitzortung_username: str = field(default="", repr=False)
+    blitzortung_password: str = field(default="", repr=False)
     blitzortung_radius_km: float = 25.0
     ried_lat: float = 49.6425
     ried_lon: float = 8.4552
@@ -116,6 +120,8 @@ class Settings:
             enable_radolan=enable_radolan,
             enable_mosmix=enable_mosmix,
             enable_blitzortung=enable_blitzortung,
+            blitzortung_username=os.getenv("BLITZORTUNG_USERNAME", "").strip(),
+            blitzortung_password=os.getenv("BLITZORTUNG_PASSWORD", "").strip(),
             blitzortung_radius_km=float(os.getenv("BLITZORTUNG_RADIUS_KM", "25.0")),
             ried_lat=float(os.getenv("RIED_LATITUDE", "49.6425")),
             ried_lon=float(os.getenv("RIED_LONGITUDE", "8.4552")),

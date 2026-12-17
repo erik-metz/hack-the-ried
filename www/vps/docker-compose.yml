@@ -216,6 +216,10 @@ services:
       DB_USER: ${POSTGRES_USER}
       DB_PASSWORD: ${POSTGRES_PASSWORD}
       ENABLE_BLITZORTUNG: ${ENABLE_BLITZORTUNG:-true}
+      # Participant account for the protected Blitzortung endpoint; without it
+      # the source reports not_configured instead of polling into HTTP 401.
+      BLITZORTUNG_USERNAME: ${BLITZORTUNG_USERNAME:-}
+      BLITZORTUNG_PASSWORD: ${BLITZORTUNG_PASSWORD:-}
       ENABLE_XWEATHER: ${ENABLE_XWEATHER:-false}
       XWEATHER_CLIENT_ID: ${XWEATHER_CLIENT_ID:-}
       XWEATHER_CLIENT_SECRET: ${XWEATHER_CLIENT_SECRET:-}
