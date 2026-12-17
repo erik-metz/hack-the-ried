@@ -22,6 +22,20 @@ class ConcurrencyTests(unittest.IsolatedAsyncioTestCase):
                                   None, stop, asyncio.Semaphore(1), asyncio.Semaphore(1))
             self.assertEqual(delays, [expected])
 
+    async def test_adapter_retry_hint_overrides_quick_partial_retry(self):
+        stop = asyncio.Event()
+        delays = []
+
+        async def sleep(event, seconds):
+            delays.append(seconds)
+            event.set()
+
+        with patch('runner.bounded_collect', return_value={'status': 'partial', 'retry_seconds': 3600}), \
+             patch('runner.sleep_until_stop', side_effect=sleep), \
+             patch('runner.random.uniform', return_value=1):
+            await source_loop({'interval_seconds': 3600}, None, stop, asyncio.Semaphore(1), asyncio.Semaphore(1))
+        self.assertEqual(delays, [3600])
+
     async def test_jobs_respect_connection_budget_and_gtfs_memory_gate(self):
         active = gtfs_active = peak = gtfs_peak = 0
 

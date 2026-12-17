@@ -34,6 +34,13 @@ Downloads ohne verwertbare Beobachtungen erhalten `partial`, Menge 0 und eine
 Verarbeitungsmeldung. HTTP-Fehler und abgebrochene Verarbeitungen bleiben Fehler.
 Ein Nullwert als echte Messung (z. B. kein Regen) zählt weiterhin als Beobachtung.
 
+Der ZAKB-Abfallkalender archiviert jede Anbieteranfrage als eigenen Beleg.
+Nach dem Lauf erhalten diese Belege das Laufergebnis (`success`, `partial`
+oder `failed`), auch bei abgebrochenen Läufen; während eines laufenden Abrufs
+ist `received` korrekt. `partial` bedeutet Stichprobenlücken (z. B. vom Anbieter
+abgelehnte oder zurückgestellte Straßen). Ein früher Wiederholungslauf erfolgt
+nur, wenn das Laufbudget erschöpft war; sonst gilt das normale Intervall.
+
 Andere Collector behalten ihre vorhandene fachliche Erfolgsdefinition; neue
 Abschlüsse erhalten einen Zeitpunkt. Nicht gemeldete Mengen/Fehlerphasen bleiben
 unbekannt. Insbesondere ein Verbindungsstatus von Live-Feeds belegt keine

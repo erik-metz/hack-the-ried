@@ -350,7 +350,7 @@ async def cached_calendar(conn, source, address, now):
     return None
 
 
-async def calendar_for_address(conn, client, source, address, now, locations=None, *, refresh=False):
+async def calendar_for_address(conn, client, source, address, now, locations=None, *, refresh=False, receipts=None):
     key = address_key(source, address)
     if not refresh:
         cached = await cached_calendar(conn, source, address, now)
@@ -360,7 +360,10 @@ async def calendar_for_address(conn, client, source, address, now, locations=Non
     async def request(fields=None):
         # Pace every provider request, not just the gap between address workflows.
         await asyncio.sleep(source.get("request_spacing_seconds", 1))
-        return await acquire(conn, client, source, form=fields)
+        result = await acquire(conn, client, source, form=fields)
+        if receipts is not None:
+            receipts.append(result[2])
+        return result
 
     response, _, _ = await request()
     initial = CalendarForm()
@@ -455,7 +458,35 @@ async def calendar_for_address(conn, client, source, address, now, locations=Non
     return events, digest, fetched, False
 
 
+async def close_receipts(conn, receipts, status, error=None, stage=None):
+    """Complete this run's download receipts with the run outcome.
+
+    Every provider request is archived as a 'received' attempt before parsing.
+    Without completion they stay 'received' forever and the public status of
+    the source reads as an unfinished download, even after a finished run.
+    """
+    if receipts:
+        await conn.execute(
+            """UPDATE collection_attempts SET status=%s,error=COALESCE(%s,error),
+            error_stage=COALESCE(%s,error_stage) WHERE id=ANY(%s) AND status='received'""",
+            (status, error, stage, list(receipts)),
+        )
+
+
 async def import_zakb(conn, client, source):
+    receipts = []
+    try:
+        return await _import_zakb(conn, client, source, receipts)
+    except Exception:
+        # The runner records the run failure; downloads of this run must not
+        # remain 'received' as if processing were still pending.
+        await conn.rollback()
+        await close_receipts(conn, receipts, "failed", "Run aborted before publication", "processing")
+        await conn.commit()
+        raise
+
+
+async def _import_zakb(conn, client, source, receipts):
     now = datetime.now(UTC)
     loop = asyncio.get_running_loop()
     deadline = loop.time() + source.get("run_budget_seconds", 900)
@@ -487,9 +518,10 @@ async def import_zakb(conn, client, source):
             inventory = parsed if parsed is not None else json.loads(bytes(old_body))
         else:
             async with asyncio.timeout(max(1, deadline-loop.time())):
-                response, geo_digest, _ = await acquire(
+                response, geo_digest, attempt = await acquire(
                     conn, client, source, source["address_url"] + "?" + urlencode({"data": query})
                 )
+                receipts.append(attempt)
             inventory = response.json()
             if not isinstance(inventory.get("elements"), list):
                 raise ValueError("Invalid address inventory")
@@ -601,6 +633,7 @@ async def import_zakb(conn, client, source):
     # Expired known proofs precede early renewals; unknown streets follow them.
     # Successful renewals acquire a new timestamp, so the next run advances.
     due.sort(key=lambda key: (saved_at[key] is None, saved_at[key] or now, key))
+    budget_exhausted = False
     for key in due:
         address = probes[key][0]
         counts = coverage[address["municipality"]]
@@ -609,6 +642,7 @@ async def import_zakb(conn, client, source):
             counts["deferred_calendars"] += int(not cached)
             continue
         if loop.time() >= deadline:
+            budget_exhausted = True
             break
         counts["attempted_calendars"] += int(not cached)
         counts["refresh_attempted_calendars"] = counts.get("refresh_attempted_calendars", 0) + int(cached)
@@ -619,7 +653,8 @@ async def import_zakb(conn, client, source):
                 for index, candidate in enumerate(probes[key]):
                     failed_address = candidate
                     try:
-                        result = await calendar_for_address(conn, client, source, candidate, now, locations, refresh=True)
+                        result = await calendar_for_address(conn, client, source, candidate, now, locations,
+                                                            refresh=True, receipts=receipts)
                         break
                     except (httpx.HTTPError, ValueError, TypeError, KeyError, TimeoutError) as exc:
                         failed_address = candidate
@@ -692,14 +727,22 @@ async def import_zakb(conn, client, source):
         await publish(conn, source, "waste/coverage", json.loads(manifest), digest, now)
         # Keep the previous valid calendar/schedules if no address could be verified.
         if not sampled_at:
+            await close_receipts(conn, receipts, "failed", "No calendars verified", "processing")
             await conn.execute(
-                "INSERT INTO collection_attempts(source_id,payload_sha256,status,error) VALUES (%s,%s,'failed','No calendars verified')",
+                "INSERT INTO collection_attempts(source_id,payload_sha256,status,error,error_stage) VALUES (%s,%s,'failed','No calendars verified','processing')",
                 (source["id"], digest),
             )
         else:
+            await close_receipts(conn, receipts, "partial" if incomplete else "success")
             await publish_calendar(conn, source, events, digest, min(sampled_at), now, incomplete, failures)
     await conn.commit()
-    return "failed" if not sampled_at else "partial" if incomplete else "success"
+    status = "failed" if not sampled_at else "partial" if incomplete else "success"
+    if status == "partial" and not budget_exhausted:
+        # Remaining gaps are deferred or rejected streets with their own
+        # retry_after; an early rerun cannot close them and only re-polls the
+        # provider. Only a run cut short by its budget continues early.
+        return {"status": status, "retry_seconds": source["interval_seconds"]}
+    return status
 
 
 async def publish_calendar(conn, source, events, digest, source_time, now, incomplete, failures):

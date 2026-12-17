@@ -257,15 +257,25 @@ async def collect(source, settings):
                 watchdog = asyncio.timeout(run_timeout_seconds(source))
                 try:
                     async with watchdog:
-                        status = await ADAPTERS[source["adapter"]](conn, client, source)
+                        outcome = await ADAPTERS[source["adapter"]](conn, client, source)
                 except TimeoutError as exc:
                     if watchdog.expired():
                         raise RunTimeout() from exc
                     raise
+            # Adapters return a status, or {"status", "retry_seconds"} when they
+            # know that an early partial retry cannot make progress.
+            retry_seconds = None
+            if isinstance(outcome, dict):
+                retry_seconds = outcome.get("retry_seconds")
+                outcome = outcome.get("status")
+            status = outcome or "success"
             if social_token is not None:
                 await finish_social_diagnostics(conn, source, started)
-            await finish_run(conn, run_id, status or 'success')
-            return {"source_id": source["id"], "status": status or "success"}
+            await finish_run(conn, run_id, status)
+            result = {"source_id": source["id"], "status": status}
+            if retry_seconds is not None:
+                result["retry_seconds"] = retry_seconds
+            return result
         except Exception as exc:  # noqa: BLE001 - isolate source jobs; record failure without secret URLs
             failure = (source["id"], acquisition_error(exc), error_stage(exc))
             try:
@@ -348,7 +358,8 @@ async def source_loop(source, settings, stop, slots, gtfs_slot):
             backoff = min(interval, 300) * min(2**min(failures, 4), 12)
             interval = max(interval, backoff) if source.get("adapter") == "webcam-snapshot" else backoff
         elif result["status"] == "partial":
-            interval = min(interval, max(30, source.get("partial_retry_seconds", 300)))
+            retry = result.get("retry_seconds") or source.get("partial_retry_seconds", 300)
+            interval = min(interval, max(30, retry))
         # Avoid synchronized provider bursts after simultaneous worker restarts.
         await sleep_until_stop(stop, interval * random.uniform(1.0 if source.get("adapter") == "webcam-snapshot" else 0.9, 1.1))
 

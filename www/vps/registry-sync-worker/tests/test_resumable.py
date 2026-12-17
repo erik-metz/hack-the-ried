@@ -74,7 +74,8 @@ class ResumeTests(DatabaseCase):
 
     async def test_failed_run_preserves_calendar_and_reports_missing_municipalities(self):
         async with httpx.AsyncClient(transport=httpx.MockTransport(response)) as client:
-            self.assertEqual(await import_zakb(self.conn,client,SOURCE),'partial')
+            self.assertEqual(await import_zakb(self.conn,client,SOURCE),
+                             {'status':'partial','retry_seconds':SOURCE['interval_seconds']})
         calendar = await self.scalar("SELECT data FROM collected_datasets WHERE dataset='waste/calendar'")
         coverage = await self.scalar("SELECT data FROM collected_datasets WHERE dataset='waste/coverage'")
         self.assertFalse(coverage['complete_address_coverage'])
@@ -296,11 +297,11 @@ class ResumeTests(DatabaseCase):
                 await self.conn.execute("UPDATE collection_checkpoints SET fetched_at=NOW()-(%s * INTERVAL '1 hour') WHERE source_id=%s AND item_key=%s", (hours,SOURCE['id'],address_key(SOURCE,{**ADDRESS,'street':street})))
             await self.conn.commit()
             renewed = []
-            async def renewal(conn, client, source, address, now, locations=None, *, refresh=False):
+            async def renewal(conn, client, source, address, now, locations=None, *, refresh=False, receipts=None):
                 if refresh:
                     renewed.append(address['street'])
                     await asyncio.sleep(1)
-                return await calendar_for_address(conn,client,source,address,now,locations,refresh=refresh)
+                return await calendar_for_address(conn,client,source,address,now,locations,refresh=refresh,receipts=receipts)
             settings = {**SOURCE,'run_budget_seconds':0.1,'calendar_refresh_seconds':43200}
             with patch('zakb.calendar_for_address', side_effect=renewal):
                 await import_zakb(self.conn, client, settings)
@@ -338,3 +339,62 @@ class ResumeTests(DatabaseCase):
         async with httpx.AsyncClient(transport=httpx.MockTransport(lambda r: self.fail('Fresh suffix checkpoint must survive restart'))) as client:
             await import_zakb(self.conn, client, {**SOURCE, 'run_budget_seconds':0})
         self.assertEqual(await self.scalar("SELECT data FROM collected_datasets WHERE dataset='waste/calendar'"), calendar)
+
+
+class ReceiptCompletionTests(DatabaseCase):
+    async def statuses(self):
+        rows = await (await self.conn.execute(
+            "SELECT status,count(*),count(processed_at) FROM collection_attempts WHERE source_id=%s GROUP BY 1 ORDER BY 1",
+            (SOURCE['id'],))).fetchall()
+        return {status: (count, processed) for status, count, processed in rows}
+
+    async def latest(self):
+        return await (await self.conn.execute(
+            "SELECT status,processed_at IS NOT NULL FROM collection_attempts WHERE source_id=%s ORDER BY received_at DESC,id DESC LIMIT 1",
+            (SOURCE['id'],))).fetchone()
+
+    async def test_finished_run_completes_its_download_receipts(self):
+        async with httpx.AsyncClient(transport=httpx.MockTransport(response)) as client:
+            await import_zakb(self.conn, client, SOURCE)
+        statuses = await self.statuses()
+        self.assertNotIn('received', statuses)
+        # Address inventory + four calendar requests + the run summary.
+        self.assertEqual(statuses['partial'], (6, 6))
+        self.assertEqual(await self.latest(), ('partial', True))
+
+    async def test_run_without_verified_calendar_fails_its_receipts(self):
+        def unavailable(request):
+            return response(request) if request.url.path == '/addresses' else httpx.Response(503)
+        async with httpx.AsyncClient(transport=httpx.MockTransport(unavailable)) as client:
+            self.assertEqual(await import_zakb(self.conn, client, SOURCE), 'failed')
+        statuses = await self.statuses()
+        self.assertNotIn('received', statuses)
+        self.assertNotIn('partial', statuses)
+        self.assertEqual(await self.latest(), ('failed', False))
+
+    async def test_aborted_run_does_not_leave_receipts_received(self):
+        def broken_inventory(request):
+            return httpx.Response(200, json={'elements': 'changed'})
+        async with httpx.AsyncClient(transport=httpx.MockTransport(broken_inventory)) as client:
+            with self.assertRaises(ValueError):
+                await import_zakb(self.conn, client, SOURCE)
+        row = await (await self.conn.execute(
+            "SELECT status,error,error_stage FROM collection_attempts WHERE source_id=%s", (SOURCE['id'],))).fetchone()
+        self.assertEqual(row, ('failed', 'Run aborted before publication', 'processing'))
+
+    async def test_only_budget_exhaustion_requests_an_early_partial_retry(self):
+        def two_streets(request):
+            if request.url.path == '/addresses':
+                return httpx.Response(200, json={'elements': [
+                    {'lat': 49.6, 'lon': 8.4, 'tags': {'addr:city': 'Biblis', 'addr:street': street, 'addr:housenumber': '1'}}
+                    for street in ['First', 'Second']]})
+            return response(request)
+        source = {**SOURCE, 'municipalities': ['Biblis']}
+        async with httpx.AsyncClient(transport=httpx.MockTransport(two_streets)) as client:
+            self.assertEqual(await import_zakb(self.conn, client, source), 'success')
+            await self.conn.execute(
+                "DELETE FROM collection_checkpoints WHERE source_id=%s AND item_key=%s",
+                (source['id'], address_key(source, {**ADDRESS, 'street': 'Second'})))
+            # The budget ends before the missing street: continue early.
+            self.assertEqual(await import_zakb(self.conn, client, {**source, 'run_budget_seconds': 0}), 'partial')
+        self.assertNotIn('received', await self.statuses())
