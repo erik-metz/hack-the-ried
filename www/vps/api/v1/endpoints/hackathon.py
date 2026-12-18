@@ -3,12 +3,16 @@
 from typing import Annotated, Literal
 
 from dependencies import get_db_pool, verify_admin_key
-from endpoints.quest import email_value
+from endpoints.quest import LOCK_CLASS, email_value, rate_limited, window_wait
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field, field_validator
 
 router = APIRouter(tags=["Hackathon"])
 NEWSLETTER_CONSENT_VERSION = "hackathon-2027-v1"
+# New registrations per hour, counted in the database across all API workers
+# (nginx only sees the Vercel servers, so its per-IP limit cannot tell people apart).
+NEW_REGISTRATION_LIMIT = 100
+NEW_REGISTRATION_LOCK = 2
 
 
 def optional_text(value: str | None) -> str | None:
@@ -64,6 +68,19 @@ async def register(payload: HackathonRegistration, pool=Depends(get_db_pool)):
         raise HTTPException(400, "Wenn du unter 18 bist, brauchen wir das Einverständnis "
                                  "deiner Eltern. Bitte setze das entsprechende Häkchen.")
     async with pool.connection() as conn, conn.transaction():
+        cursor = await conn.execute(
+            "SELECT 1 FROM hackathon_registrations WHERE email = %s FOR UPDATE",
+            (payload.email,),
+        )
+        if await cursor.fetchone() is None:
+            # Updates of an existing registration are not limited.
+            await conn.execute("SELECT pg_advisory_xact_lock(%s, %s)",
+                               (LOCK_CLASS, NEW_REGISTRATION_LOCK))
+            waiting = await window_wait(conn, "hackathon_registrations", "created_at",
+                                        NEW_REGISTRATION_LIMIT)
+            if waiting is not None:
+                return rate_limited("Gerade kommen sehr viele Anmeldungen auf einmal an.",
+                                    waiting)
         await conn.execute(
             """INSERT INTO hackathon_registrations
                    (email, name, age, school, diet, days, parent_consent)

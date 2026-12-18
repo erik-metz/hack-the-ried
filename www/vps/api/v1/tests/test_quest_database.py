@@ -38,7 +38,8 @@ class QuestDatabaseTests(DatabaseCase):
         await super().asyncSetUp()
         for name in ("20261027_newsletter_subscribers.sql",
                      "20261029_registration_categories.sql",
-                     "20261218_quest.sql", "20261218_quest.sql"):
+                     "20261218_quest.sql", "20261218_quest.sql",
+                     "20261219_quest_preview.sql", "20261219_quest_preview.sql"):
             await self.conn.execute((MIGRATIONS / name).read_text())
         self.conn.row_factory = dict_row
         self.pool = Pool(self.conn)
@@ -139,6 +140,132 @@ class QuestDatabaseTests(DatabaseCase):
         with self.assertRaises(psycopg.errors.CheckViolation):
             await self.conn.execute("""INSERT INTO hackathon_registrations
                 (email, name, age, days, parent_consent) VALUES ('x@y.de','X',12,'18',false)""")
+
+    async def test_preview_sees_everything_and_stays_out_of_statistics(self):
+        await self.seed()
+        key = "vorschau-geheim42@hack-the-ried.de"
+        with patch.dict(os.environ, {"QUEST_PREVIEW_KEY": key}):
+            preview = await quest.login(QuestLogin(email=key.upper(), age_confirmed=True),
+                                        self.pool)
+            again = await quest.login(QuestLogin(email=key, age_confirmed=True), self.pool)
+            with self.assertRaises(HTTPException) as error:
+                await quest.login(QuestLogin(email=quest.PREVIEW_EMAIL, age_confirmed=True),
+                                  self.pool)
+            self.assertEqual(error.exception.status_code, 400)
+            normal = await quest.login(QuestLogin(email="kim@example.org", age_confirmed=True),
+                                       self.pool)
+        self.assertEqual((preview["email"], preview["preview"]), (quest.PREVIEW_EMAIL, True))
+        self.assertFalse(normal["preview"])
+        rows = await (await self.conn.execute(
+            "SELECT email, is_preview FROM quest_participants ORDER BY id")).fetchall()
+        self.assertEqual([(r["email"], r["is_preview"]) for r in rows],
+                         [(quest.PREVIEW_EMAIL, True), ("kim@example.org", False)])
+        self.assertEqual(await self.scalar(
+            "SELECT array_agg(email ORDER BY email)::text FROM newsletter_subscribers"),
+            "{kim@example.org}")
+        dump = await self.scalar(
+            """SELECT concat_ws(' ', (SELECT string_agg(p::text, ' ') FROM quest_participants p),
+                                     (SELECT string_agg(s::text, ' ') FROM quest_sessions s),
+                                     (SELECT string_agg(n::text, ' ') FROM newsletter_subscribers n))""")
+        self.assertNotIn("geheim42", dump)
+
+        token, other = preview["token"], normal["token"]
+        self.assertNotEqual(token, again["token"])
+        self.assertTrue((await quest.me(token, self.pool))["preview"])
+        self.assertFalse((await quest.me(other, self.pool))["preview"])
+        calendar = await quest.calendar(token, self.pool)
+        self.assertEqual([(q["unlocked"], q["title"]) for q in calendar["quests"]],
+                         [(True, "Pegel"), (True, "Später")])
+        calendar = await quest.calendar(other, self.pool)
+        self.assertEqual([(q["unlocked"], q["title"]) for q in calendar["quests"]],
+                         [(True, "Pegel"), (False, None)])
+        self.assertEqual((await quest.quest_detail(2, token, self.pool))["body_md"], "Geheim")
+        self.assertEqual((await quest.quest_detail(2, other, self.pool)).status_code, 403)
+        self.assertEqual((await quest.answer(2, QuestAnswer(answer="Main"), other,
+                                             self.pool)).status_code, 403)
+
+        await quest.answer(2, QuestAnswer(answer="Main"), token, self.pool)
+        self.assertTrue((await quest.answer(2, QuestAnswer(answer="rhein"), token,
+                                            self.pool))["correct"])
+        await quest.answer(1, QuestAnswer(answer="1"), token, self.pool)
+        await quest.answer(1, QuestAnswer(answer="12,5"), token, self.pool)
+        await quest.answer(1, QuestAnswer(answer="7"), other, self.pool)
+
+        overview = await quest.overview("admin", self.pool)
+        self.assertEqual(overview["participants"], 1)
+        self.assertEqual([(q["solves"], q["attempts"], q["first_solved_at"])
+                          for q in overview["quests"]], [(0, 1, None), (0, 0, None)])
+        self.assertEqual(overview["recent_solves"], [])
+        people = await quest.participants("admin", self.pool)
+        self.assertEqual([p["email"] for p in people], ["kim@example.org"])
+        self.assertEqual(await quest.wrong_answers("admin", 1, self.pool),
+                         [{"answer_normalized": "7", "count": 1}])
+        self.assertEqual(await quest.wrong_answers("admin", 2, self.pool), [])
+
+    async def test_twenty_logins_per_email_and_hour_survive_logout(self):
+        form = QuestLogin(email="kim@example.org", age_confirmed=True)
+        for _ in range(quest.LOGIN_LIMIT_PER_EMAIL):
+            await quest.logout((await quest.login(form, self.pool))["token"], self.pool)
+        blocked = await quest.login(form, self.pool)
+        self.assertEqual(blocked.status_code, 429)
+        self.assertTrue(3590 <= int(blocked.headers["retry-after"]) <= 3600)
+        self.assertEqual(await self.scalar("SELECT count(*) FROM quest_sessions"), 0)
+        # Another address is not affected.
+        other = await quest.login(QuestLogin(email="lea@example.org", age_confirmed=True),
+                                  self.pool)
+        self.assertIn("token", other)
+        # Once the oldest login leaves the window, one more is allowed.
+        await self.conn.execute(
+            """UPDATE quest_logins SET logged_in_at = now() - interval '61 minutes'
+               WHERE ctid = (SELECT ctid FROM quest_logins ORDER BY logged_in_at LIMIT 1)""")
+        self.assertIn("token", await quest.login(form, self.pool))
+        self.assertEqual(await self.scalar(
+            """SELECT count(*) FROM quest_logins l JOIN quest_participants p
+               ON p.id = l.participant_id WHERE p.email = 'kim@example.org'"""), 20)
+
+    async def test_three_hundred_new_participants_per_hour(self):
+        await quest.login(QuestLogin(email="kim@example.org", age_confirmed=True), self.pool)
+        await self.conn.execute(
+            """INSERT INTO quest_participants (email, age_confirmed, created_at)
+               SELECT 'p' || n || '@example.org', true, now() - interval '30 minutes'
+               FROM generate_series(1, 299) n""")
+        blocked = await quest.login(QuestLogin(email="neu@example.org", age_confirmed=True),
+                                    self.pool)
+        self.assertEqual(blocked.status_code, 429)
+        retry = int(blocked.headers["retry-after"])
+        self.assertTrue(1790 <= retry <= 1800, retry)
+        self.assertEqual(await self.scalar(
+            "SELECT count(*) FROM quest_participants WHERE email = 'neu@example.org'"), 0)
+        self.assertEqual(await self.scalar(
+            "SELECT count(*) FROM newsletter_subscribers WHERE email = 'neu@example.org'"), 0)
+        # Known participants still get in.
+        known = await quest.login(QuestLogin(email="p1@example.org", age_confirmed=True),
+                                  self.pool)
+        self.assertIn("token", known)
+        await self.conn.execute(
+            "UPDATE quest_participants SET created_at = now() - interval '2 hours' "
+            "WHERE email = 'p1@example.org'")
+        self.assertIn("token", await quest.login(
+            QuestLogin(email="neu@example.org", age_confirmed=True), self.pool))
+
+    async def test_hundred_new_hackathon_registrations_per_hour(self):
+        await self.conn.execute(
+            """INSERT INTO hackathon_registrations (email, name, age, days, created_at)
+               SELECT 'h' || n || '@example.org', 'H', 30, 'both', now() - interval '10 minutes'
+               FROM generate_series(1, 100) n""")
+        data = {"email": "kim@example.org", "name": "Kim", "age": 20, "days": "18",
+                "consent": True}
+        blocked = await register(HackathonRegistration(**data), self.pool)
+        self.assertEqual(blocked.status_code, 429)
+        retry = int(blocked.headers["retry-after"])
+        self.assertTrue(2990 <= retry <= 3000, retry)
+        self.assertEqual(await self.scalar(
+            "SELECT count(*) FROM hackathon_registrations WHERE email = 'kim@example.org'"), 0)
+        update = await register(HackathonRegistration(**{**data, "email": "h1@example.org"}),
+                                self.pool)
+        self.assertEqual(update, {"success": True})
+        self.assertEqual(await self.scalar(
+            "SELECT days FROM hackathon_registrations WHERE email = 'h1@example.org'"), "18")
 
     async def scalar(self, query, params=None):
         row = await (await self.conn.execute(query, params)).fetchone()

@@ -3,6 +3,7 @@ import json
 import os
 import unittest
 from datetime import UTC, datetime, timedelta
+from decimal import Decimal
 from unittest.mock import patch
 
 import quest_answers
@@ -148,10 +149,12 @@ def quest_row(number=1, unlock_at=NOW - timedelta(hours=1), kind="number", answe
     }
 
 
-def scripted(quest=None, solved=False, wrong_times=(), participant=True, extra=None):
+def scripted(quest=None, solved=False, wrong_times=(), participant=True, extra=None,
+             preview=False):
     def handler(query, params):
         if "UPDATE quest_sessions" in query:
-            return [{"id": 7, "email": "person@example.org"}] if participant else []
+            return ([{"id": 7, "email": "person@example.org", "is_preview": preview}]
+                    if participant else [])
         if "FROM quest_definitions WHERE number" in query:
             return [quest] if quest else []
         if "SELECT 1 FROM quest_solves" in query:
@@ -188,8 +191,9 @@ class QuestEndpointTests(unittest.IsolatedAsyncioTestCase):
 
         participant_query, params = conn.queries("INSERT INTO quest_participants")[0]
         self.assertIn("age_confirmed", participant_query)
-        self.assertIn("VALUES (%s, true)", participant_query)
-        self.assertEqual(params, ("person@example.org",))
+        self.assertIn("VALUES (%s, true, %s)", participant_query)
+        self.assertEqual(params, ("person@example.org", False))
+        self.assertFalse(result["preview"])
 
         newsletter_query, params = conn.queries("INSERT INTO newsletter_subscribers")[0]
         self.assertIn("ON CONFLICT (email, category) DO NOTHING", newsletter_query)
@@ -222,7 +226,7 @@ class QuestEndpointTests(unittest.IsolatedAsyncioTestCase):
 
         conn = scripted(extra=extra)
         result = await me(TOKEN, FakePool(conn))
-        self.assertEqual(result, {"email": "person@example.org",
+        self.assertEqual(result, {"email": "person@example.org", "preview": False,
                                   "solved": [{"number": 2, "solved_at": solved_at}]})
         session_query, params = conn.calls[0]
         self.assertIn("last_used_at = now()", session_query)
@@ -415,7 +419,7 @@ class AdminTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(result, [{"answer_normalized": "41", "count": 3}])
         query, params = conn.calls[0]
         self.assertIn("LIMIT 50", query)
-        self.assertIn("NOT correct", query)
+        self.assertIn("NOT a.correct", query)
         self.assertEqual(params, (4,))
 
     async def test_remove_participant_by_normalized_email(self):
@@ -441,6 +445,205 @@ class AdminTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(result[0]["solves"], [{"number": 1, "solved_at": solved, "attempts": 2}])
         self.assertEqual(result[1]["solved_count"], 0)
         self.assertIsNone(result[1]["last_solved_at"])
+
+
+PREVIEW_KEY = "vorschau-k3y9x@hack-the-ried.de"
+
+
+def login_script(existing=None, login_wait=None, new_wait=None, upsert=True):
+    """Handler for login statements: existing participant id and brake results."""
+    def handler(query, params):
+        if "SELECT id FROM quest_participants WHERE email" in query:
+            return [{"id": existing}] if existing else []
+        if "FROM quest_logins" in query and "OFFSET" in query:
+            return [{"retry_after": login_wait}] if login_wait is not None else []
+        if "FROM quest_participants" in query and "OFFSET" in query:
+            return [{"retry_after": new_wait}] if new_wait is not None else []
+        if "INSERT INTO quest_participants" in query:
+            return [{"id": existing or 7}] if upsert else []
+        return []
+    return FakeConnection(handler)
+
+
+@patch.dict(os.environ, {"QUEST_PREVIEW_KEY": PREVIEW_KEY})
+class PreviewLoginTests(unittest.IsolatedAsyncioTestCase):
+    async def test_preview_key_logs_in_fixed_preview_participant_without_newsletter(self):
+        conn = login_script()
+        result = await login(QuestLogin(email=" Vorschau-K3Y9X@Hack-the-Ried.de ",
+                                        age_confirmed=True), FakePool(conn))
+        self.assertEqual(result["email"], "vorschau@hack-the-ried.invalid")
+        self.assertTrue(result["preview"])
+        query, params = conn.queries("INSERT INTO quest_participants")[0]
+        self.assertEqual(params, ("vorschau@hack-the-ried.invalid", True))
+        self.assertIn("is_preview = EXCLUDED.is_preview", query)
+        self.assertEqual(conn.queries("newsletter_subscribers"), [])
+        self.assertEqual(len(conn.queries("INSERT INTO quest_sessions")), 1)
+        self.assertEqual(len(conn.queries("INSERT INTO quest_logins")), 1)
+        # The key never reaches the database.
+        dumped = json.dumps([p for _, p in conn.calls], default=str).lower()
+        self.assertNotIn("k3y9x", dumped)
+
+    async def test_key_is_compared_in_constant_time(self):
+        with patch("endpoints.quest.hmac.compare_digest", return_value=False) as compare:
+            result = await login(QuestLogin(email=PREVIEW_KEY, age_confirmed=True),
+                                 FakePool(login_script()))
+        compare.assert_called_once_with(PREVIEW_KEY.encode(), PREVIEW_KEY.encode())
+        self.assertFalse(result["preview"])
+
+    async def test_wrong_key_is_a_normal_login(self):
+        conn = login_script()
+        result = await login(QuestLogin(email="vorschau-falsch@hack-the-ried.de",
+                                        age_confirmed=True), FakePool(conn))
+        self.assertEqual(result["email"], "vorschau-falsch@hack-the-ried.de")
+        self.assertFalse(result["preview"])
+        _, params = conn.queries("INSERT INTO quest_participants")[0]
+        self.assertEqual(params, ("vorschau-falsch@hack-the-ried.de", False))
+        self.assertEqual(len(conn.queries("INSERT INTO newsletter_subscribers")), 1)
+
+    async def test_preview_is_off_without_configured_key(self):
+        for value in ("", "   "):
+            conn = login_script()
+            with self.subTest(value=value), patch.dict(os.environ, {"QUEST_PREVIEW_KEY": value}):
+                result = await login(QuestLogin(email=PREVIEW_KEY, age_confirmed=True),
+                                     FakePool(conn))
+                self.assertFalse(result["preview"])
+                self.assertEqual(result["email"], PREVIEW_KEY)
+                self.assertEqual(len(conn.queries("INSERT INTO newsletter_subscribers")), 1)
+
+    async def test_preview_address_itself_is_reserved(self):
+        conn = login_script()
+        with self.assertRaises(HTTPException) as error:
+            await login(QuestLogin(email="Vorschau@hack-the-ried.invalid", age_confirmed=True),
+                        FakePool(conn))
+        self.assertEqual(error.exception.status_code, 400)
+        self.assertEqual(conn.calls, [])
+
+    async def test_normal_login_never_takes_over_a_preview_row(self):
+        # The conditional upsert returns no row when the preview flags differ.
+        conn = login_script(existing=7, upsert=False)
+        with self.assertRaises(HTTPException) as error:
+            await login(QuestLogin(email="person@example.org", age_confirmed=True),
+                        FakePool(conn))
+        self.assertEqual(error.exception.status_code, 400)
+        self.assertEqual(conn.queries("INSERT INTO quest_sessions"), [])
+
+
+@patch.object(quest, "utc_now", lambda: NOW)
+@patch.dict(os.environ, {"QUEST_ANSWER_SECRET": SECRET})
+class PreviewUnlockTests(unittest.IsolatedAsyncioTestCase):
+    def locked_calendar(self, preview):
+        def extra(query, params):
+            if "FROM quest_definitions ORDER BY number" in query:
+                return [{"number": 1, "title": "Offen", "unlock_at": NOW},
+                        {"number": 29, "title": "Geheim", "unlock_at": NOW + timedelta(days=56)}]
+            return []
+        return scripted(extra=extra, preview=preview)
+
+    async def test_calendar_unlocks_everything_for_preview_only(self):
+        result = await calendar(TOKEN, FakePool(self.locked_calendar(preview=True)))
+        self.assertEqual([(q["unlocked"], q["title"]) for q in result["quests"]],
+                         [(True, "Offen"), (True, "Geheim")])
+        result = await calendar(TOKEN, FakePool(self.locked_calendar(preview=False)))
+        self.assertEqual([(q["unlocked"], q["title"]) for q in result["quests"]],
+                         [(True, "Offen"), (False, None)])
+
+    async def test_locked_quest_content_for_preview_only(self):
+        row = quest_row(unlock_at=NOW + timedelta(days=3))
+        result = await quest_detail(1, TOKEN, FakePool(scripted(quest=row, preview=True)))
+        self.assertEqual(result["body_md"], row["body_md"])
+        for token in (None, TOKEN):
+            with self.subTest(token=token):
+                response = await quest_detail(1, token, FakePool(scripted(quest=row)))
+                self.assertEqual(response.status_code, 403)
+
+    async def test_preview_can_answer_locked_quest(self):
+        row = quest_row(unlock_at=NOW + timedelta(days=3))
+        conn = scripted(quest=row, preview=True)
+        result = await answer(1, QuestAnswer(answer="42"), TOKEN, FakePool(conn))
+        self.assertTrue(result["correct"])
+        self.assertEqual(len(conn.queries("INSERT INTO quest_solves")), 1)
+
+    async def test_me_reports_preview(self):
+        result = await me(TOKEN, FakePool(scripted(preview=True)))
+        self.assertTrue(result["preview"])
+
+
+class PreviewAdminTests(unittest.IsolatedAsyncioTestCase):
+    async def test_overview_excludes_preview_everywhere(self):
+        conn = FakeConnection(
+            lambda q, p: [{"participants": 0}] if "count(*) AS participants" in q else [])
+        await quest.overview("admin", FakePool(conn))
+        participants, quests, recent = (query for query, _ in conn.calls)
+        self.assertIn("WHERE NOT is_preview", participants)
+        self.assertEqual(quests.count("NOT p.is_preview"), 2)
+        self.assertIn("NOT p.is_preview", recent)
+
+    async def test_participants_and_wrong_answers_exclude_preview(self):
+        conn = FakeConnection()
+        await quest.participants("admin", FakePool(conn))
+        people, solves = (query for query, _ in conn.calls)
+        self.assertIn("WHERE NOT is_preview", people)
+        self.assertIn("NOT p.is_preview", solves)
+        conn = FakeConnection()
+        await wrong_answers("admin", 3, FakePool(conn))
+        self.assertIn("NOT p.is_preview", conn.calls[0][0])
+
+
+class LoginBrakeTests(unittest.IsolatedAsyncioTestCase):
+    async def test_twenty_logins_per_email_and_hour(self):
+        conn = login_script(existing=7, login_wait=Decimal("1234.2"))
+        response = await login(QuestLogin(email="person@example.org", age_confirmed=True),
+                               FakePool(conn))
+        self.assertEqual(response.status_code, 429)
+        self.assertEqual(response.headers["retry-after"], "1235")
+        body = json.loads(response.body)
+        self.assertEqual(body["retry_after"], 1235)
+        self.assertIn("21 Minuten", body["detail"])
+        query, params = conn.queries("FROM quest_logins")[0]
+        self.assertIn("participant_id = %s", query)
+        self.assertEqual(params, (quest.RATE_WINDOW, quest.RATE_WINDOW, 7, 19))
+        self.assertEqual(quest.LOGIN_LIMIT_PER_EMAIL, 20)
+        self.assertEqual(conn.queries("INSERT INTO quest_sessions"), [])
+        self.assertEqual(conn.queries("INSERT INTO quest_participants"), [])
+
+    async def test_login_is_recorded_and_old_records_pruned(self):
+        conn = login_script(existing=7)
+        result = await login(QuestLogin(email="person@example.org", age_confirmed=True),
+                             FakePool(conn))
+        self.assertIn("token", result)
+        self.assertEqual(conn.queries("INSERT INTO quest_logins")[0][1], (7,))
+        self.assertEqual(conn.queries("DELETE FROM quest_logins")[0][1], (7, quest.RATE_WINDOW))
+        # Existing participants are not subject to the new-account limit.
+        self.assertEqual(conn.queries("pg_advisory_xact_lock"), [])
+
+    async def test_three_hundred_new_participants_per_hour(self):
+        conn = login_script(new_wait=Decimal("42.5"))
+        response = await login(QuestLogin(email="neu@example.org", age_confirmed=True),
+                               FakePool(conn))
+        self.assertEqual(response.status_code, 429)
+        body = json.loads(response.body)
+        self.assertEqual(body["retry_after"], 43)
+        self.assertIn("43 Sekunden", body["detail"])
+        self.assertEqual(response.headers["retry-after"], "43")
+        _, params = conn.queries("pg_advisory_xact_lock")[0]
+        self.assertEqual(params, (quest.LOCK_CLASS, quest.NEW_PARTICIPANT_LOCK))
+        _, params = conn.queries("OFFSET")[0]
+        self.assertEqual(params[-1], 299)
+        self.assertEqual(quest.NEW_PARTICIPANT_LIMIT, 300)
+        self.assertEqual(conn.queries("INSERT INTO quest_participants"), [])
+        self.assertEqual(conn.queries("INSERT INTO newsletter_subscribers"), [])
+
+    async def test_existing_participant_logs_in_while_new_ones_wait(self):
+        conn = login_script(existing=7, new_wait=Decimal(42))
+        result = await login(QuestLogin(email="person@example.org", age_confirmed=True),
+                             FakePool(conn))
+        self.assertIn("token", result)
+
+    def test_wait_text(self):
+        self.assertEqual(quest.wait_text(1), "1 Sekunde")
+        self.assertEqual(quest.wait_text(119), "119 Sekunden")
+        self.assertEqual(quest.wait_text(121), "3 Minuten")
+        self.assertEqual(quest.wait_text(3600), "60 Minuten")
 
 
 class RoutingTests(unittest.TestCase):

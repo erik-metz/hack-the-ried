@@ -3,10 +3,20 @@
 Quest content is only served once ``unlock_at`` has passed. Solutions are kept
 as keyed hashes (see quest_answers), session tokens as SHA-256 digests. Neither
 plain answers nor tokens are ever logged or echoed in error messages.
+
+Preview: logging in with QUEST_PREVIEW_KEY (an e-mail-shaped secret) instead of
+an e-mail address opens a session for the fixed preview participant, which sees
+every quest before ``unlock_at`` and is left out of all admin statistics. The
+key itself is never stored or logged.
+
+Abuse brakes live in the database (not in nginx), because every request arrives
+through the Vercel servers and several API workers share the counters.
 """
 
 import hashlib
+import hmac
 import math
+import os
 import secrets
 from datetime import UTC, datetime, timedelta
 from typing import Annotated, Literal
@@ -32,6 +42,15 @@ BRAKE_RULES = (
     (3, timedelta(minutes=10), timedelta(seconds=60)),
 )
 BRAKE_WINDOW = max(rule[1] for rule in BRAKE_RULES)
+# Database-backed limits per sliding window.
+LOGIN_LIMIT_PER_EMAIL = 20
+NEW_PARTICIPANT_LIMIT = 300
+RATE_WINDOW = timedelta(hours=1)
+# pg_advisory_xact_lock(class, id) keys serializing the global limits.
+LOCK_CLASS = 20261219
+NEW_PARTICIPANT_LOCK = 1
+PREVIEW_KEY_ENV = "QUEST_PREVIEW_KEY"
+PREVIEW_EMAIL = "vorschau@hack-the-ried.invalid"
 
 SessionHeader = Annotated[str | None, Header(alias=SESSION_HEADER)]
 
@@ -50,6 +69,59 @@ def email_value(value: str) -> str:
 
 def token_digest(token: str) -> str:
     return hashlib.sha256(token.encode()).hexdigest()
+
+
+def preview_key() -> str | None:
+    """The configured preview key, normalized like an e-mail; None disables preview."""
+    key = os.getenv(PREVIEW_KEY_ENV, "").strip().lower()
+    return key or None
+
+
+def is_preview_key(email: str) -> bool:
+    key = preview_key()
+    return key is not None and hmac.compare_digest(email.encode(), key.encode())
+
+
+def wait_text(seconds: int) -> str:
+    if seconds == 1:
+        return "1 Sekunde"
+    if seconds < 120:
+        return f"{seconds} Sekunden"
+    return f"{math.ceil(seconds / 60)} Minuten"
+
+
+def rate_limited(reason: str, retry_after: int) -> JSONResponse:
+    """429 in the style of the answer brake: friendly text, retry_after, Retry-After."""
+    return JSONResponse(
+        status_code=429,
+        headers={"Retry-After": str(retry_after)},
+        content={
+            "detail": f"{reason} Bitte warte {wait_text(retry_after)} "
+                      f"und probiere es dann noch einmal.",
+            "retry_after": retry_after,
+        },
+    )
+
+
+async def window_wait(conn, table: str, column: str, limit: int,
+                      where: str = "", params: tuple = ()) -> int | None:
+    """Seconds until fewer than ``limit`` rows of the last RATE_WINDOW remain.
+
+    The ``limit``-th newest row inside the window is the one whose expiry frees
+    a slot; without it the limit is not reached. ``table``, ``column`` and
+    ``where`` are fixed identifiers from this module, never user input.
+    """
+    cursor = await conn.execute(
+        f"""SELECT extract(epoch FROM {column} + %s - now()) AS retry_after
+            FROM {table}
+            WHERE {column} > now() - %s {where}
+            ORDER BY {column} DESC OFFSET %s LIMIT 1""",
+        (RATE_WINDOW, RATE_WINDOW, *params, limit - 1),
+    )
+    row = await cursor.fetchone()
+    if row is None:
+        return None
+    return max(1, math.ceil(row["retry_after"]))
 
 
 class QuestLogin(BaseModel):
@@ -113,6 +185,11 @@ def require_secret() -> str:
     return secret
 
 
+def invalid_login_email() -> HTTPException:
+    # Same wording as the e-mail validation; the preview address is reserved.
+    return HTTPException(400, "Bitte gib eine gültige E-Mail-Adresse ein.")
+
+
 def unauthorized() -> HTTPException:
     return HTTPException(401, "Bitte melde dich zuerst mit deiner E-Mail-Adresse an.")
 
@@ -128,7 +205,7 @@ async def session_participant(conn, token: str | None):
                RETURNING participant_id)
            UPDATE quest_participants p SET last_seen_at = now()
            FROM session WHERE p.id = session.participant_id
-           RETURNING p.id, p.email""",
+           RETURNING p.id, p.email, p.is_preview""",
         (token_digest(token), SESSION_MAX_AGE),
     )
     return await cursor.fetchone()
@@ -187,28 +264,62 @@ async def login(payload: QuestLogin, pool=Depends(get_db_pool)):
     if payload.age_confirmed is not True:
         raise HTTPException(400, "Bitte bestätige, dass du mindestens 16 Jahre alt bist "
                                  "oder deine Eltern einverstanden sind.")
+    preview = is_preview_key(payload.email)
+    email = PREVIEW_EMAIL if preview else payload.email
+    if not preview and email == PREVIEW_EMAIL:
+        raise invalid_login_email()
     token = secrets.token_urlsafe(32)
     async with pool.connection() as conn, conn.transaction():
+        # Row lock: concurrent logins of one e-mail are counted one after another.
         cursor = await conn.execute(
-            """INSERT INTO quest_participants (email, age_confirmed)
-               VALUES (%s, true)
+            "SELECT id FROM quest_participants WHERE email = %s FOR UPDATE", (email,)
+        )
+        existing = await cursor.fetchone()
+        if existing is not None:
+            waiting = await window_wait(conn, "quest_logins", "logged_in_at",
+                                        LOGIN_LIMIT_PER_EMAIL, "AND participant_id = %s",
+                                        (existing["id"],))
+            if waiting is not None:
+                return rate_limited("Mit dieser E-Mail-Adresse gab es in der letzten Stunde "
+                                    "sehr viele Anmeldungen.", waiting)
+        else:
+            await conn.execute("SELECT pg_advisory_xact_lock(%s, %s)",
+                               (LOCK_CLASS, NEW_PARTICIPANT_LOCK))
+            waiting = await window_wait(conn, "quest_participants", "created_at",
+                                        NEW_PARTICIPANT_LIMIT)
+            if waiting is not None:
+                return rate_limited("Gerade melden sich sehr viele Leute neu an.", waiting)
+        cursor = await conn.execute(
+            """INSERT INTO quest_participants (email, age_confirmed, is_preview)
+               VALUES (%s, true, %s)
                ON CONFLICT (email) DO UPDATE SET
                    age_confirmed = true, last_seen_at = now()
+               WHERE quest_participants.is_preview = EXCLUDED.is_preview
                RETURNING id""",
-            (payload.email,),
+            (email, preview),
         )
         participant = await cursor.fetchone()
-        await conn.execute(
-            """INSERT INTO newsletter_subscribers (email, consent_text_version, category)
-               VALUES (%s, %s, 'newsletter')
-               ON CONFLICT (email, category) DO NOTHING""",
-            (payload.email, NEWSLETTER_CONSENT_VERSION),
-        )
+        if participant is None:
+            raise invalid_login_email()
+        if not preview:
+            await conn.execute(
+                """INSERT INTO newsletter_subscribers (email, consent_text_version, category)
+                   VALUES (%s, %s, 'newsletter')
+                   ON CONFLICT (email, category) DO NOTHING""",
+                (email, NEWSLETTER_CONSENT_VERSION),
+            )
         await conn.execute(
             "INSERT INTO quest_sessions (token_hash, participant_id) VALUES (%s, %s)",
             (token_digest(token), participant["id"]),
         )
-    return {"token": token, "email": payload.email}
+        await conn.execute(
+            "DELETE FROM quest_logins WHERE participant_id = %s AND logged_in_at <= now() - %s",
+            (participant["id"], RATE_WINDOW),
+        )
+        await conn.execute(
+            "INSERT INTO quest_logins (participant_id) VALUES (%s)", (participant["id"],)
+        )
+    return {"token": token, "email": email, "preview": preview}
 
 
 @router.post("/quest/logout")
@@ -231,6 +342,7 @@ async def me(session: SessionHeader = None, pool=Depends(get_db_pool)):
         solved = await solved_numbers(conn, participant["id"])
     return {
         "email": participant["email"],
+        "preview": participant["is_preview"],
         "solved": [{"number": n, "solved_at": at} for n, at in sorted(solved.items())],
     }
 
@@ -241,13 +353,14 @@ async def calendar(session: SessionHeader = None, pool=Depends(get_db_pool)):
     async with pool.connection() as conn:
         participant = await session_participant(conn, session)
         solved = await solved_numbers(conn, participant["id"]) if participant else {}
+        preview = participant is not None and participant["is_preview"]
         cursor = await conn.execute(
             "SELECT number, title, unlock_at FROM quest_definitions ORDER BY number"
         )
         rows = await cursor.fetchall()
     quests = []
     for row in rows:
-        unlocked = row["unlock_at"] <= now
+        unlocked = preview or row["unlock_at"] <= now
         quests.append({
             "number": row["number"],
             "unlock_at": row["unlock_at"],
@@ -278,9 +391,9 @@ async def quest_detail(number: int, session: SessionHeader = None, pool=Depends(
     now = utc_now()
     async with pool.connection() as conn:
         quest = await load_quest(conn, number)
-        if quest["unlock_at"] > now:
-            return locked_response(quest["unlock_at"])
         participant = await session_participant(conn, session)
+        if quest["unlock_at"] > now and not (participant and participant["is_preview"]):
+            return locked_response(quest["unlock_at"])
         solved = False
         if participant is not None:
             cursor = await conn.execute(
@@ -326,7 +439,7 @@ async def answer(
         secret = require_secret()
         now = utc_now()
         quest = await load_quest(conn, number)
-        if quest["unlock_at"] > now:
+        if quest["unlock_at"] > now and not participant["is_preview"]:
             return locked_response(quest["unlock_at"])
         normalized = normalize(payload.answer, quest["answer_kind"])
         correct = matches(secret, normalized, quest["answer_hashes"])
@@ -415,7 +528,9 @@ async def overview(
     _admin: Annotated[str, Depends(verify_admin_key)], pool=Depends(get_db_pool)
 ):
     async with pool.connection() as conn:
-        cursor = await conn.execute("SELECT count(*) AS participants FROM quest_participants")
+        cursor = await conn.execute(
+            "SELECT count(*) AS participants FROM quest_participants WHERE NOT is_preview"
+        )
         participants = (await cursor.fetchone())["participants"]
         cursor = await conn.execute(
             """SELECT d.number, d.title, d.unlock_at,
@@ -425,10 +540,16 @@ async def overview(
                FROM quest_definitions d
                LEFT JOIN (SELECT quest_number, count(*) AS solves,
                                  min(solved_at) AS first_solved_at
-                          FROM quest_solves GROUP BY quest_number) s
+                          FROM quest_solves
+                          JOIN quest_participants p ON p.id = participant_id
+                          WHERE NOT p.is_preview
+                          GROUP BY quest_number) s
                       ON s.quest_number = d.number
                LEFT JOIN (SELECT quest_number, count(*) AS attempts
-                          FROM quest_attempts GROUP BY quest_number) a
+                          FROM quest_attempts
+                          JOIN quest_participants p ON p.id = participant_id
+                          WHERE NOT p.is_preview
+                          GROUP BY quest_number) a
                       ON a.quest_number = d.number
                ORDER BY d.number"""
         )
@@ -436,6 +557,7 @@ async def overview(
         cursor = await conn.execute(
             """SELECT p.email, s.quest_number AS number, s.solved_at, s.attempts
                FROM quest_solves s JOIN quest_participants p ON p.id = s.participant_id
+               WHERE NOT p.is_preview
                ORDER BY s.solved_at DESC LIMIT 50"""
         )
         recent = [dict(row) for row in await cursor.fetchall()]
@@ -449,12 +571,13 @@ async def participants(
     async with pool.connection() as conn:
         cursor = await conn.execute(
             """SELECT id, email, created_at, last_seen_at
-               FROM quest_participants ORDER BY created_at"""
+               FROM quest_participants WHERE NOT is_preview ORDER BY created_at"""
         )
         people = await cursor.fetchall()
         cursor = await conn.execute(
-            """SELECT participant_id, quest_number AS number, solved_at, attempts
-               FROM quest_solves ORDER BY quest_number"""
+            """SELECT s.participant_id, s.quest_number AS number, s.solved_at, s.attempts
+               FROM quest_solves s JOIN quest_participants p ON p.id = s.participant_id
+               WHERE NOT p.is_preview ORDER BY s.quest_number"""
         )
         solves: dict[int, list[dict]] = {}
         for row in await cursor.fetchall():
@@ -484,10 +607,12 @@ async def wrong_answers(
 ):
     async with pool.connection() as conn:
         cursor = await conn.execute(
-            """SELECT answer_normalized, count(*) AS count FROM quest_attempts
-               WHERE quest_number = %s AND NOT correct AND answer_normalized IS NOT NULL
-               GROUP BY answer_normalized
-               ORDER BY count DESC, answer_normalized
+            """SELECT a.answer_normalized, count(*) AS count
+               FROM quest_attempts a JOIN quest_participants p ON p.id = a.participant_id
+               WHERE a.quest_number = %s AND NOT a.correct AND a.answer_normalized IS NOT NULL
+                 AND NOT p.is_preview
+               GROUP BY a.answer_normalized
+               ORDER BY count DESC, a.answer_normalized
                LIMIT 50""",
             (number,),
         )
