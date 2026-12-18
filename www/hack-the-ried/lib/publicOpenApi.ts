@@ -1,7 +1,7 @@
 type JsonObject = { [key: string]: unknown };
 
 const PUBLIC_TAGS = new Set(["Sensors Public", "Telemetry Public", "Archives Public", "Downloads Public"]);
-export const PUBLIC_API_URL = "https://api.hack-the-ried.de";
+export const PUBLIC_API_URL = "https://hack-the-ried.duckdns.org";
 
 function object(value: unknown): JsonObject {
   if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("Invalid OpenAPI object");

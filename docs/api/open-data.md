@@ -10,13 +10,13 @@ für öffentliche Browserzugriffe.
 ## Basis-URL und aktuelle Referenz
 
 ```text
-https://api.hack-the-ried.de/api/v1
+https://hack-the-ried.duckdns.org/api/v1
 ```
 
 Die produktive, automatisch erzeugte OpenAPI-Beschreibung ist unter
-[`/api/v1/openapi.json`](https://api.hack-the-ried.de/api/v1/openapi.json)
+[`/api/v1/openapi.json`](https://hack-the-ried.duckdns.org/api/v1/openapi.json)
 verfügbar; Swagger UI unter
-[`/docs`](https://api.hack-the-ried.de/docs). Sie ist für vollständige
+[`/docs`](https://hack-the-ried.duckdns.org/docs). Sie ist für vollständige
 Parameter, Antwortmodelle und die aktuelle Routenliste maßgeblich. Diese Datei
 fasst die wichtigsten öffentlichen Abfragen zusammen und ist keine vollständige
 Kopie des OpenAPI-Schemas.
@@ -112,16 +112,16 @@ aufgeführt. Einzelne Antworten, Filter und Lizenzhinweise sind dort spezifizier
 
 ```bash
 curl --fail-with-body \
-  'https://api.hack-the-ried.de/api/v1/sensors'
+  'https://hack-the-ried.duckdns.org/api/v1/sensors'
 
 curl --fail-with-body \
-  'https://api.hack-the-ried.de/api/v1/telemetry/latest/metrics?sensor_id=ttn-rak3112-002'
+  'https://hack-the-ried.duckdns.org/api/v1/telemetry/latest/metrics?sensor_id=ttn-rak3112-002'
 ```
 
 ```python
 import requests
 
-base = "https://api.hack-the-ried.de/api/v1"
+base = "https://hack-the-ried.duckdns.org/api/v1"
 response = requests.get(
     f"{base}/telemetry/latest/metrics",
     params={"sensor_id": "ttn-rak3112-002"},
