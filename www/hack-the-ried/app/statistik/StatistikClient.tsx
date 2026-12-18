@@ -23,7 +23,7 @@ import {
   X,
 } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useState } from "react";
 import {
   type CulturalEvent,
   type RegionalFacility,
@@ -46,6 +46,8 @@ interface Props {
   events: CulturalEvent[];
   now: number;
   eventsUnavailable?: boolean;
+  /** Shown instead of the KPI dashboard when no municipality summary has measured values. */
+  kpiFallback?: ReactNode;
 }
 
 export default function StatistikClient({
@@ -55,6 +57,7 @@ export default function StatistikClient({
   events,
   now: initialNow,
   eventsUnavailable = false,
+  kpiFallback,
 }: Props) {
   const [selectedMuni, setSelectedMuni] = useState<string>("Bürstadt");
   const [activeTab, setActiveTab] = useState<
@@ -667,7 +670,7 @@ export default function StatistikClient({
         </div>
       </section>
 
-      </> : <p role="status" className="text-sm text-slate-400">Die regionalen Kennzahlen sind derzeit nicht verfügbar. Der Veranstaltungskalender wird unabhängig geladen.</p>}
+      </> : kpiFallback ?? <p role="status" className="text-sm text-slate-400">Die regionalen Kennzahlen sind derzeit nicht verfügbar. Der Veranstaltungskalender wird unabhängig geladen.</p>}
 
       {/* 6. Section: Kultur- & Veranstaltungskalender (KAMÜ Spotlight & Ried Events) */}
       <section className="bg-slate-900/50 border border-slate-800 rounded-3xl p-6 sm:p-8 space-y-6 shadow-xl relative overflow-hidden">

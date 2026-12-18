@@ -1150,6 +1150,28 @@ export const BASELINE_EVENTS: CulturalEvent[] = [
   },
 ];
 
+const SOCIAL_KPI_FIELDS = [
+  "unemployment_rate", "unemployed_count", "sgb2_recipients", "sgb2_quota_pct",
+  "gp_doctors_per_10k", "specialists_per_10k", "pharmacies_count", "versorgungsgrad_pct",
+  "total_clubs_count", "sports_clubs_count", "cultural_clubs_count",
+  "recycling_rate_percent", "waste_kg_per_capita",
+] as const;
+
+/**
+ * Keeps only municipality summaries that carry at least one measured value.
+ * The publication may be missing (503), malformed or a list of all-null rows;
+ * in each case the page falls back to the official HSL statistics.
+ */
+export function socialKpiSummaries(value: unknown): SocialKpiSummary[] {
+  if (!Array.isArray(value)) return [];
+  return value.filter((entry: unknown): entry is SocialKpiSummary => {
+    if (!entry || typeof entry !== "object") return false;
+    const record = entry as Record<string, unknown>;
+    return typeof record.municipality === "string"
+      && SOCIAL_KPI_FIELDS.some(field => typeof record[field] === "number" && Number.isFinite(record[field]));
+  });
+}
+
 // --- Data Fetchers ---
 
 export async function fetchSocialSummary(): Promise<SocialKpiSummary[]> {
