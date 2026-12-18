@@ -1,0 +1,508 @@
+"""HackTheRied Quest: a puzzle series with one typed answer per quest.
+
+Quest content is only served once ``unlock_at`` has passed. Solutions are kept
+as keyed hashes (see quest_answers), session tokens as SHA-256 digests. Neither
+plain answers nor tokens are ever logged or echoed in error messages.
+"""
+
+import hashlib
+import math
+import secrets
+from datetime import UTC, datetime, timedelta
+from typing import Annotated, Literal
+
+from dependencies import get_db_pool, verify_admin_key
+from endpoints.newsletter import EMAIL_PATTERN
+from fastapi import APIRouter, Depends, Header, HTTPException, Query
+from fastapi.encoders import jsonable_encoder
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel, Field, field_validator
+from quest_answers import answer_hash, answer_secret, matches, normalize
+
+router = APIRouter(tags=["Quest"])
+
+NEWSLETTER_CONSENT_VERSION = "quest-2026-12-v1"
+SESSION_HEADER = "X-Quest-Session"
+SESSION_MAX_AGE = timedelta(days=180)
+MAX_QUEST_NUMBER = 99
+MAX_ANSWER_LENGTH = 200
+# (wrong answers, window, wait) – strictest rule first.
+BRAKE_RULES = (
+    (6, timedelta(minutes=30), timedelta(seconds=300)),
+    (3, timedelta(minutes=10), timedelta(seconds=60)),
+)
+BRAKE_WINDOW = max(rule[1] for rule in BRAKE_RULES)
+
+SessionHeader = Annotated[str | None, Header(alias=SESSION_HEADER)]
+
+
+def utc_now() -> datetime:
+    """Single clock for unlock checks and attempt timestamps (patched in tests)."""
+    return datetime.now(UTC)
+
+
+def email_value(value: str) -> str:
+    normalized = value.strip().lower()
+    if not EMAIL_PATTERN.fullmatch(normalized):
+        raise ValueError("Bitte gib eine gültige E-Mail-Adresse ein.")
+    return normalized
+
+
+def token_digest(token: str) -> str:
+    return hashlib.sha256(token.encode()).hexdigest()
+
+
+class QuestLogin(BaseModel):
+    email: str = Field(min_length=3, max_length=254)
+    age_confirmed: bool
+
+    @field_validator("email")
+    @classmethod
+    def normalize_email(cls, value: str) -> str:
+        return email_value(value)
+
+
+class QuestAnswer(BaseModel):
+    answer: str = Field(min_length=1, max_length=MAX_ANSWER_LENGTH)
+
+
+class QuestDefinitionInput(BaseModel):
+    number: int = Field(ge=1, le=MAX_QUEST_NUMBER)
+    title: str = Field(min_length=1, max_length=200)
+    unlock_at: datetime
+    body_md: str = Field(min_length=1)
+    hint_md: str | None = None
+    answer_label: str = Field(min_length=1, max_length=200)
+    answer_kind: Literal["text", "number"]
+    answers: list[str] = Field(min_length=1, max_length=50)
+    success_md: str | None = None
+
+    @field_validator("unlock_at")
+    @classmethod
+    def require_timezone(cls, value: datetime) -> datetime:
+        if value.tzinfo is None:
+            raise ValueError("unlock_at braucht eine Zeitzone, z.B. +01:00.")
+        return value
+
+    @field_validator("answers")
+    @classmethod
+    def require_answers(cls, value: list[str]) -> list[str]:
+        if any(len(answer) > MAX_ANSWER_LENGTH for answer in value):
+            raise ValueError("Eine Antwort ist länger als 200 Zeichen.")
+        return value
+
+
+class QuestDefinitions(BaseModel):
+    quests: list[QuestDefinitionInput] = Field(min_length=1, max_length=MAX_QUEST_NUMBER)
+
+
+class ParticipantRemoval(BaseModel):
+    email: str = Field(min_length=3, max_length=254)
+
+    @field_validator("email")
+    @classmethod
+    def normalize_email(cls, value: str) -> str:
+        return email_value(value)
+
+
+def require_secret() -> str:
+    secret = answer_secret()
+    if secret is None:
+        raise HTTPException(503, "Die Antwortprüfung ist gerade nicht verfügbar. "
+                                 "Bitte versuche es später noch einmal.")
+    return secret
+
+
+def unauthorized() -> HTTPException:
+    return HTTPException(401, "Bitte melde dich zuerst mit deiner E-Mail-Adresse an.")
+
+
+async def session_participant(conn, token: str | None):
+    """Resolve a session token and refresh last_used_at / last_seen_at."""
+    if not token or len(token) > 256:
+        return None
+    cursor = await conn.execute(
+        """WITH session AS (
+               UPDATE quest_sessions SET last_used_at = now()
+               WHERE token_hash = %s AND last_used_at > now() - %s
+               RETURNING participant_id)
+           UPDATE quest_participants p SET last_seen_at = now()
+           FROM session WHERE p.id = session.participant_id
+           RETURNING p.id, p.email""",
+        (token_digest(token), SESSION_MAX_AGE),
+    )
+    return await cursor.fetchone()
+
+
+async def solved_numbers(conn, participant_id) -> dict[int, datetime]:
+    cursor = await conn.execute(
+        "SELECT quest_number, solved_at FROM quest_solves WHERE participant_id = %s",
+        (participant_id,),
+    )
+    return {row["quest_number"]: row["solved_at"] for row in await cursor.fetchall()}
+
+
+def retry_after_seconds(wrong_times: list[datetime], now: datetime) -> int | None:
+    """Seconds to wait after recent wrong answers, or None when free to answer."""
+    if not wrong_times:
+        return None
+    latest = max(wrong_times)
+    for count, window, wait in BRAKE_RULES:
+        recent = [moment for moment in wrong_times if moment > now - window]
+        if len(recent) >= count:
+            remaining = (latest + wait - now).total_seconds()
+            if remaining > 0:
+                return math.ceil(remaining)
+            return None
+    return None
+
+
+async def recent_wrong_attempts(conn, participant_id, number, now) -> list[datetime]:
+    cursor = await conn.execute(
+        """SELECT attempted_at FROM quest_attempts
+           WHERE participant_id = %s AND quest_number = %s AND NOT correct
+             AND attempted_at > %s
+           ORDER BY attempted_at DESC""",
+        (participant_id, number, now - BRAKE_WINDOW),
+    )
+    return [row["attempted_at"] for row in await cursor.fetchall()]
+
+
+def unknown_quest() -> HTTPException:
+    return HTTPException(404, "Diese Quest gibt es nicht.")
+
+
+def locked_response(unlock_at: datetime) -> JSONResponse:
+    return JSONResponse(
+        status_code=403,
+        content=jsonable_encoder({
+            "detail": "Diese Quest ist noch nicht freigeschaltet. Schau später wieder vorbei!",
+            "unlock_at": unlock_at,
+        }),
+    )
+
+
+@router.post("/quest/login", status_code=201)
+async def login(payload: QuestLogin, pool=Depends(get_db_pool)):
+    if payload.age_confirmed is not True:
+        raise HTTPException(400, "Bitte bestätige, dass du mindestens 16 Jahre alt bist "
+                                 "oder deine Eltern einverstanden sind.")
+    token = secrets.token_urlsafe(32)
+    async with pool.connection() as conn, conn.transaction():
+        cursor = await conn.execute(
+            """INSERT INTO quest_participants (email, age_confirmed)
+               VALUES (%s, true)
+               ON CONFLICT (email) DO UPDATE SET
+                   age_confirmed = true, last_seen_at = now()
+               RETURNING id""",
+            (payload.email,),
+        )
+        participant = await cursor.fetchone()
+        await conn.execute(
+            """INSERT INTO newsletter_subscribers (email, consent_text_version, category)
+               VALUES (%s, %s, 'newsletter')
+               ON CONFLICT (email, category) DO NOTHING""",
+            (payload.email, NEWSLETTER_CONSENT_VERSION),
+        )
+        await conn.execute(
+            "INSERT INTO quest_sessions (token_hash, participant_id) VALUES (%s, %s)",
+            (token_digest(token), participant["id"]),
+        )
+    return {"token": token, "email": payload.email}
+
+
+@router.post("/quest/logout")
+async def logout(session: SessionHeader = None, pool=Depends(get_db_pool)):
+    if not session or len(session) > 256:
+        raise unauthorized()
+    async with pool.connection() as conn:
+        await conn.execute(
+            "DELETE FROM quest_sessions WHERE token_hash = %s", (token_digest(session),)
+        )
+    return {"success": True}
+
+
+@router.get("/quest/me")
+async def me(session: SessionHeader = None, pool=Depends(get_db_pool)):
+    async with pool.connection() as conn:
+        participant = await session_participant(conn, session)
+        if participant is None:
+            raise unauthorized()
+        solved = await solved_numbers(conn, participant["id"])
+    return {
+        "email": participant["email"],
+        "solved": [{"number": n, "solved_at": at} for n, at in sorted(solved.items())],
+    }
+
+
+@router.get("/quest/calendar")
+async def calendar(session: SessionHeader = None, pool=Depends(get_db_pool)):
+    now = utc_now()
+    async with pool.connection() as conn:
+        participant = await session_participant(conn, session)
+        solved = await solved_numbers(conn, participant["id"]) if participant else {}
+        cursor = await conn.execute(
+            "SELECT number, title, unlock_at FROM quest_definitions ORDER BY number"
+        )
+        rows = await cursor.fetchall()
+    quests = []
+    for row in rows:
+        unlocked = row["unlock_at"] <= now
+        quests.append({
+            "number": row["number"],
+            "unlock_at": row["unlock_at"],
+            "unlocked": unlocked,
+            "title": row["title"] if unlocked else None,
+            "solved": row["number"] in solved,
+        })
+    return {"server_time": now, "quests": quests}
+
+
+async def load_quest(conn, number: int):
+    if not 1 <= number <= MAX_QUEST_NUMBER:
+        raise unknown_quest()
+    cursor = await conn.execute(
+        """SELECT number, title, unlock_at, body_md, hint_md, answer_label,
+                  answer_kind, answer_hashes, success_md
+           FROM quest_definitions WHERE number = %s""",
+        (number,),
+    )
+    quest = await cursor.fetchone()
+    if quest is None:
+        raise unknown_quest()
+    return quest
+
+
+@router.get("/quest/{number}")
+async def quest_detail(number: int, session: SessionHeader = None, pool=Depends(get_db_pool)):
+    now = utc_now()
+    async with pool.connection() as conn:
+        quest = await load_quest(conn, number)
+        if quest["unlock_at"] > now:
+            return locked_response(quest["unlock_at"])
+        participant = await session_participant(conn, session)
+        solved = False
+        if participant is not None:
+            cursor = await conn.execute(
+                "SELECT 1 FROM quest_solves WHERE participant_id = %s AND quest_number = %s",
+                (participant["id"], number),
+            )
+            solved = await cursor.fetchone() is not None
+    return {
+        "number": quest["number"],
+        "title": quest["title"],
+        "unlock_at": quest["unlock_at"],
+        "body_md": quest["body_md"],
+        "hint_md": quest["hint_md"],
+        "answer_label": quest["answer_label"],
+        "solved": solved,
+        "success_md": quest["success_md"] if solved else None,
+    }
+
+
+def too_many_attempts(retry_after: int) -> JSONResponse:
+    return JSONResponse(
+        status_code=429,
+        headers={"Retry-After": str(retry_after)},
+        content={
+            "detail": f"Das waren einige falsche Antworten hintereinander. "
+                      f"Bitte warte {retry_after} Sekunden und probiere es dann noch einmal.",
+            "retry_after": retry_after,
+        },
+    )
+
+
+@router.post("/quest/{number}/answer")
+async def answer(
+    number: int,
+    payload: QuestAnswer,
+    session: SessionHeader = None,
+    pool=Depends(get_db_pool),
+):
+    async with pool.connection() as conn:
+        participant = await session_participant(conn, session)
+        if participant is None:
+            raise unauthorized()
+        secret = require_secret()
+        now = utc_now()
+        quest = await load_quest(conn, number)
+        if quest["unlock_at"] > now:
+            return locked_response(quest["unlock_at"])
+        normalized = normalize(payload.answer, quest["answer_kind"])
+        correct = matches(secret, normalized, quest["answer_hashes"])
+        success_md = quest["success_md"] if correct else None
+        async with conn.transaction():
+            # Serialize answers of one participant across API workers.
+            await conn.execute(
+                "SELECT pg_advisory_xact_lock(20261218, (%s::bigint %% 2147483647)::int)",
+                (participant["id"],),
+            )
+            cursor = await conn.execute(
+                "SELECT 1 FROM quest_solves WHERE participant_id = %s AND quest_number = %s",
+                (participant["id"], number),
+            )
+            if await cursor.fetchone() is not None:
+                return {"correct": correct, "already_solved": True,
+                        "success_md": success_md, "retry_after": None}
+            wrong = await recent_wrong_attempts(conn, participant["id"], number, now)
+            waiting = retry_after_seconds(wrong, now)
+            if waiting is not None:
+                return too_many_attempts(waiting)
+            await conn.execute(
+                """INSERT INTO quest_attempts
+                       (participant_id, quest_number, attempted_at, correct, answer_normalized)
+                   VALUES (%s, %s, %s, %s, %s)""",
+                (participant["id"], number, now, correct,
+                 None if correct else normalized[:MAX_ANSWER_LENGTH]),
+            )
+            if correct:
+                await conn.execute(
+                    """INSERT INTO quest_solves (participant_id, quest_number, solved_at, attempts)
+                       SELECT %s, %s, %s, count(*) FROM quest_attempts
+                       WHERE participant_id = %s AND quest_number = %s
+                       ON CONFLICT (participant_id, quest_number) DO NOTHING""",
+                    (participant["id"], number, now, participant["id"], number),
+                )
+                return {"correct": True, "already_solved": False,
+                        "success_md": success_md, "retry_after": None}
+            retry_after = retry_after_seconds([now, *wrong], now)
+    return {"correct": False, "already_solved": False,
+            "success_md": None, "retry_after": retry_after}
+
+
+@router.put("/admin/quest/definitions")
+async def upsert_definitions(
+    payload: QuestDefinitions,
+    _admin: Annotated[str, Depends(verify_admin_key)],
+    pool=Depends(get_db_pool),
+):
+    secret = require_secret()
+    rows = []
+    for quest in payload.quests:
+        normalized = [normalize(item, quest.answer_kind) for item in quest.answers]
+        if any(not item for item in normalized):
+            raise HTTPException(400, f"Quest {quest.number}: Eine Antwort ist leer.")
+        hashes = list(dict.fromkeys(answer_hash(secret, item) for item in normalized))
+        rows.append((quest.number, quest.title, quest.unlock_at, quest.body_md,
+                     quest.hint_md, quest.answer_label, quest.answer_kind, hashes,
+                     quest.success_md))
+    if len({row[0] for row in rows}) != len(rows):
+        raise HTTPException(400, "Jede Quest-Nummer darf nur einmal vorkommen.")
+    async with pool.connection() as conn, conn.transaction():
+        for row in rows:
+            await conn.execute(
+                """INSERT INTO quest_definitions
+                           (number, title, unlock_at, body_md, hint_md, answer_label,
+                            answer_kind, answer_hashes, success_md)
+                       VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
+                       ON CONFLICT (number) DO UPDATE SET
+                           title = EXCLUDED.title,
+                           unlock_at = EXCLUDED.unlock_at,
+                           body_md = EXCLUDED.body_md,
+                           hint_md = EXCLUDED.hint_md,
+                           answer_label = EXCLUDED.answer_label,
+                           answer_kind = EXCLUDED.answer_kind,
+                           answer_hashes = EXCLUDED.answer_hashes,
+                           success_md = EXCLUDED.success_md,
+                           updated_at = now()""",
+                row,
+            )
+    return {"updated": len(rows)}
+
+
+@router.get("/admin/quest/overview")
+async def overview(
+    _admin: Annotated[str, Depends(verify_admin_key)], pool=Depends(get_db_pool)
+):
+    async with pool.connection() as conn:
+        cursor = await conn.execute("SELECT count(*) AS participants FROM quest_participants")
+        participants = (await cursor.fetchone())["participants"]
+        cursor = await conn.execute(
+            """SELECT d.number, d.title, d.unlock_at,
+                      coalesce(s.solves, 0) AS solves,
+                      coalesce(a.attempts, 0) AS attempts,
+                      s.first_solved_at
+               FROM quest_definitions d
+               LEFT JOIN (SELECT quest_number, count(*) AS solves,
+                                 min(solved_at) AS first_solved_at
+                          FROM quest_solves GROUP BY quest_number) s
+                      ON s.quest_number = d.number
+               LEFT JOIN (SELECT quest_number, count(*) AS attempts
+                          FROM quest_attempts GROUP BY quest_number) a
+                      ON a.quest_number = d.number
+               ORDER BY d.number"""
+        )
+        quests = [dict(row) for row in await cursor.fetchall()]
+        cursor = await conn.execute(
+            """SELECT p.email, s.quest_number AS number, s.solved_at, s.attempts
+               FROM quest_solves s JOIN quest_participants p ON p.id = s.participant_id
+               ORDER BY s.solved_at DESC LIMIT 50"""
+        )
+        recent = [dict(row) for row in await cursor.fetchall()]
+    return {"participants": participants, "quests": quests, "recent_solves": recent}
+
+
+@router.get("/admin/quest/participants")
+async def participants(
+    _admin: Annotated[str, Depends(verify_admin_key)], pool=Depends(get_db_pool)
+):
+    async with pool.connection() as conn:
+        cursor = await conn.execute(
+            """SELECT id, email, created_at, last_seen_at
+               FROM quest_participants ORDER BY created_at"""
+        )
+        people = await cursor.fetchall()
+        cursor = await conn.execute(
+            """SELECT participant_id, quest_number AS number, solved_at, attempts
+               FROM quest_solves ORDER BY quest_number"""
+        )
+        solves: dict[int, list[dict]] = {}
+        for row in await cursor.fetchall():
+            solves.setdefault(row["participant_id"], []).append(
+                {"number": row["number"], "solved_at": row["solved_at"],
+                 "attempts": row["attempts"]}
+            )
+    result = []
+    for person in people:
+        own = solves.get(person["id"], [])
+        result.append({
+            "email": person["email"],
+            "created_at": person["created_at"],
+            "last_seen_at": person["last_seen_at"],
+            "solved_count": len(own),
+            "last_solved_at": max((item["solved_at"] for item in own), default=None),
+            "solves": own,
+        })
+    return result
+
+
+@router.get("/admin/quest/wrong-answers")
+async def wrong_answers(
+    _admin: Annotated[str, Depends(verify_admin_key)],
+    number: Annotated[int, Query(ge=1, le=MAX_QUEST_NUMBER)],
+    pool=Depends(get_db_pool),
+):
+    async with pool.connection() as conn:
+        cursor = await conn.execute(
+            """SELECT answer_normalized, count(*) AS count FROM quest_attempts
+               WHERE quest_number = %s AND NOT correct AND answer_normalized IS NOT NULL
+               GROUP BY answer_normalized
+               ORDER BY count DESC, answer_normalized
+               LIMIT 50""",
+            (number,),
+        )
+        rows = await cursor.fetchall()
+    return [dict(row) for row in rows]
+
+
+@router.delete("/admin/quest/participants")
+async def remove_participant(
+    payload: ParticipantRemoval,
+    _admin: Annotated[str, Depends(verify_admin_key)],
+    pool=Depends(get_db_pool),
+):
+    async with pool.connection() as conn:
+        await conn.execute(
+            "DELETE FROM quest_participants WHERE email = %s", (payload.email,)
+        )
+    return {"success": True}

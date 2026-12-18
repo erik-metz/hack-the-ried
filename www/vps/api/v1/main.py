@@ -99,6 +99,7 @@ async def lifespan(app: FastAPI):
                 await conn.execute((Path(__file__).parent / "migrations" / "20261108_qr_codes_to_10.sql").read_text())
                 await conn.execute((Path(__file__).parent / "migrations" / "20261109_gps_tracker.sql").read_text())
                 await conn.execute((Path(__file__).parent / "migrations" / "20261029_registration_categories.sql").read_text())
+                await conn.execute((Path(__file__).parent / "migrations" / "20261218_quest.sql").read_text())
                 await conn.execute((Path(__file__).parent / "migrations" / "20261028_sky_collector.sql").read_text())
                 await conn.execute((Path(__file__).parent / "migrations" / "20261016_reading_export_index.sql").read_text())
                 await ensure_core_ready(conn)

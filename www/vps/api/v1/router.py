@@ -8,11 +8,13 @@ from endpoints import (
     fuel,
     gateways,
     gps_tracker,
+    hackathon,
     map_sensors,
     mcp,
     newsletter,
     pitch,
     qr_scans,
+    quest,
     reference_data,
     satellite,
     satellite_tracking,
@@ -35,6 +37,8 @@ api_router.include_router(gps_tracker.router)
 api_router.include_router(mcp.router)
 api_router.include_router(environment_measurements.router)
 api_router.include_router(newsletter.router)
+api_router.include_router(quest.router)
+api_router.include_router(hackathon.router)
 api_router.include_router(collected.router)
 api_router.include_router(satellite.router)
 api_router.include_router(satellite_tracking.router)
