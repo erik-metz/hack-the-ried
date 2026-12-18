@@ -1,0 +1,18 @@
+{
+  "generated_at": "2026-12-18T21:39:44.428562+00:00",
+  "sample": false,
+  "topic": "water",
+  "start_inclusive": "2026-12-01T00:00:00+00:00",
+  "end_exclusive": "2026-12-18T00:00:00+00:00",
+  "tables": {
+    "entities": 4,
+    "measurement_definitions": 4,
+    "readings": 3577
+  },
+  "format": "parquet",
+  "compression": "zstd",
+  "timestamp_timezone": "UTC",
+  "timestamp_resolution": "microseconds",
+  "exact_numeric_storage": "text",
+  "complete": true
+}
