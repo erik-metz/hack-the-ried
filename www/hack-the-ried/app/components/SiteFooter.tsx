@@ -1,5 +1,6 @@
 import Link from "next/link";
 import Image from "next/image";
+import QuestLaunchGate from "./QuestLaunchGate";
 
 export default function SiteFooter({ compact = false }: { compact?: boolean }) {
   if (compact) {
@@ -8,8 +9,10 @@ export default function SiteFooter({ compact = false }: { compact?: boolean }) {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
           <p className="flex items-center gap-2"><Image src="/icon.png" alt="" width={28} height={28} className="rounded-lg" />HackTheRied · Ehrenamtlich. Offen. Für die Region.</p>
           <nav aria-label="Weiterführende Links" className="flex flex-wrap gap-x-5 gap-y-3">
-            <Link href="/quest" className="hover:text-emerald-300">Quest</Link>
-            <Link href="/hackathon" className="hover:text-emerald-300">Hackathon</Link>
+            <QuestLaunchGate>
+              <Link href="/quest" className="hover:text-emerald-300">Quest</Link>
+              <Link href="/hackathon" className="hover:text-emerald-300">Hackathon</Link>
+            </QuestLaunchGate>
             <a href="mailto:info@kamue.me" className="hover:text-emerald-300">Kontakt</a>
             <Link href="/impressum" className="hover:text-emerald-300">Impressum</Link>
             <Link href="/datenschutz" className="hover:text-emerald-300">Datenschutz</Link>
@@ -49,14 +52,16 @@ export default function SiteFooter({ compact = false }: { compact?: boolean }) {
             <Link href="/" className="hover:text-slate-200 transition-colors">
               Dashboard
             </Link>
-            <span>•</span>
-            <Link href="/quest" className="hover:text-slate-200 transition-colors">
-              Quest
-            </Link>
-            <span>•</span>
-            <Link href="/hackathon" className="hover:text-slate-200 transition-colors">
-              Hackathon
-            </Link>
+            <QuestLaunchGate>
+              <span>•</span>
+              <Link href="/quest" className="hover:text-slate-200 transition-colors">
+                Quest
+              </Link>
+              <span>•</span>
+              <Link href="/hackathon" className="hover:text-slate-200 transition-colors">
+                Hackathon
+              </Link>
+            </QuestLaunchGate>
             <span>•</span>
             <Link href="/regionalatlas" className="hover:text-slate-200 transition-colors">
               Regionalatlas

@@ -5,6 +5,8 @@ import Link from "next/link";
 /** Server-rendered quest teaser; the page revalidates so the open-quest count stays current. */
 export default function QuestBanner({ now }: { now: number }) {
   const state = questBannerState(now);
+  // Surprise for 24 December 14:00: nothing is shown before the first unlock.
+  if (state.phase === "upcoming") return null;
   return (
     <section aria-label="HackTheRied Quest" className="relative overflow-hidden rounded-3xl border border-emerald-400/30 bg-gradient-to-r from-emerald-500/15 via-slate-900 to-sky-500/10 p-5 sm:p-6">
       <Snowflake className="pointer-events-none absolute -right-4 -top-6 size-28 text-sky-200/10" aria-hidden="true" />
@@ -12,9 +14,7 @@ export default function QuestBanner({ now }: { now: number }) {
         <div className="space-y-1.5">
           <p className="text-xs font-semibold uppercase tracking-wider text-emerald-300">HackTheRied Quest</p>
           <p className="text-lg font-bold leading-snug text-slate-50 sm:text-xl">
-            {state.phase === "upcoming"
-              ? "Ab 24.12. um 14 Uhr: HackTheRied Quest – alle zwei Tage eine neue Quest bis zum Hackathon"
-              : `Quest ${state.openCount} von ${state.total} ist offen`}
+            {`Quest ${state.openCount} von ${state.total} ist offen – alle zwei Tage um 14 Uhr kommt eine neue dazu`}
           </p>
           <Link href="/hackathon" className="inline-block text-sm text-slate-300 underline decoration-slate-600 underline-offset-2 hover:text-emerald-300">Hackathon 18.–19.02.2027 – jetzt anmelden</Link>
         </div>

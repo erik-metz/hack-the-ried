@@ -63,6 +63,12 @@ test("banner state before and after the start", () => {
   assert.equal(schedule.questBannerState(schedule.questUnlockMs(29)).openCount, 29);
 });
 
+test("quest and hackathon links stay hidden until 24.12. 14:00", () => {
+  assert.equal(schedule.isQuestLaunched(at("2026-12-24T12:59:59.999Z")), false);
+  assert.equal(schedule.isQuestLaunched(at("2026-12-24T13:00:00Z")), true);
+  assert.equal(schedule.isQuestLaunched(at("2027-02-18T13:00:00Z")), true);
+});
+
 test("unlock dates are formatted in German for Berlin", () => {
   assert.equal(schedule.formatUnlockShort(schedule.questUnlockMs(1)), "Do., 24.12.");
   assert.equal(schedule.formatUnlockShort(schedule.questUnlockMs(29)), "Do., 18.02.");
