@@ -12,6 +12,7 @@ import {
   Database,
   ExternalLink,
   FileText,
+  Gift,
   Layers,
   LayoutGrid,
   Menu,
@@ -106,6 +107,13 @@ const MAIN_NAV_ITEMS: NavItem[] = [
     label: "Offene Daten",
     shortLabel: "Offene Daten",
     icon: Database,
+  },
+  {
+    href: "/quest",
+    label: "Quest",
+    shortLabel: "Quest",
+    icon: Gift,
+    highlight: true,
   },
   {
     href: "/sensor-bauen",
@@ -524,6 +532,28 @@ export default function SiteHeader({
                   )}
                 />
                 <span>Offene Daten</span>
+              </Link>
+
+              {/* HackTheRied Quest */}
+              <Link
+                href="/quest"
+                onClick={() => setMobileOpen(false)}
+                className={cn(
+                  "flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors",
+                  pathname?.startsWith("/quest")
+                    ? "bg-emerald-500/15 text-emerald-400 border border-emerald-500/25 font-semibold"
+                    : "text-emerald-400/95 hover:bg-slate-800/70 hover:text-emerald-300"
+                )}
+              >
+                <Gift
+                  className={cn(
+                    "w-4 h-4 shrink-0",
+                    pathname?.startsWith("/quest")
+                      ? "text-emerald-400"
+                      : "text-emerald-500"
+                  )}
+                />
+                <span>Quest</span>
               </Link>
 
               {/* Sensor bauen */}

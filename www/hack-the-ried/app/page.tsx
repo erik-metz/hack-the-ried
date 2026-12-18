@@ -1,4 +1,5 @@
 import { CORE_TEAM_MEMBERS } from "@/lib/pitchData";
+import { serverRenderTime } from "@/lib/questSchedule";
 import { ArrowDown, ArrowRight, BarChart3, CarFront, CloudSun, Database } from "lucide-react";
 import type { Metadata } from "next";
 import Image from "next/image";
@@ -6,9 +7,12 @@ import Link from "next/link";
 import DashboardClient from "./components/DashboardClient.tsx";
 import SiteFooter from "./components/SiteFooter";
 import NewsletterSignup from "./components/NewsletterSignup";
+import QuestBanner from "./components/QuestBanner";
 import SiteHeader from "./components/SiteHeader";
 
 export const dynamic = "error";
+// Static with ISR: the quest banner counts open quests, which change every two days at 14:00.
+export const revalidate = 300;
 
 export const metadata: Metadata = {
   title: "HackTheRied | Entdecke das Ried in Daten",
@@ -44,11 +48,13 @@ const TOPICS = [
 ];
 
 export default function Home() {
+  const renderedAt = serverRenderTime();
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col font-sans selection:bg-emerald-500 selection:text-slate-950">
       <SiteHeader />
 
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-8 sm:pt-12 pb-14 space-y-12 sm:space-y-16">
+        <QuestBanner now={renderedAt} />
         <section id="hero" aria-labelledby="hero-title" className="relative py-2 sm:py-6">
           <div className="pointer-events-none absolute inset-y-0 right-0 w-1/2 bg-emerald-500/5 blur-3xl" />
           <div className="relative max-w-3xl space-y-5">
