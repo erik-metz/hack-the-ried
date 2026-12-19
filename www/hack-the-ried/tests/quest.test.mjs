@@ -318,3 +318,30 @@ test("referral fields default safely when the backend omits or garbles them", as
   assert.equal(me.body.referral_code, null);
   assert.equal(me.body.referred_count, 0);
 });
+
+test("unsubscribe route only accepts POST with a well-formed token and forwards it", async () => {
+  const harness = routeHarness(() => ({ body: { success: true } }));
+  const route = harness.load("app/api/quest/mail/unsubscribe/route.ts");
+  assert.equal(route.GET, undefined, "no GET handler: link scanners must not unsubscribe");
+  for (const token of ["x", "abc;def".repeat(4), null, 42]) {
+    assert.equal((await route.POST({ json: async () => ({ token }) })).status, 400);
+  }
+  assert.equal(harness.calls.length, 0);
+  const mailToken = "M".repeat(43);
+  const reply = await route.POST({ json: async () => ({ token: mailToken }) });
+  assert.equal(reply.status, 200);
+  assert.equal(reply.body.success, true);
+  assert.match(reply.headers.get("Cache-Control"), /no-store/);
+  assert.equal(harness.calls[0].url, "https://backend.test/api/v1/quest/mail/unsubscribe");
+  assert.equal(harness.calls[0].init.method, "POST");
+  assert.deepEqual(JSON.parse(harness.calls[0].init.body), { token: mailToken });
+  assert.equal(harness.calls[0].init.headers["X-Quest-Session"], undefined);
+});
+
+test("unsubscribe route reports backend failures as 503", async () => {
+  const harness = routeHarness(() => ({ status: 500, body: {} }));
+  const { POST } = harness.load("app/api/quest/mail/unsubscribe/route.ts");
+  assert.equal((await POST({ json: async () => ({ token: "M".repeat(43) }) })).status, 503);
+  const offline = routeHarness(() => { throw new Error("offline"); });
+  assert.equal((await offline.load("app/api/quest/mail/unsubscribe/route.ts").POST({ json: async () => ({ token: "M".repeat(43) }) })).status, 503);
+});
