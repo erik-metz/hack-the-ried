@@ -17,6 +17,7 @@ import hashlib
 import hmac
 import math
 import os
+import re
 import secrets
 from datetime import UTC, datetime, timedelta
 from typing import Annotated, Literal
@@ -51,6 +52,8 @@ LOCK_CLASS = 20261219
 NEW_PARTICIPANT_LOCK = 1
 PREVIEW_KEY_ENV = "QUEST_PREVIEW_KEY"
 PREVIEW_EMAIL = "vorschau@hack-the-ried.invalid"
+# Referral codes from invitation links (?von=<code>); stored ones are 7 characters.
+REFERRAL_PATTERN = re.compile(r"[a-z0-9]{1,12}")
 
 SessionHeader = Annotated[str | None, Header(alias=SESSION_HEADER)]
 
@@ -124,14 +127,28 @@ async def window_wait(conn, table: str, column: str, limit: int,
     return max(1, math.ceil(row["retry_after"]))
 
 
+def referral_value(value: str | None) -> str | None:
+    """A well-formed referral code or None; a broken one never blocks the login."""
+    if value is None:
+        return None
+    value = value.strip().lower()
+    return value if REFERRAL_PATTERN.fullmatch(value) else None
+
+
 class QuestLogin(BaseModel):
     email: str = Field(min_length=3, max_length=254)
     age_confirmed: bool
+    ref: str | None = Field(default=None, max_length=64)
 
     @field_validator("email")
     @classmethod
     def normalize_email(cls, value: str) -> str:
         return email_value(value)
+
+    @field_validator("ref")
+    @classmethod
+    def normalize_ref(cls, value: str | None) -> str | None:
+        return referral_value(value)
 
 
 class QuestAnswer(BaseModel):
@@ -205,10 +222,19 @@ async def session_participant(conn, token: str | None):
                RETURNING participant_id)
            UPDATE quest_participants p SET last_seen_at = now()
            FROM session WHERE p.id = session.participant_id
-           RETURNING p.id, p.email, p.is_preview""",
+           RETURNING p.id, p.email, p.is_preview, p.referral_code""",
         (token_digest(token), SESSION_MAX_AGE),
     )
     return await cursor.fetchone()
+
+
+async def referred_count(conn, participant_id) -> int:
+    cursor = await conn.execute(
+        "SELECT count(*) AS referred FROM quest_participants WHERE referred_by = %s",
+        (participant_id,),
+    )
+    row = await cursor.fetchone()
+    return int(row["referred"]) if row else 0
 
 
 async def solved_numbers(conn, participant_id) -> dict[int, datetime]:
@@ -289,14 +315,18 @@ async def login(payload: QuestLogin, pool=Depends(get_db_pool)):
                                         NEW_PARTICIPANT_LIMIT)
             if waiting is not None:
                 return rate_limited("Gerade melden sich sehr viele Leute neu an.", waiting)
+        # Only a newly created participant is linked to the inviting one; the
+        # own code cannot match because the new row does not exist yet.
+        ref = payload.ref if existing is None and not preview else None
         cursor = await conn.execute(
-            """INSERT INTO quest_participants (email, age_confirmed, is_preview)
-               VALUES (%s, true, %s)
+            """INSERT INTO quest_participants (email, age_confirmed, is_preview, referred_by)
+               VALUES (%s, true, %s, (SELECT id FROM quest_participants
+                                      WHERE referral_code = %s AND NOT is_preview))
                ON CONFLICT (email) DO UPDATE SET
                    age_confirmed = true, last_seen_at = now()
                WHERE quest_participants.is_preview = EXCLUDED.is_preview
-               RETURNING id""",
-            (email, preview),
+               RETURNING id, referral_code""",
+            (email, preview, ref),
         )
         participant = await cursor.fetchone()
         if participant is None:
@@ -319,7 +349,9 @@ async def login(payload: QuestLogin, pool=Depends(get_db_pool)):
         await conn.execute(
             "INSERT INTO quest_logins (participant_id) VALUES (%s)", (participant["id"],)
         )
-    return {"token": token, "email": email, "preview": preview}
+        referred = await referred_count(conn, participant["id"])
+    return {"token": token, "email": email, "preview": preview,
+            "referral_code": participant.get("referral_code"), "referred_count": referred}
 
 
 @router.post("/quest/logout")
@@ -340,10 +372,13 @@ async def me(session: SessionHeader = None, pool=Depends(get_db_pool)):
         if participant is None:
             raise unauthorized()
         solved = await solved_numbers(conn, participant["id"])
+        referred = await referred_count(conn, participant["id"])
     return {
         "email": participant["email"],
         "preview": participant["is_preview"],
         "solved": [{"number": n, "solved_at": at} for n, at in sorted(solved.items())],
+        "referral_code": participant.get("referral_code"),
+        "referred_count": referred,
     }
 
 

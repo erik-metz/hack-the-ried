@@ -5,7 +5,7 @@ from typing import Annotated, Literal
 from dependencies import get_db_pool, verify_admin_key
 from endpoints.quest import LOCK_CLASS, email_value, rate_limited, window_wait
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 router = APIRouter(tags=["Hackathon"])
 NEWSLETTER_CONSENT_VERSION = "hackathon-2027-v1"
@@ -31,6 +31,8 @@ class HackathonRegistration(BaseModel):
     days: Literal["18", "19", "both"]
     parent_consent: bool = False
     consent: bool
+    team_status: Literal["has_team", "looking", "solo"] | None = None
+    team_name: str | None = Field(default=None, max_length=100)
 
     @field_validator("email")
     @classmethod
@@ -45,10 +47,17 @@ class HackathonRegistration(BaseModel):
             raise ValueError("Bitte gib deinen Namen ein.")
         return value
 
-    @field_validator("school", "diet")
+    @field_validator("school", "diet", "team_name")
     @classmethod
     def blank_is_none(cls, value: str | None) -> str | None:
         return optional_text(value)
+
+    @model_validator(mode="after")
+    def team_name_only_with_team(self):
+        # A team name only means something for people who already have a team.
+        if self.team_status != "has_team":
+            self.team_name = None
+        return self
 
 
 class RegistrationRemoval(BaseModel):
@@ -83,8 +92,9 @@ async def register(payload: HackathonRegistration, pool=Depends(get_db_pool)):
                                     waiting)
         await conn.execute(
             """INSERT INTO hackathon_registrations
-                   (email, name, age, school, diet, days, parent_consent)
-               VALUES (%s, %s, %s, %s, %s, %s, %s)
+                   (email, name, age, school, diet, days, parent_consent,
+                    team_status, team_name)
+               VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
                ON CONFLICT (email) DO UPDATE SET
                    name = EXCLUDED.name,
                    age = EXCLUDED.age,
@@ -92,9 +102,11 @@ async def register(payload: HackathonRegistration, pool=Depends(get_db_pool)):
                    diet = EXCLUDED.diet,
                    days = EXCLUDED.days,
                    parent_consent = EXCLUDED.parent_consent,
+                   team_status = EXCLUDED.team_status,
+                   team_name = EXCLUDED.team_name,
                    updated_at = now()""",
             (payload.email, payload.name, payload.age, payload.school, payload.diet,
-             payload.days, payload.parent_consent),
+             payload.days, payload.parent_consent, payload.team_status, payload.team_name),
         )
         await conn.execute(
             """INSERT INTO newsletter_subscribers (email, consent_text_version, category)
@@ -112,7 +124,7 @@ async def list_registrations(
     async with pool.connection() as conn:
         cursor = await conn.execute(
             """SELECT email, name, age, school, diet, days, parent_consent,
-                      created_at, updated_at
+                      team_status, team_name, created_at, updated_at
                FROM hackathon_registrations ORDER BY created_at"""
         )
         rows = await cursor.fetchall()
