@@ -39,7 +39,8 @@ class QuestDatabaseTests(DatabaseCase):
         for name in ("20261027_newsletter_subscribers.sql",
                      "20261029_registration_categories.sql",
                      "20261218_quest.sql", "20261218_quest.sql",
-                     "20261219_quest_preview.sql", "20261219_quest_preview.sql"):
+                     "20261219_quest_preview.sql", "20261219_quest_preview.sql",
+                     "20261220_quest_mail.sql"):
             await self.conn.execute((MIGRATIONS / name).read_text())
         self.conn.row_factory = dict_row
         self.pool = Pool(self.conn)

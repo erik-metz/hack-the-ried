@@ -468,7 +468,7 @@ class ResendClientTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(calls, [("/emails/batch", "key-1")] * 3)
 
     async def test_network_errors_are_retried(self):
-        client, calls, sleeps = self.client([OSError("reset"), (200, '{"id":"x"}', {})])
+        client, _, sleeps = self.client([OSError("reset"), (200, '{"id":"x"}', {})])
         self.assertEqual(await client.send({}), "x")
         self.assertEqual(sleeps, [1])
 
@@ -507,7 +507,7 @@ class ResendClientTests(unittest.IsolatedAsyncioTestCase):
             return Response()
 
         with patch("quest_mailer.urllib.request.urlopen", urlopen):
-            status, body, _ = client._request("/emails", {"a": 1}, "idem")
+            status, _, _ = client._request("/emails", {"a": 1}, "idem")
         request = captured["request"]
         self.assertEqual((status, request.full_url), (200, "https://api.resend.com/emails"))
         self.assertEqual(request.get_header("Authorization"), "Bearer re_k")
@@ -551,7 +551,7 @@ class TemplateTests(unittest.TestCase):
         self.assertIn('<b onclick="x">Füchse & Co</b>', mail["text"])
 
     def test_no_titles_of_locked_quests(self):
-        person_, snap = qm.sample_snapshot()
+        _, snap = qm.sample_snapshot()
         locked = [q.title for q in snap.quests if q.unlock_at > snap.now]
         for _, _, mail in self.render_all():
             for title in locked:

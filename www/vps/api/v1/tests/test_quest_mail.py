@@ -7,6 +7,7 @@ import json
 import os
 import time
 import unittest
+from typing import ClassVar
 from unittest.mock import AsyncMock, patch
 
 from dependencies import get_db_pool, verify_admin_key
@@ -246,7 +247,7 @@ class ReferralTests(unittest.IsolatedAsyncioTestCase):
 
 
 class TeamFieldTests(unittest.IsolatedAsyncioTestCase):
-    BASE = {"email": "kim@example.org", "name": "Kim", "age": 20, "days": "both",
+    BASE: ClassVar[dict] = {"email": "kim@example.org", "name": "Kim", "age": 20, "days": "both",
             "consent": True}
 
     def test_team_fields(self):
