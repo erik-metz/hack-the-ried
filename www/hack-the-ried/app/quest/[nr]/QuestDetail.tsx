@@ -7,6 +7,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import QuestLoginBox from "../QuestLoginBox";
 import QuestMarkdown from "../QuestMarkdown";
+import QuestPreviewNotice from "../QuestPreviewNotice";
 import { useQuestSession } from "../useQuestSession";
 
 interface Quest {
@@ -42,6 +43,8 @@ export default function QuestDetail({ number }: { number: number }) {
   const [revision, setRevision] = useState(0);
   const scheduledUnlock = questUnlockMs(number);
   const sessionKey = session.status === "loggedIn" ? session.email : session.status;
+  // Preview sessions may read quests before their unlock date; only the backend knows that.
+  const preview = session.status === "loggedIn" && session.preview;
 
   useEffect(() => {
     if (sessionKey === "loading") return;
@@ -58,11 +61,12 @@ export default function QuestDetail({ number }: { number: number }) {
       })
       .catch(() => {
         if (controller.signal.aborted) return;
-        // Without the backend the schedule still tells whether the quest is meant to be open.
-        setLoad(Date.now() < scheduledUnlock ? { status: "locked", unlockAt: scheduledUnlock } : { status: "unavailable" });
+        // Without the backend the schedule still tells whether the quest is meant to be open,
+        // except for preview sessions, which must not be shown a lock the backend would lift.
+        setLoad(!preview && Date.now() < scheduledUnlock ? { status: "locked", unlockAt: scheduledUnlock } : { status: "unavailable" });
       });
     return () => controller.abort();
-  }, [number, scheduledUnlock, sessionKey, revision]);
+  }, [number, scheduledUnlock, sessionKey, preview, revision]);
 
   // Reload automatically once a locked quest opens while the page is visible.
   const lockedUntil = load.status === "locked" ? load.unlockAt : null;
@@ -116,7 +120,10 @@ export default function QuestDetail({ number }: { number: number }) {
   const waitSeconds = waitUntil && now !== null ? Math.max(0, Math.ceil((waitUntil - now) / 1000)) : 0;
   const waiting = waitSeconds > 0;
 
-  const backLink = <Link href="/quest" className="inline-flex items-center gap-2 text-sm text-slate-400 hover:text-emerald-300"><ArrowLeft className="size-4" aria-hidden="true" /> Zur Übersicht</Link>;
+  const backLink = <>
+    {session.status === "loggedIn" && session.preview && <QuestPreviewNotice email={session.email} onLogout={logout} />}
+    <Link href="/quest" className="inline-flex items-center gap-2 text-sm text-slate-400 hover:text-emerald-300"><ArrowLeft className="size-4" aria-hidden="true" /> Zur Übersicht</Link>
+  </>;
 
   if (load.status === "loading") {
     return <div className="space-y-6">{backLink}<p role="status" className="flex items-center gap-2 text-slate-400"><Loader2 className="size-4 animate-spin" aria-hidden="true" /> Quest {number} wird geladen …</p></div>;
@@ -222,7 +229,7 @@ export default function QuestDetail({ number }: { number: number }) {
         ) : (
           <div id="answer-title">
             {feedback?.kind === "error" && <p role="alert" className="mb-4 text-sm text-rose-300">{feedback.text}</p>}
-            <QuestLoginBox onLoggedIn={email => { setFeedback(null); loggedIn(email); }} intro="Zum Antworten melde dich mit deiner E-Mail-Adresse an. Lesen kannst du die Quest auch ohne Anmeldung." />
+            <QuestLoginBox onLoggedIn={(email, previewSession) => { setFeedback(null); loggedIn(email, previewSession); }} intro="Zum Antworten melde dich mit deiner E-Mail-Adresse an. Lesen kannst du die Quest auch ohne Anmeldung." />
           </div>
         )}
       </section>

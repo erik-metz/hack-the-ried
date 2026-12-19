@@ -19,6 +19,7 @@ export async function GET(request: NextRequest) {
     return json({
       email: typeof body.email === "string" ? body.email : "",
       solved: Array.isArray(body.solved) ? body.solved : [],
+      preview: body.preview === true,
     });
   } catch {
     return json({ error: UNAVAILABLE }, 503);

@@ -61,6 +61,20 @@ export function pickField(body: Record<string, unknown>, field: string): unknown
   return detail && typeof detail === "object" && !Array.isArray(detail) ? (detail as Record<string, unknown>)[field] : undefined;
 }
 
+/** Friendly text for a backend 429 on login or registration (too many attempts per e-mail or hour). */
+export function tooManyAttemptsMessage(retryAfter: number): string {
+  const wait = retryAfter < 90
+    ? `${retryAfter} ${retryAfter === 1 ? "Sekunde" : "Sekunden"}`
+    : `etwa ${Math.ceil(retryAfter / 60)} Minuten`;
+  return `Gerade gibt es sehr viele Anmeldungen. Bitte warte ${wait} und versuche es dann noch einmal.`;
+}
+
+/** 429 reply with the wait time as body field and Retry-After header. */
+export function tooManyAttempts(response: Response, body: Record<string, unknown>) {
+  const retryAfter = retryAfterSeconds(response, body);
+  return json({ error: tooManyAttemptsMessage(retryAfter), retry_after: retryAfter }, 429, { "Retry-After": String(retryAfter) });
+}
+
 export function retryAfterSeconds(response: Response, body: Record<string, unknown>): number {
   const value = Number(pickField(body, "retry_after") ?? response.headers.get("Retry-After"));
   return Number.isFinite(value) && value > 0 ? Math.ceil(value) : 60;

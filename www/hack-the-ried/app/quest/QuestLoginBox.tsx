@@ -4,7 +4,7 @@ import { Loader2, LogIn, Mail } from "lucide-react";
 import Link from "next/link";
 import { useId, useState } from "react";
 
-export default function QuestLoginBox({ onLoggedIn, intro }: { onLoggedIn: (email: string) => void; intro?: string }) {
+export default function QuestLoginBox({ onLoggedIn, intro }: { onLoggedIn: (email: string, preview: boolean) => void; intro?: string }) {
   const id = useId();
   const [email, setEmail] = useState("");
   const [confirmed, setConfirmed] = useState(false);
@@ -23,7 +23,7 @@ export default function QuestLoginBox({ onLoggedIn, intro }: { onLoggedIn: (emai
       });
       const result = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(result.error || "Die Anmeldung ist fehlgeschlagen.");
-      onLoggedIn(result.email || email.trim().toLowerCase());
+      onLoggedIn(result.email || email.trim().toLowerCase(), result.preview === true);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Die Anmeldung ist fehlgeschlagen.");
     } finally {

@@ -1,4 +1,5 @@
 import { env } from "@/env";
+import { readJson, tooManyAttempts } from "@/lib/questBackend";
 import { validateHackathonRegistration } from "@/lib/questInput";
 import { NextResponse } from "next/server";
 
@@ -31,6 +32,7 @@ export async function POST(request: Request) {
     if (response.status === 400 || response.status === 422) {
       return NextResponse.json({ error: "Bitte prüfe deine Angaben." }, { status: 400, headers });
     }
+    if (response.status === 429) return tooManyAttempts(response, await readJson(response));
     if (!response.ok) return NextResponse.json({ error: UNAVAILABLE }, { status: 503, headers });
     return NextResponse.json({ success: true }, { status: 201, headers });
   } catch {
