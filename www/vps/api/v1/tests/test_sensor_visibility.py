@@ -41,6 +41,16 @@ class SyncStatementTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn("is_hidden IS DISTINCT FROM %s", SYNC_ENTITY_VISIBILITY)
         self.assertNotIn("INSERT", SYNC_ENTITY_VISIBILITY.upper())
 
+    async def test_gateway_projections_are_never_published(self):
+        calls = []
+
+        class Connection:
+            async def execute(self, query, params=None):
+                calls.append((query, params))
+
+        await sync_entity_visibility(Connection(), "ttn-gw-wallstadt-rak7246", False)
+        self.assertEqual(calls, [])
+
     def test_new_entities_without_metadata_default_to_hidden(self):
         self.assertIn("FROM sensor_metadata WHERE id=%s", INHERITED_VISIBILITY)
         self.assertTrue(INHERITED_VISIBILITY.endswith(", TRUE)"))

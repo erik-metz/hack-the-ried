@@ -14,6 +14,18 @@ SYNC_ENTITY_VISIBILITY = """UPDATE entities SET is_hidden=%s, updated_at=NOW()
 INHERITED_VISIBILITY = "COALESCE((SELECT is_hidden FROM sensor_metadata WHERE id=%s), TRUE)"
 
 
+# TTN gateway stations (ttn-gw-*) are legacy projections of the canonical
+# lora:gateway:* entities. Their sensor:* copies stay hidden so MCP and downloads
+# do not list every gateway twice; the map keeps reading sensor_metadata.
+PROJECTION_PREFIXES = ("ttn-gw-",)
+
+
+def is_projection(sensor_id: str) -> bool:
+    return sensor_id.startswith(PROJECTION_PREFIXES)
+
+
 async def sync_entity_visibility(conn, sensor_id: str, is_hidden: bool) -> None:
     """Mirror one station's metadata visibility onto its canonical entity."""
+    if is_projection(sensor_id):
+        return
     await conn.execute(SYNC_ENTITY_VISIBILITY, (is_hidden, sensor_id, is_hidden))
