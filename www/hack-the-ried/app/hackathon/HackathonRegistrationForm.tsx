@@ -14,6 +14,12 @@ const DAY_OPTIONS = [
   { value: "both", label: "Beide Tage" },
 ] as const;
 
+const TEAM_OPTIONS = [
+  { value: "has_team", label: "Ich habe schon ein Team" },
+  { value: "looking", label: "Ich suche noch ein Team" },
+  { value: "solo", label: "Ich mache allein mit" },
+] as const;
+
 export default function HackathonRegistrationForm() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -21,6 +27,8 @@ export default function HackathonRegistrationForm() {
   const [school, setSchool] = useState("");
   const [diet, setDiet] = useState("");
   const [days, setDays] = useState("");
+  const [teamStatus, setTeamStatus] = useState("");
+  const [teamName, setTeamName] = useState("");
   const [parentConsent, setParentConsent] = useState(false);
   const [consent, setConsent] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -44,6 +52,8 @@ export default function HackathonRegistrationForm() {
           school: school || null,
           diet: diet || null,
           days,
+          team_status: teamStatus || null,
+          team_name: teamStatus === "has_team" ? teamName || null : null,
           parent_consent: minor ? parentConsent : false,
           consent,
           website: new FormData(event.currentTarget).get("website"),
@@ -106,6 +116,25 @@ export default function HackathonRegistrationForm() {
             </label>
           ))}
         </div>
+      </fieldset>
+      <fieldset>
+        <legend className={labelClass}>Team</legend>
+        <p className="-mt-0.5 mb-2 text-xs leading-relaxed text-slate-400">Optional. Jedes Teammitglied meldet sich einzeln an. Wer noch kein Team hat, findet beim Hackathon eins – wir helfen dabei.</p>
+        <div className="grid gap-2 sm:grid-cols-3">
+          {TEAM_OPTIONS.map(option => (
+            <label key={option.value} className={`flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border px-4 py-2 text-sm transition-colors ${teamStatus === option.value ? "border-emerald-400 bg-emerald-500/10 text-emerald-200" : "border-slate-700 bg-slate-950/60 text-slate-300 hover:border-slate-500"}`}>
+              <input type="radio" name="team_status" value={option.value} checked={teamStatus === option.value} onChange={() => setTeamStatus(option.value)} className="size-4 shrink-0 accent-emerald-500" />
+              {option.label}
+            </label>
+          ))}
+        </div>
+        {teamStatus === "has_team" && (
+          <div className="mt-3">
+            <label htmlFor="hackathon-team-name" className={labelClass}>Teamname</label>
+            <input id="hackathon-team-name" maxLength={100} value={teamName} onChange={event => setTeamName(event.target.value)} placeholder="optional, damit wir euch zusammen einplanen" className={inputClass} />
+          </div>
+        )}
+        {teamStatus && <button type="button" onClick={() => { setTeamStatus(""); setTeamName(""); }} className="mt-2 text-xs text-slate-400 underline underline-offset-2 hover:text-slate-200">Keine Angabe</button>}
       </fieldset>
       {minor && (
         <label className="flex items-start gap-3 rounded-xl border border-amber-500/30 bg-amber-500/5 p-4 text-sm leading-relaxed text-slate-200">

@@ -1,6 +1,6 @@
 import { isAuthenticated } from "@/lib/adminAuth";
 import { adminBackend, type HackathonRegistrationItem } from "@/lib/adminQuest";
-import { HACKATHON_DAY_LABELS, csvDocument, normalizeEmail } from "@/lib/questInput";
+import { HACKATHON_DAY_LABELS, HACKATHON_TEAM_LABELS, csvDocument, normalizeEmail } from "@/lib/questInput";
 import { NextRequest, NextResponse } from "next/server";
 
 export const dynamic = "force-dynamic";
@@ -15,7 +15,7 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ items, fetched_at: new Date().toISOString() }, { headers });
     }
     const csv = csvDocument(
-      ["Name", "E-Mail", "Alter", "Schule/Organisation", "Essenswünsche/Allergien", "Teilnahme", "Einverständnis der Eltern", "Angemeldet am", "Geändert am"],
+      ["Name", "E-Mail", "Alter", "Schule/Organisation", "Essenswünsche/Allergien", "Teilnahme", "Team", "Teamname", "Einverständnis der Eltern", "Angemeldet am", "Geändert am"],
       items.map(item => [
         item.name,
         item.email,
@@ -23,6 +23,8 @@ export async function GET(request: NextRequest) {
         item.school ?? "",
         item.diet ?? "",
         HACKATHON_DAY_LABELS[item.days] ?? item.days,
+        item.team_status ? HACKATHON_TEAM_LABELS[item.team_status] ?? item.team_status : "keine Angabe",
+        item.team_name ?? "",
         item.age < 18 ? (item.parent_consent ? "ja" : "nein") : "nicht nötig",
         item.created_at ? new Date(item.created_at).toISOString() : "",
         item.updated_at ? new Date(item.updated_at).toISOString() : "",

@@ -1,6 +1,7 @@
 "use client";
 
 import { Loader2, LogIn, Mail } from "lucide-react";
+import { forgetReferral, readReferral } from "@/lib/questReferral";
 import Link from "next/link";
 import { useId, useState } from "react";
 
@@ -19,10 +20,11 @@ export default function QuestLoginBox({ onLoggedIn, intro }: { onLoggedIn: (emai
       const response = await fetch("/api/quest/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, age_confirmed: confirmed }),
+        body: JSON.stringify({ email, age_confirmed: confirmed, ref: readReferral() ?? undefined }),
       });
       const result = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(result.error || "Die Anmeldung ist fehlgeschlagen.");
+      forgetReferral();
       onLoggedIn(result.email || email.trim().toLowerCase(), result.preview === true);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Die Anmeldung ist fehlgeschlagen.");

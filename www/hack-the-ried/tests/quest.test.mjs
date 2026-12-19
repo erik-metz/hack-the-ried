@@ -194,7 +194,7 @@ test("login sets an httpOnly htr_quest cookie with the backend token", async () 
   assert.equal(harness.calls.length, 0);
   const response = await POST({ json: async () => ({ email: "Max@Example.de", age_confirmed: true }) });
   assert.equal(response.status, 201);
-  assert.deepEqual({ ...response.body }, { email: "max@example.de", preview: false });
+  assert.deepEqual({ ...response.body }, { email: "max@example.de", preview: false, referral_code: null, referred_count: 0 });
   assert.equal(JSON.parse(harness.calls[0].init.body).email, "max@example.de");
   const cookie = response.cookieOps[0];
   assert.equal(cookie.name, "htr_quest");
@@ -213,7 +213,8 @@ test("login and me pass the preview flag through and default it to false", async
   const { GET } = harness.load("app/api/quest/me/route.ts");
   const login = await POST({ json: async () => ({ email: "vorschau-xyz@hack-the-ried.de", age_confirmed: true }) });
   assert.equal(login.status, 201);
-  assert.deepEqual({ ...login.body }, { email: "vorschau-xyz@hack-the-ried.de", preview: true });
+  assert.equal(login.body.email, "vorschau-xyz@hack-the-ried.de");
+  assert.equal(login.body.preview, true);
   assert.equal((await GET(request(token))).body.preview, true);
   preview = undefined;
   assert.equal((await POST({ json: async () => ({ email: "max@example.de", age_confirmed: true }) })).body.preview, false);
@@ -272,4 +273,212 @@ test("quest and answer routes leave locks to the backend, even before the schedu
     "https://backend.test/api/v1/quest/29/answer",
   ]);
   assert.ok(harness.calls.every(call => call.init.headers["X-Quest-Session"] === token));
+});
+
+test("referral codes from ?von= links are strict", () => {
+  assert.equal(input.normalizeReferralCode("abc123"), "abc123");
+  assert.equal(input.normalizeReferralCode(" AbC9 "), "abc9");
+  assert.equal(input.normalizeReferralCode("a".repeat(12)), "a".repeat(12));
+  for (const value of ["a".repeat(13), "", "ab-12", "ab 12", "äbc", "<x>", null, undefined, 42]) {
+    assert.equal(input.normalizeReferralCode(value), null, String(value));
+  }
+  const login = { email: "max@example.de", age_confirmed: true };
+  assert.equal(input.validateQuestLogin({ ...login, ref: "Kx7p2m" }).data.ref, "kx7p2m");
+  const invalid = input.validateQuestLogin({ ...login, ref: "../etc" });
+  assert.equal(invalid.ok, true, "an invalid code never blocks the login");
+  assert.equal("ref" in invalid.data, false);
+});
+
+test("login forwards ref to the backend and passes referral fields through login and me", async () => {
+  const harness = routeHarness(url => url.endsWith("/quest/login")
+    ? { status: 201, body: { token, email: "max@example.de", referral_code: "kx7p2m", referred_count: 3 } }
+    : { body: { email: "max@example.de", solved: [], referral_code: "kx7p2m", referred_count: 3 } });
+  const { POST } = harness.load("app/api/quest/login/route.ts");
+  const { GET } = harness.load("app/api/quest/me/route.ts");
+  const login = await POST({ json: async () => ({ email: "max@example.de", age_confirmed: true, ref: "AbC123" }) });
+  assert.equal(login.status, 201);
+  assert.equal(JSON.parse(harness.calls[0].init.body).ref, "abc123");
+  assert.equal(login.body.referral_code, "kx7p2m");
+  assert.equal(login.body.referred_count, 3);
+  const me = await GET(request(token));
+  assert.equal(me.body.referral_code, "kx7p2m");
+  assert.equal(me.body.referred_count, 3);
+
+  await POST({ json: async () => ({ email: "max@example.de", age_confirmed: true, ref: "bad code!" }) });
+  assert.equal("ref" in JSON.parse(harness.calls[2].init.body), false, "invalid codes are not forwarded");
+  // Without a body field, the htr_ref cookie set by the ?von= capture is used.
+  await POST({ headers: new Headers({ cookie: "other=1; htr_ref=zz99" }), json: async () => ({ email: "max@example.de", age_confirmed: true }) });
+  assert.equal(JSON.parse(harness.calls[3].init.body).ref, "zz99");
+});
+
+test("referral fields default safely when the backend omits or garbles them", async () => {
+  const harness = routeHarness(() => ({ body: { email: "max@example.de", solved: [], referral_code: "<script>", referred_count: -2 } }));
+  const { GET } = harness.load("app/api/quest/me/route.ts");
+  const me = await GET(request(token));
+  assert.equal(me.body.referral_code, null);
+  assert.equal(me.body.referred_count, 0);
+});
+
+test("unsubscribe route only accepts POST with a well-formed token and forwards it", async () => {
+  const harness = routeHarness(() => ({ body: { success: true } }));
+  const route = harness.load("app/api/quest/mail/unsubscribe/route.ts");
+  assert.equal(route.GET, undefined, "no GET handler: link scanners must not unsubscribe");
+  for (const token of ["x", "abc;def".repeat(4), null, 42]) {
+    assert.equal((await route.POST({ json: async () => ({ token }) })).status, 400);
+  }
+  assert.equal(harness.calls.length, 0);
+  const mailToken = "M".repeat(43);
+  const reply = await route.POST({ json: async () => ({ token: mailToken }) });
+  assert.equal(reply.status, 200);
+  assert.equal(reply.body.success, true);
+  assert.match(reply.headers.get("Cache-Control"), /no-store/);
+  assert.equal(harness.calls[0].url, "https://backend.test/api/v1/quest/mail/unsubscribe");
+  assert.equal(harness.calls[0].init.method, "POST");
+  assert.deepEqual(JSON.parse(harness.calls[0].init.body), { token: mailToken });
+  assert.equal(harness.calls[0].init.headers["X-Quest-Session"], undefined);
+});
+
+test("unsubscribe route reports backend failures as 503", async () => {
+  const harness = routeHarness(() => ({ status: 500, body: {} }));
+  const { POST } = harness.load("app/api/quest/mail/unsubscribe/route.ts");
+  assert.equal((await POST({ json: async () => ({ token: "M".repeat(43) }) })).status, 503);
+  const offline = routeHarness(() => { throw new Error("offline"); });
+  assert.equal((await offline.load("app/api/quest/mail/unsubscribe/route.ts").POST({ json: async () => ({ token: "M".repeat(43) }) })).status, 503);
+});
+
+test("hackathon team field is optional and validated", () => {
+  const base = { name: "Erika", email: "erika@example.de", age: 19, days: "18", consent: true };
+  const none = input.validateHackathonRegistration(base).data;
+  assert.equal(none.team_status, null);
+  assert.equal(none.team_name, null);
+  assert.equal(input.validateHackathonRegistration({ ...base, team_status: "" }).data.team_status, null);
+  const team = input.validateHackathonRegistration({ ...base, team_status: "has_team", team_name: "  Ried-Hacker " }).data;
+  assert.equal(team.team_status, "has_team");
+  assert.equal(team.team_name, "Ried-Hacker");
+  assert.equal(input.validateHackathonRegistration({ ...base, team_status: "has_team" }).data.team_name, null, "team name stays optional");
+  const looking = input.validateHackathonRegistration({ ...base, team_status: "looking", team_name: "ignoriert" }).data;
+  assert.equal(looking.team_status, "looking");
+  assert.equal(looking.team_name, null, "team name only counts with has_team");
+  assert.equal(input.validateHackathonRegistration({ ...base, team_status: "solo" }).data.team_status, "solo");
+  for (const team_status of ["team", "HAS_TEAM", 1, true]) assert.equal(input.validateHackathonRegistration({ ...base, team_status }).ok, false);
+  assert.equal(input.validateHackathonRegistration({ ...base, team_status: "has_team", team_name: "x".repeat(101) }).ok, false);
+  assert.equal(input.validateHackathonRegistration({ ...base, team_status: "has_team", team_name: 5 }).ok, false);
+});
+
+test("hackathon registration forwards team fields; admin CSV contains them", async () => {
+  const harness = routeHarness(() => ({ status: 201, body: { success: true } }));
+  const { POST } = harness.load("app/api/hackathon-registration/route.ts");
+  const reply = await POST({ json: async () => ({ name: "Erika", email: "erika@example.de", age: 19, days: "both", consent: true, team_status: "has_team", team_name: "Ried-Hacker" }) });
+  assert.equal(reply.status, 201);
+  const sent = JSON.parse(harness.calls[0].init.body);
+  assert.equal(sent.team_status, "has_team");
+  assert.equal(sent.team_name, "Ried-Hacker");
+
+  const admin = adminHarness(() => ({ body: [{ email: "erika@example.de", name: "Erika", age: 19, school: null, diet: null, days: "both", parent_consent: false, team_status: "looking", team_name: null, created_at: "2027-01-02T10:00:00Z", updated_at: null }] }));
+  const { GET } = admin.load("app/api/admin/hackathon/route.ts");
+  admin.auth.ok = true;
+  const csv = await GET(adminRequest("format=csv"));
+  const text = csv.body;
+  assert.match(text, /"Team";"Teamname"/);
+  assert.match(text, /"Sucht ein Team";""/);
+});
+
+function adminHarness(backend) {
+  const calls = [];
+  const auth = { ok: false };
+  class FakeResponse {
+    constructor(body, init = {}) { this.body = body; this.status = init.status ?? 200; this.headers = new Headers(init.headers); }
+    static json(body, init) { return new FakeResponse(body, init); }
+  }
+  const env = { env: { BACKEND_API_URL: "https://backend.test", BACKEND_ADMIN_API_KEY: "admin-secret" } };
+  const fetch = async (url, init) => {
+    calls.push({ url: String(url), init });
+    const { status = 200, body = {} } = backend(String(url), init);
+    return new Response(JSON.stringify(body), { status });
+  };
+  const adminQuest = load("lib/adminQuest.ts", { "@/env": env }, { fetch });
+  const mocks = {
+    "@/lib/adminAuth": { isAuthenticated: async () => auth.ok },
+    "@/lib/adminQuest": adminQuest,
+    "@/lib/questInput": input,
+    "@/lib/questSchedule": schedule,
+    "next/server": { NextResponse: FakeResponse },
+  };
+  return { calls, auth, load: file => load(file, mocks, { fetch, Headers, URLSearchParams }) };
+}
+
+const adminRequest = (query = "", body) => ({ nextUrl: new URL(`https://app.test/api?${query}`), json: async () => body });
+
+test("admin mail routes require the admin session and never reach the backend without it", async () => {
+  const admin = adminHarness(() => ({ body: {} }));
+  const overview = admin.load("app/api/admin/quest/mail/overview/route.ts");
+  const mode = admin.load("app/api/admin/quest/mail/mode/route.ts");
+  const preview = admin.load("app/api/admin/quest/mail/preview/route.ts");
+  const testMail = admin.load("app/api/admin/quest/mail/test/route.ts");
+  const referrals = admin.load("app/api/admin/quest/referrals/route.ts");
+  const replies = [
+    await overview.GET(),
+    await mode.PUT(adminRequest("", { mode: "live" })),
+    await preview.GET(adminRequest("key=w1-share&segment=share")),
+    await testMail.POST(adminRequest("", { key: "w1-share", segment: "share", to: "a@example.de" })),
+    await referrals.GET(),
+  ];
+  for (const reply of replies) {
+    assert.equal(reply.status, 401);
+    assert.match(reply.headers.get("Cache-Control"), /no-store/);
+  }
+  assert.equal(admin.calls.length, 0);
+});
+
+test("admin mail routes validate input and forward with the server-side admin key", async () => {
+  const overviewBody = { mode: "dry-run", api_key_configured: true, webhook_configured: false, campaigns: [], triggered: [], recent: [] };
+  const admin = adminHarness(url => {
+    if (url.includes("/mail/overview")) return { body: overviewBody };
+    if (url.includes("/mail/preview")) return { body: { subject: "Hallo", html: "<p>Hi</p>", text: "Hi" } };
+    if (url.includes("/mail/test")) return { body: { resend_id: "re_1" } };
+    if (url.includes("/referrals")) return { body: [{ email: "a@x.de", referral_code: "aa", referred_count: 1 }, { email: "b@x.de", referral_code: "bb", referred_count: 4 }] };
+    return { body: { success: true } };
+  });
+  admin.auth.ok = true;
+  const overview = await admin.load("app/api/admin/quest/mail/overview/route.ts").GET();
+  assert.equal(overview.status, 200);
+  assert.equal(overview.body.mode, "dry-run");
+  assert.equal(admin.calls[0].url, "https://backend.test/api/v1/admin/quest/mail/overview");
+  assert.equal(admin.calls[0].init.headers.Authorization, "Bearer admin-secret");
+
+  const { PUT } = admin.load("app/api/admin/quest/mail/mode/route.ts");
+  for (const value of ["LIVE", "dry_run", "", null]) assert.equal((await PUT(adminRequest("", { mode: value }))).status, 400);
+  assert.equal(admin.calls.length, 1);
+  assert.equal((await PUT(adminRequest("", { mode: "live" }))).status, 200);
+  assert.equal(admin.calls[1].init.method, "PUT");
+  assert.deepEqual(JSON.parse(admin.calls[1].init.body), { mode: "live" });
+
+  const preview = admin.load("app/api/admin/quest/mail/preview/route.ts");
+  for (const query of ["", "key=../x", "key=w1-share&segment=a%20b", `key=${"a".repeat(70)}`]) assert.equal((await preview.GET(adminRequest(query))).status, 400, query);
+  assert.equal(admin.calls.length, 2);
+  const shown = await preview.GET(adminRequest("key=w1-share&segment=share"));
+  assert.equal(shown.status, 200);
+  assert.deepEqual({ ...shown.body }, { subject: "Hallo", html: "<p>Hi</p>", text: "Hi" });
+  assert.equal(admin.calls[2].url, "https://backend.test/api/v1/admin/quest/mail/preview?key=w1-share&segment=share");
+
+  const testMail = admin.load("app/api/admin/quest/mail/test/route.ts");
+  assert.equal((await testMail.POST(adminRequest("", { key: "w1-share", to: "kein-at" }))).status, 400);
+  assert.equal((await testMail.POST(adminRequest("", { key: "W1 share", to: "a@example.de" }))).status, 400);
+  assert.equal(admin.calls.length, 3);
+  const sent = await testMail.POST(adminRequest("", { key: "w1-share", segment: "share", to: " A@Example.de " }));
+  assert.equal(sent.status, 200);
+  assert.deepEqual(JSON.parse(admin.calls[3].init.body), { key: "w1-share", segment: "share", to: "a@example.de" });
+
+  const referrals = await admin.load("app/api/admin/quest/referrals/route.ts").GET();
+  assert.deepEqual(Array.from(referrals.body.items, item => item.referred_count), [4, 1]);
+});
+
+test("admin test mail passes backend rejections through as readable errors", async () => {
+  const admin = adminHarness(() => ({ status: 503, body: { detail: "RESEND_API_KEY fehlt" } }));
+  admin.auth.ok = true;
+  const reply = await admin.load("app/api/admin/quest/mail/test/route.ts").POST(adminRequest("", { key: "welcome", to: "a@example.de" }));
+  assert.equal(reply.status, 503);
+  assert.match(reply.body.error, /RESEND_API_KEY fehlt/);
+  const overview = await admin.load("app/api/admin/quest/mail/overview/route.ts").GET();
+  assert.equal(overview.status, 503);
 });
