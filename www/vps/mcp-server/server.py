@@ -14,6 +14,7 @@ from uuid import uuid4
 
 import httpx
 from mcp.server import MCPServer
+from mcp.server.mcpserver.exceptions import ToolError
 from mcp.server.transport_security import TransportSecuritySettings
 from mcp.types import ToolAnnotations
 from pydantic import Field
@@ -27,6 +28,42 @@ Days = Annotated[int, Field(ge=1, le=90)]
 Text = Annotated[str, Field(min_length=1, max_length=200)]
 OptionalText = Annotated[str | None, Field(max_length=200)]
 READ_ONLY = ToolAnnotations(readOnlyHint=True, destructiveHint=False, idempotentHint=True, openWorldHint=False)
+
+
+class DataServiceError(ToolError):
+    """An anticipated failure whose message the SDK passes to the model.
+
+    The SDK reports any other exception only as `Error executing tool <name>`.
+    """
+
+
+MESSAGES = {404: 'Public resource not found.', 413: 'Result too large; narrow filters or use archives.',
+    422: 'Invalid filters, range or aggregation; check the dataset contract.',
+    429: 'Data service busy; retry later.', 503: 'Dataset expired, not collected or temporarily unavailable.'}
+
+
+async def failure_message(response):
+    """Explain client errors with the internal API's own messages; never forward server errors."""
+    message = MESSAGES.get(response.status_code, 'Data service temporarily unavailable.')
+    if response.status_code not in {404, 413, 422}:
+        return message
+    try:
+        body = b''
+        async for chunk in response.aiter_bytes():
+            body += chunk
+            if len(body) > 16*1024:
+                return message
+        detail = json.loads(body).get('detail')
+    except (httpx.HTTPError, ValueError, AttributeError):
+        return message
+    if isinstance(detail, str) and detail.strip():
+        text = ' '.join(detail.split())
+        return text if len(text) <= 500 else text[:497] + '...'
+    if isinstance(detail, list):  # Request validation: name the rejected parameters only.
+        names = sorted({str(e['loc'][-1]) for e in detail if isinstance(e, dict) and e.get('loc')})[:10]
+        if names:
+            return f"{message} Rejected parameter(s): {', '.join(names)}."
+    return message
 
 
 class Backend:
@@ -47,25 +84,22 @@ class Backend:
 
     async def get(self, path, **params):
         if self.client is None:
-            raise ValueError('Data service is not ready')
+            raise DataServiceError('Data service is not ready')
         params = {k: str(v).lower() if isinstance(v, bool) else v
                   for k,v in params.items() if v is not None}
         try:
             async with asyncio.timeout(15), self.client.stream('GET', path, params=params) as response:
                 if response.status_code != 200:
-                    messages = {404: 'Public resource not found.', 413: 'Result too large; narrow filters or use archives.',
-                        422: 'Invalid filters, range or aggregation; check the dataset contract.',
-                        429: 'Data service busy; retry later.', 503: 'Dataset expired, not collected or temporarily unavailable.'}
-                    raise ValueError(messages.get(response.status_code, 'Data service temporarily unavailable.'))
+                    raise DataServiceError(await failure_message(response))
                 chunks, size = [], 0
                 async for chunk in response.aiter_bytes():
                     size += len(chunk)
                     if size > 512*1024:
-                        raise ValueError('Result too large; narrow filters or use archives.')
+                        raise DataServiceError('Result too large; narrow filters or use archives.')
                     chunks.append(chunk)
                 return json.loads(b''.join(chunks))
         except (httpx.HTTPError, TimeoutError, json.JSONDecodeError):
-            raise ValueError('Data service temporarily unavailable.') from None
+            raise DataServiceError('Data service temporarily unavailable.') from None
 
 
 backend = Backend()
@@ -92,7 +126,11 @@ mcp = MCPServer('HackTheRied Open Data', version='1.0.0', lifespan=lifespan,
 
 @mcp.tool(annotations=READ_ONLY, structured_output=True)
 async def list_datasets(offset: Offset = 0, limit: Limit = 50) -> dict[str, Any]:
-    """Discover public canonical object types, published datasets, filters and availability. Paginated."""
+    """Discover public canonical object types, published datasets, filters and availability.
+
+    Paginated: limit 1–200 (default 50); larger values are rejected. Follow next_offset until null;
+    a page may hold fewer items than limit when it reaches the 512-KiB result bound.
+    """
     return await backend.get('catalog', offset=offset, limit=limit)
 
 
@@ -152,6 +190,7 @@ async def query_dataset(dataset_id: Text, municipality: OptionalText = None,
 
     For nested objects, section selects an existing JSON field/array path, e.g. tables/0/records or features.
     Pagination then applies to that section; available_sections lists keys of returned objects.
+    Record filters need such an array; unsupported filters are rejected. limit 1–200 (default 50).
     """
     return await backend.get('datasets/data', dataset_id=dataset_id, municipality=municipality,
         municipality_id=municipality_id, year=year, category=category, search=search,
@@ -160,7 +199,10 @@ async def query_dataset(dataset_id: Text, municipality: OptionalText = None,
 
 @mcp.tool(annotations=READ_ONLY, structured_output=True)
 async def list_regional_datasets(offset: Offset = 0, limit: Limit = 50) -> dict[str, Any]:
-    """Discover Regionalatlas: housing, demographics, finance, economy, statistics, events and infrastructure."""
+    """Discover Regionalatlas: housing, demographics, finance, economy, statistics, events and infrastructure.
+
+    Paginated like list_datasets: limit 1–200 (default 50); follow next_offset until null.
+    """
     return await backend.get('catalog', regional=True, offset=offset, limit=limit)
 
 
@@ -168,7 +210,12 @@ async def list_regional_datasets(offset: Offset = 0, limit: Limit = 50) -> dict[
 async def query_regional_data(dataset_id: Text, municipality: OptionalText = None,
     municipality_id: OptionalText = None, year: OptionalText = None,
     section: OptionalText = None, offset: Offset = 0, limit: Limit = 50) -> dict[str, Any]:
-    """Read a discovered Regionalatlas publication. Preserve its statistical reference period."""
+    """Read a discovered Regionalatlas publication. Preserve its statistical reference period.
+
+    municipality/municipality_id filter arrays of records by their municipality fields. For an object
+    publication, first select an array with section (see get_dataset_info available_sections), e.g.
+    stations; unsupported filters are rejected with the matching sections. limit 1–200 (default 50).
+    """
     return await backend.get('datasets/data', dataset_id=dataset_id, municipality=municipality,
         municipality_id=municipality_id, year=year, section=section, offset=offset, limit=limit)
 
@@ -231,7 +278,7 @@ async def ready(request):
     try:
         await backend.get('capabilities')
         return JSONResponse({'status': 'ready'})
-    except ValueError:
+    except DataServiceError:
         return JSONResponse({'status': 'unavailable'}, status_code=503)
 
 

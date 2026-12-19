@@ -81,12 +81,64 @@ def test_backend_refuses_redirects_errors_and_oversized_results():
             async with httpx.AsyncClient(base_url='http://backend-api/',
                 transport=httpx.MockTransport(lambda request, response=response: response)) as c:
                 backend.client = c
-                with pytest.raises(ValueError) as error:
+                with pytest.raises(server.DataServiceError) as error:
                     await backend.get('catalog')
                 assert 'must-not-leak' not in str(error.value)
         return True
 
     assert asyncio.run(run())
+
+
+@pytest.fixture
+def failing_client(monkeypatch):
+    responses = {}
+
+    async def respond(request):
+        status, body = responses.get(request.url.path.rsplit('/', 1)[-1], (200, {'items': [], 'next_offset': None}))
+        return httpx.Response(status, json=body)
+
+    async def open_backend():
+        server.backend.client = httpx.AsyncClient(base_url='http://backend-api/api/v1/internal/mcp/',
+            transport=httpx.MockTransport(respond))
+
+    monkeypatch.setattr(server.backend, 'open', open_backend)
+    monkeypatch.setenv('MCP_ALLOWED_HOSTS', 'testserver')
+    with TestClient(server.create_app()) as client:
+        yield client, responses
+
+
+def test_invalid_filters_return_backend_explanation_not_generic_crash(failing_client):
+    client, responses = failing_client
+    hint = ("Filter municipality applies to records, but this publication is an object. "
+            "Use section='stations' (matching sections: stations).")
+    responses['data'] = (422, {'detail': hint})
+    result = rpc(client, 'tools/call', {'name': 'query_regional_data', 'arguments':
+        {'dataset_id': 'infrastructure/ev-charging', 'municipality': 'Biblis'}}).json()['result']
+    assert result['isError'] is True
+    text = result['content'][0]['text']
+    assert text == f'Error executing tool query_regional_data: {hint}'
+    responses['data'] = (422, {'detail': [{'loc': ['query', 'section'], 'msg': 'bad', 'input': 'x'}]})
+    text = rpc(client, 'tools/call', {'name': 'query_regional_data', 'arguments':
+        {'dataset_id': 'a', 'section': '../x'}}).json()['result']['content'][0]['text']
+    assert 'Rejected parameter(s): section.' in text and '../x' not in text
+    responses['data'] = (503, {'detail': 'password=must-not-leak'})
+    text = rpc(client, 'tools/call', {'name': 'query_regional_data', 'arguments':
+        {'dataset_id': 'a'}}).json()['result']['content'][0]['text']
+    assert text.endswith('Dataset expired, not collected or temporarily unavailable.')
+    assert 'must-not-leak' not in text
+
+
+def test_list_limit_maximum_is_documented_accepted_and_rejected_clearly(failing_client):
+    client, _ = failing_client
+    tools = {t['name']: t for t in rpc(client, 'tools/list').json()['result']['tools']}
+    for name in ('list_datasets', 'list_regional_datasets', 'query_regional_data'):
+        assert tools[name]['inputSchema']['properties']['limit']['maximum'] == 200
+        assert '1–200' in tools[name]['description']
+    result = rpc(client, 'tools/call', {'name': 'list_datasets', 'arguments': {'limit': 200}}).json()['result']
+    assert not result.get('isError'), result
+    result = rpc(client, 'tools/call', {'name': 'list_datasets', 'arguments': {'limit': 201}}).json()['result']
+    assert result['isError'] is True
+    assert 'less than or equal to 200' in result['content'][0]['text']
 
 
 def test_compose_and_nginx_enforce_service_boundary():

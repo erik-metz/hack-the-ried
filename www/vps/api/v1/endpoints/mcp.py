@@ -102,13 +102,17 @@ async def dataset_data(request: Request, pool: Pool,
                 data.pop(field, None)
             return envelope(observations, offset=offset, limit=limit, dataset_id=dataset_id,
                             publication_metadata=data)
-        publication_request = request
-        if section:
-            # Filters target the selected records, not the enclosing object.
+        publication_request, filters = request, request.query_params
+        if dataset_id.startswith('demographics/') and not section:
+            # The publication service maps these municipality filters to domain fields.
+            filters = None
+        else:
+            # Filters target the selected records, not the enclosing object. Applying
+            # them once to the unfiltered records lets unsupported fields be reported.
             query = [(k,v) for k,v in request.query_params.multi_items() if k not in mcp_data.FILTER_FIELDS]
             publication_request = Request({**request.scope, 'query_string': urlencode(query).encode()})
         response = await read_publication(dataset_id, publication_request, BoundPool())
-    return mcp_data.publication_page(response, section=section, filters=request.query_params,
+    return mcp_data.publication_page(response, section=section, filters=filters,
                                      offset=offset, limit=limit)
 
 

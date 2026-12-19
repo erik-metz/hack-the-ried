@@ -21,7 +21,11 @@ an explicit `dimensions_omitted` flag; the measurement ID still identifies the
 exact series. iNaturalist data uses its dedicated publication/privacy boundary.
 Raw source-diagnostic publications are excluded in favour of sanitised diagnostics.
 
-Results are paginated: follow `next_offset` until null. Regional catalogs also
+Results are paginated: follow `next_offset` until null. `limit` is at most 200;
+larger values are rejected with a validation message. A catalog page may hold
+fewer items than `limit` at the 512-KiB result bound (`page_limited_by_size`).
+Anticipated failures (unknown IDs, invalid filters, too large results) return the
+internal API's explanation; server errors stay generic. Regional catalogs also
 list configured publications not collected yet. Missing legacy migrations are
 not silently repaired by reads. Unmigrated canonical history is outside canonical
 queries; existing domain publications retain their configured API read model.

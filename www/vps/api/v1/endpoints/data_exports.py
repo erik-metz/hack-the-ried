@@ -30,6 +30,25 @@ MOBILITY = """(e.entity_type IN ('movement','corridor','road_segment','truck_par
     OR d.metric IN ('traffic_flow','traffic_count','vehicle_count','parking_occupied',
         'parking_free','parking_capacity','parking_occupancy_pct') OR d.metric LIKE 'traffic_%%'
     OR d.source_id IN ('autobahn_api','tomtom_flow','rast_monitor'))"""
+# Old UI projections mirror a physical series that also has a native canonical
+# definition. Export that series once: skip a projection reading (d, r) only if the
+# native series has the identical time, value and quality; unmatched history stays.
+# Same rules as archive-worker/canonical.mjs, plus the WSV gauge, which the
+# environment collector writes as water-gauge:<id> and as legacy sensor <id>.
+NOT_PROJECTION_COPY = """NOT (d.entity_id LIKE 'sensor:%%'
+    AND d.source_id='legacy-sensor:'||substr(d.entity_id,8) AND d.basis='unknown' AND d.dimensions='{}'
+    AND EXISTS (SELECT 1 FROM measurement_definitions nd JOIN readings nr ON nr.measurement_id=nd.id
+        JOIN entities ne ON ne.id=nd.entity_id
+        WHERE nr.observed_at=r.observed_at AND nr.value=r.value AND nr.quality=r.quality
+            AND NOT ne.is_hidden AND ne.metadata->>'legacy_deleted' IS DISTINCT FROM 'true'
+            AND nd.metric=d.metric AND nd.unit=d.unit AND (
+                (nd.entity_id='water-gauge:'||substr(d.entity_id,8) AND nd.source_id='environment-pegel'
+                    AND nd.basis='observed')
+                OR (d.entity_id LIKE 'sensor:ttn-gw-%%' AND d.metric='online_status' AND d.unit='state'
+                    AND nd.entity_id='lora:gateway:'||substr(d.entity_id,15) AND nd.source_id='ttnmapper'
+                    AND nd.basis='observed' AND nd.dimensions='{}')
+                OR (d.entity_id LIKE 'sensor:osem-%%' AND nd.entity_id=d.entity_id
+                    AND nd.source_id=d.source_id AND nd.basis='observed' AND nd.dimensions ? 'sensor_id'))))"""
 TEMPERATURE = """(d.metric ILIKE '%%temperature%%' OR d.metric IN ('temp','air_temp','soil_temp'))"""
 
 ENTITY_COLUMNS = ('id', 'name', 'entity_type', 'metadata')
@@ -168,7 +187,7 @@ def export_queries(topic, start, end):
         scope += ' AND FALSE'
     matching = f"""SELECT d.id FROM measurement_definitions d JOIN entities e ON e.id=d.entity_id
         WHERE {scope} AND EXISTS (SELECT 1 FROM readings r WHERE r.measurement_id=d.id
-            AND r.observed_at >= %s AND r.observed_at < %s)"""
+            AND r.observed_at >= %s AND r.observed_at < %s AND {NOT_PROJECTION_COPY})"""
     queries = [
         ('entities', ENTITY_COLUMNS, f"""SELECT e.id,e.name,e.entity_type,e.metadata FROM entities e
             WHERE EXISTS (SELECT 1 FROM measurement_definitions linked
@@ -177,7 +196,7 @@ def export_queries(topic, start, end):
             f'SELECT * FROM measurement_definitions WHERE id IN ({matching}) ORDER BY id', (start, end)),
         ('readings', READING_COLUMNS, f"""SELECT r.* FROM readings r
             JOIN measurement_definitions d ON d.id=r.measurement_id JOIN entities e ON e.id=d.entity_id
-            WHERE {scope} AND r.observed_at >= %s AND r.observed_at < %s
+            WHERE {scope} AND r.observed_at >= %s AND r.observed_at < %s AND {NOT_PROJECTION_COPY}
             ORDER BY r.observed_at,r.measurement_id""", (start, end)),
     ]
     if topic in {'all', 'mobility', 'roadworks'}:
@@ -309,7 +328,7 @@ async def download_data(
                     JOIN entities e ON e.id=d.entity_id
                     JOIN latest_readings l ON l.measurement_id=d.id
                     JOIN readings r ON r.measurement_id=l.measurement_id AND r.observed_at=l.observed_at
-                    WHERE {PUBLIC} ORDER BY md5(d.id::text) LIMIT %s""", (SAMPLE_SIZE,))).fetchall()
+                    WHERE {PUBLIC} AND {NOT_PROJECTION_COPY} ORDER BY md5(d.id::text) LIMIT %s""", (SAMPLE_SIZE,))).fetchall()
                 if not readings:
                     raise HTTPException(404, 'Für diese Auswahl sind keine öffentlichen Daten im Exportbestand vorhanden.')
                 if check:

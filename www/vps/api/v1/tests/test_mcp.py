@@ -176,6 +176,57 @@ class MCPDatabaseTests(DatabaseCase):
         with self.assertRaises(HTTPException):
             publication_page(Response(json.dumps(data)),filters={'municipality':'Biblis'})
 
+    async def test_municipality_filter_on_object_publication_explains_section(self):
+        now = datetime.now(UTC)
+        await self.conn.execute("INSERT INTO collected_payloads VALUES ('mcp-object','x','application/json',NOW())")
+        for dataset, data in (('infrastructure/ev-charging', {'stations': [
+                {'id': 'a', 'municipality': 'Biblis'}, {'id': 'b', 'municipality': 'Lorch'}],
+                'availability': {'basis': 'unavailable'}}),
+                ('statistics/demographics', {'basis': 'published', 'tables': [
+                    {'title': 'Bevölkerung', 'records': [{'ags': '06431003', 'name': 'Biblis'}]}]})):
+            await self.conn.execute('''INSERT INTO collected_datasets VALUES (%s,'object-source','https://example.org',
+                %s,%s,%s,'mcp-object',%s)''', (dataset, now, now, now+timedelta(days=1), Jsonb(data)))
+        response = await self.get('datasets/data', dataset_id='infrastructure/ev-charging', municipality='Biblis')
+        self.assertEqual(response.status_code, 422, response.text)
+        self.assertIn("section='stations'", response.json()['detail'])
+        response = await self.get('datasets/data', dataset_id='infrastructure/ev-charging',
+                                  section='stations', municipality='biblis')
+        self.assertEqual(response.status_code, 200, response.text)
+        self.assertEqual([row['id'] for row in response.json()['items']], ['a'])
+        response = await self.get('datasets/data', dataset_id='statistics/demographics', municipality='Biblis')
+        self.assertEqual(response.status_code, 422, response.text)
+        self.assertIn('record sections: tables, tables/0/records', response.json()['detail'])
+        response = await self.get('datasets/data', dataset_id='statistics/demographics',
+                                  section='tables/0/records', municipality='Biblis')
+        self.assertEqual(response.status_code, 422, response.text)
+        self.assertIn('record fields: ags, name', response.json()['detail'])
+        response = await self.get('datasets/data', dataset_id='statistics/demographics', section='tables/0/records')
+        self.assertEqual(response.json()['items'], [{'ags': '06431003', 'name': 'Biblis'}])
+
+    async def test_oversized_catalog_page_shrinks_and_pagination_stays_complete(self):
+        from mcp_common import MAX_BYTES, bounded_envelope
+
+        items = [{'id': f'dataset-{n:03}', 'info': 'x' * (MAX_BYTES // 7)} for n in range(30)]
+        seen, offset, pages = [], 0, 0
+        while offset is not None:
+            page = bounded_envelope(items[offset:offset+201], limit=200, offset=offset)
+            self.assertTrue(page['items'])
+            self.assertLessEqual(len(json.dumps(page, ensure_ascii=False).encode()), MAX_BYTES)
+            seen += [item['id'] for item in page['items']]
+            offset, pages = page['next_offset'], pages + 1
+        self.assertEqual(seen, [item['id'] for item in items])
+        self.assertGreater(pages, 1)
+        page = bounded_envelope(items[:10], limit=200)
+        self.assertEqual(page['next_offset'], len(page['items']))
+        self.assertTrue(page['page_limited_by_size'])
+        self.assertIsNone(bounded_envelope(items[:2], limit=200)['next_offset'])
+        with self.assertRaises(HTTPException) as error:
+            bounded_envelope([{'info': 'x' * MAX_BYTES}], limit=200)
+        self.assertEqual(error.exception.status_code, 413)
+        response = await self.get('catalog', limit=200)
+        self.assertEqual(response.status_code, 200, response.text)
+        self.assertIsNone(response.json()['next_offset'])
+
     async def test_publication_catalog_events_and_expiry_share_public_boundary(self):
         now = datetime.now(UTC)
         await self.conn.execute("INSERT INTO collected_payloads VALUES ('mcp-payload','x','application/json',NOW())")

@@ -103,13 +103,18 @@ CREATE INDEX IF NOT EXISTS core_sensor_alias_lookup
  ON measurement_definitions((substr(entity_id,8)),metric,unit)
  WHERE entity_id LIKE 'sensor:%';
 
+-- TTN interval min/max are separate quantities. The old sensor_data stream held
+-- only the window mean; exposing min/max here would let the retired sensor_data
+-- view return a window extreme instead of the mean for the same timestamp.
 CREATE OR REPLACE VIEW core_sensor_aliases AS
  SELECT d.id AS measurement_id,substr(d.entity_id,8) AS sensor_id,d.metric,d.unit,
    d.basis,d.source_id,d.dimensions
  FROM measurement_definitions d WHERE d.entity_id LIKE 'sensor:%'
+   AND COALESCE(d.dimensions->>'statistic','mean')='mean'
  UNION ALL
  SELECT d.id,substr(d.entity_id,8),'PM2.5',d.unit,d.basis,d.source_id,d.dimensions
  FROM measurement_definitions d WHERE d.entity_id LIKE 'sensor:%' AND d.metric='PM25'
+   AND COALESCE(d.dimensions->>'statistic','mean')='mean'
  UNION ALL
  SELECT d.id,'ttn-gw-'||substr(d.entity_id,14),d.metric,d.unit,d.basis,d.source_id,d.dimensions
  FROM measurement_definitions d WHERE d.entity_id LIKE 'lora:gateway:%' AND d.metric='online_status'
