@@ -854,9 +854,10 @@ async def overview(store, settings: Settings, now: Callable[[], datetime] = utc_
 # --- CLI --------------------------------------------------------------------
 
 async def connect():
+    from urllib.parse import quote_plus
+
     import psycopg
     from psycopg.rows import dict_row
-    from urllib.parse import quote_plus
     conninfo = "postgresql://{}:{}@{}:{}/{}".format(
         quote_plus(os.getenv("DB_USER", "")), quote_plus(os.getenv("DB_PASSWORD", "")),
         os.getenv("DB_HOST", "timescaledb"), os.getenv("DB_PORT", "5432"),

@@ -272,13 +272,13 @@ def welcome(ctx: MailContext) -> dict:
         P("Schön, dass du bei der HackTheRied Quest dabei bist! Hier kommt kurz, "
           "wie alles läuft:"),
         Bullets((
-            "Alle zwei Tage um 14 Uhr wird eine neue Quest freigeschaltet – "
-            "bis zum Hackathon im Februar.",
+            ("Alle zwei Tage um 14 Uhr wird eine neue Quest freigeschaltet – "
+             "bis zum Hackathon im Februar."),
             "Alles bleibt offen: Du kannst jede Quest lösen, wann es dir passt.",
             "Kommst du nicht weiter, hilft dir der Tipp-Knopf bei jeder Quest.",
             "KI ist erlaubt – frag ruhig einen Chatbot, wenn du hängst.",
-            "Nach manchen Quests bekommst du einen Baustein. Schreib dir die Bausteine "
-            "auf, du brauchst sie für das Finale.",
+            ("Nach manchen Quests bekommst du einen Baustein. Schreib dir die Bausteine "
+             "auf, du brauchst sie für das Finale."),
         )),
         P("Am besten legst du gleich los:"),
         next_button(ctx),
@@ -313,9 +313,12 @@ def w2_firstweek_all(ctx: MailContext) -> dict:
           f"{quests(ctx.open_count)} gelöst, die bisher freigeschaltet sind. Richtig stark!"),
         P(release_sentence(ctx) + " Bis dahin kannst du in Ruhe durchatmen – "
           "oder in der Übersicht schauen, was du dir notiert hast."),
-        P("Denk daran, deine Bausteine aufzuschreiben. Du brauchst sie für das Finale."),
+        P("Denk daran, deine Bausteine aufzuschreiben. Du brauchst sie für das Finale. "
+          "Und falls du Lust hast: Erzähl Freunden, Familie oder deiner Klasse von der "
+          "Quest – einsteigen kann man jederzeit."),
         Button("Zur Quest-Übersicht", ctx.quest_url),
-        P("Danke, dass du so begeistert dabei bist!"),
+        P("Danke, dass du so begeistert dabei bist! Wir freuen uns auf die nächsten "
+          "Wochen mit dir."),
     ])
 
 
@@ -328,7 +331,8 @@ def w2_firstweek_some(ctx: MailContext) -> dict:
         P("Kommst du nicht weiter? Der Tipp-Knopf bei jeder Quest hilft, und KI ist "
           "ausdrücklich erlaubt."),
         next_button(ctx),
-        P(release_sentence(ctx)),
+        P(release_sentence(ctx) + " Schreib dir unterwegs die Bausteine auf, die du "
+          "nach manchen Quests bekommst – du brauchst sie für das Finale."),
     ])
 
 
@@ -341,7 +345,8 @@ def w2_firstweek_none(ctx: MailContext) -> dict:
         P("Wenn du hängst, hilft der Tipp-Knopf. Und KI darfst du auch benutzen."),
         next_button(ctx),
         P(f"Inzwischen sind {quests(ctx.open_count)} freigeschaltet. Du kannst sie in "
-          "deinem Tempo nachholen."),
+          "deinem Tempo nachholen – ganz ohne Druck. Viele fangen mit einer Quest an und "
+          "merken dann, dass es richtig Spaß macht. Probier es einfach aus!"),
     ])
 
 
@@ -354,7 +359,8 @@ def w3_website_ontrack(ctx: MailContext) -> dict:
         P(open_sentence(ctx) + " " + release_sentence(ctx)),
         next_button(ctx),
         *referral_blocks(ctx),
-        P("Weiter viel Spaß beim Knobeln!"),
+        P("Weiter viel Spaß beim Knobeln! Und denk an deine Bausteine – schreib sie "
+          "dir auf, sobald du einen bekommst."),
     ])
 
 
@@ -364,6 +370,8 @@ def w3_website_behind(ctx: MailContext) -> dict:
           "Ein paar warten noch auf dich – und das ist völlig in Ordnung."),
         P("Alles bleibt offen, bis zum Schluss. Hol in Ruhe auf, wann es dir passt. "
           + open_sentence(ctx)),
+        P("Kommst du nicht weiter, hilft dir der Tipp-Knopf bei jeder Quest, und KI ist "
+          "ausdrücklich erlaubt. Manchmal reicht schon ein frischer Blick am nächsten Tag."),
         next_button(ctx),
         *referral_blocks(ctx),
     ])
@@ -375,9 +383,11 @@ def w3_website_none(ctx: MailContext) -> dict:
           f"gelöst. Inzwischen sind {quests(ctx.open_count)} freigeschaltet – und "
           "alle bleiben offen."),
         P("Quest 1 dauert nur ein paar Minuten und braucht keine Vorkenntnisse. "
-          "Der Tipp-Knopf hilft, und KI ist erlaubt."),
+          "Der Tipp-Knopf hilft, und KI ist erlaubt. Du brauchst nur deinen Browser – "
+          "und vielleicht eine Tasse Tee."),
         next_button(ctx),
         *referral_blocks(ctx),
+        P("Wir freuen uns, wenn du einsteigst!"),
     ])
 
 
@@ -391,7 +401,8 @@ def w4_halftime_ontrack(ctx: MailContext) -> dict:
         P(release_sentence(ctx) + " Bis zum Finale im Februar kommen noch einige "
           "spannende Quests."),
         next_button(ctx),
-        P("Danke, dass du so konsequent dabei bist!"),
+        P("Danke, dass du so konsequent dabei bist! Wenn dir die Quest gefällt, erzähl "
+          "gern anderen davon – einsteigen kann man jederzeit."),
     ])
 
 
@@ -402,7 +413,8 @@ def w4_halftime_behind(ctx: MailContext) -> dict:
         P(open_sentence(ctx) + " Alles bleibt offen – du kannst in Ruhe aufholen."),
         P(bausteine_sentence(ctx)),
         next_button(ctx),
-        P("Kommst du nicht weiter, hilft der Tipp-Knopf. Viel Spaß!"),
+        P("Kommst du nicht weiter, hilft der Tipp-Knopf, und KI ist erlaubt. "
+          "Viel Spaß beim Aufholen!"),
     ])
 
 
@@ -413,6 +425,9 @@ def w4_halftime_none(ctx: MailContext) -> dict:
         P("Fang einfach mit Quest 1 an. Sie dauert nur ein paar Minuten, du brauchst "
           "nur deinen Browser, und KI darfst du auch benutzen."),
         next_button(ctx),
+        P("Kommst du nicht weiter, hilft der Tipp-Knopf bei jeder Quest. Und nach "
+          "manchen Quests bekommst du einen Baustein – schreib ihn dir auf, du brauchst "
+          "ihn für das Finale im Februar."),
         P("Wir freuen uns, wenn du dabei bist!"),
     ])
 
@@ -435,7 +450,7 @@ def w5_backstage_ontrack(ctx: MailContext) -> dict:
           "stark!"),
         *backstage_blocks(),
         next_button(ctx),
-        P(release_sentence(ctx)),
+        P(release_sentence(ctx) + " Viel Spaß beim Blick hinter die Kulissen!"),
     ])
 
 
@@ -445,6 +460,7 @@ def w5_backstage_behind(ctx: MailContext) -> dict:
           + open_sentence(ctx) + " Alles bleibt offen."),
         *backstage_blocks(),
         next_button(ctx),
+        P("Der Tipp-Knopf hilft, wenn du hängst. Viel Spaß!"),
     ])
 
 
@@ -466,9 +482,10 @@ def w6_hackathon_registered(ctx: MailContext) -> dict:
         P("Zu zweit oder zu dritt macht es noch mehr Spaß: Bring doch jemanden mit! "
           "Wer sich über deinen Link anmeldet, kann auch gleich bei der Quest einsteigen:"),
         Box(ctx.referral_link),
-        P("Uhrzeit und weitere Details folgen über den Newsletter. Bis dahin: "
-          + open_sentence(ctx)),
+        P("Uhrzeit und weitere Details folgen über den Newsletter. Bis dahin geht die "
+          "Quest weiter: " + open_sentence(ctx)),
         next_button(ctx),
+        P("Bis bald im KAMÜ!"),
     ])
 
 
@@ -498,7 +515,8 @@ def w7_team_has(ctx: MailContext) -> dict:
         P("Wichtig: Jedes Teammitglied meldet sich bitte einzeln an, damit wir genug "
           "Plätze, Essen und Getränke einplanen können."),
         Button("Zum Anmeldeformular", ctx.hackathon_url),
-        P("Wir freuen uns auf euch!"),
+        P("Uhrzeit und weitere Details zum Ablauf folgen über den Newsletter. Bis dahin "
+          "geht die Quest weiter – sammelt fleißig Bausteine. Wir freuen uns auf euch!"),
     ])
 
 
@@ -512,6 +530,7 @@ def w7_team_looking(ctx: MailContext) -> dict:
           "deinen Link:"),
         Box(ctx.referral_link),
         Button("Infos zum Hackathon", ctx.hackathon_url),
+        P("Uhrzeit und Details folgen über den Newsletter. Wir freuen uns auf dich!"),
     ])
 
 
@@ -523,7 +542,8 @@ def w7_team_solo(ctx: MailContext) -> dict:
           "ein Team bekommst, kannst du das im Anmeldeformular angeben – dann bringen "
           "wir dich mit anderen zusammen."),
         Button("Zum Anmeldeformular", ctx.hackathon_url),
-        P("Wir freuen uns auf dich!"),
+        P("Uhrzeit und weitere Details folgen über den Newsletter. Bis dahin geht die "
+          "Quest weiter – viel Spaß beim Bausteine-Sammeln. Wir freuen uns auf dich!"),
     ])
 
 
@@ -535,7 +555,7 @@ def w7_team_unknown(ctx: MailContext) -> dict:
           "oft spontan vor Ort. Im Anmeldeformular kannst du jetzt angeben, ob du schon "
           "ein Team hast oder noch eins suchst – dann können wir besser planen."),
         Button("Zum Anmeldeformular", ctx.hackathon_url),
-        P("Bis bald im KAMÜ!"),
+        P("Uhrzeit und weitere Details folgen über den Newsletter. Bis bald im KAMÜ!"),
     ])
 
 
@@ -633,7 +653,7 @@ def w10_thanks_active(ctx: MailContext) -> dict:
         *thanks_blocks(ctx),
         P(f"Du selbst hast {quests(ctx.solved_count)} gelöst. Darauf kannst du "
           "stolz sein! Die Quests bleiben noch eine Weile online, falls du nachschauen "
-          "möchtest."),
+          "oder anderen zeigen möchtest, was du geschafft hast."),
         *next_steps(),
         Button("Zur HackTheRied-Website", ctx.site_url),
     ])
@@ -658,8 +678,8 @@ def help_mail(ctx: MailContext) -> dict:
           "schon mal öfter. Hier ein paar Ideen, die oft weiterhelfen:"),
         Bullets((
             "Schau dir den Tipp an: Bei jeder Quest gibt es einen Tipp-Knopf.",
-            "Zeitzone: Viele Daten sind in UTC angegeben, nicht in deutscher Zeit "
-            "(im Winter eine Stunde Unterschied).",
+            ("Zeitzone: Viele Daten sind in UTC angegeben, nicht in deutscher Zeit "
+             "(im Winter eine Stunde Unterschied)."),
             "Komma oder Punkt: Achte darauf, welches Format verlangt ist.",
             "Einheit weglassen: Meist ist nur die Zahl gefragt, ohne „°C“ oder „km“.",
             "Zeitraum: Nimm genau den Zeitraum, der in der Aufgabe steht.",
@@ -679,7 +699,8 @@ def comeback(ctx: MailContext) -> dict:
         P("Keine Sorge: Alles bleibt offen, du kannst jederzeit weitermachen – in "
           "deinem Tempo. Der Tipp-Knopf hilft, wenn du hängst, und KI ist erlaubt."),
         next_button(ctx),
-        P(release_sentence(ctx) + " Wir freuen uns, wenn du wieder vorbeischaust!"),
+        P(release_sentence(ctx) + " Denk an deine Bausteine: Schreib sie dir auf, du "
+          "brauchst sie für das Finale. Wir freuen uns, wenn du wieder vorbeischaust!"),
     ])
 
 

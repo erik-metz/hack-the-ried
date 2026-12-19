@@ -17,6 +17,6 @@ RUN python -c "import rasterio; import numpy; from PIL import Image"
 COPY v1/ ./
 
 # CI uses www/vps/api as context; keep the ASGI module and migrations in /app.
-RUN python -c "import main; import gateway_maintenance; import endpoints.gateways"
+RUN python -c "import main; import gateway_maintenance; import endpoints.gateways; import quest_mailer"
 
 CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8080"]
