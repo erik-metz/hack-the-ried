@@ -67,6 +67,30 @@ def envelope(items, *, limit=None, offset=0, **metadata):
     return result
 
 
+def bounded_envelope(items, *, limit, offset=0, **metadata):
+    """Shorten an oversized page instead of failing; next_offset resumes after it.
+
+    Any limit up to the documented maximum stays valid even if the items grow.
+    Only a single item above the byte bound still raises 413.
+    """
+    try:
+        return envelope(items, limit=limit, offset=offset, **metadata)
+    except HTTPException as error:
+        if error.status_code != 413:
+            raise
+    low, high = 0, min(limit, len(items)) - 1  # Largest fitting prefix lies in [low, high].
+    while low < high:
+        middle = (low + high + 1) // 2
+        try:
+            envelope(items[:middle+1], limit=middle, offset=offset, page_limited_by_size=True, **metadata)
+            low = middle
+        except HTTPException:
+            high = middle - 1
+    if low == 0:
+        raise HTTPException(413, 'Result too large; narrow filters or use archives')
+    return envelope(items[:low+1], limit=low, offset=offset, page_limited_by_size=True, **metadata)
+
+
 @asynccontextmanager
 async def read_connection(pool):
     try:

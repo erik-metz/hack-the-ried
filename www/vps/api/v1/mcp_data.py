@@ -9,6 +9,7 @@ from mcp_common import (
     METADATA_FIELDS,
     PROVENANCE_FIELDS,
     PUBLIC,
+    bounded_envelope,
     envelope,
     public_fields,
     public_url,
@@ -43,7 +44,8 @@ async def catalog(pool, *, regional=False, offset=0, limit=50):
         datasets[p['id']] = {**p, 'kind': 'publication', 'sources': [p['source_id']],
             'availability': 'available' if p['expires_at'] > now else 'expired',
             'tool': 'query_dataset', 'filters': ['municipality','year','category','search'],
-            'info': 'Published snapshot; source_updated_at is not the retrieval time.'}
+            'info': 'Published snapshot; source_updated_at is not the retrieval time. Record filters '
+                    'apply to arrays of records; for objects choose a section (get_dataset_info).'}
     if not regional:
         for kind in kinds:
             key = 'core:' + kind['kind']
@@ -52,7 +54,7 @@ async def catalog(pool, *, regional=False, offset=0, limit=50):
                 'filters': ['entity_type','source_id','metric','search'],
                 'info': 'Canonical public tables only; unmigrated legacy history is not included.'}
     result = [v for k, v in sorted(datasets.items()) if not regional or k.startswith(REGIONAL)]
-    return envelope(result[offset:offset+limit+1], limit=limit, offset=offset,
+    return bounded_envelope(result[offset:offset+limit+1], limit=limit, offset=offset,
         coverage='Public canonical tables and registered publications; no automatic history backfill.',
         license_notice='Original source terms apply; see source_id and /quellen.')
 
@@ -163,6 +165,36 @@ async def publication_info(pool, dataset_id):
                                 'sources': MANIFEST[dataset_id]}])
 
 
+def record_sections(data, path=(), depth=4, found=None):
+    """Paths of arrays of records inside an object publication, for error guidance."""
+    found = [] if found is None else found
+    if len(found) >= 12 or depth < 0:
+        return found
+    if isinstance(data, list):
+        if path and data and all(isinstance(row, dict) for row in data[:20]):
+            found.append(('/'.join(path), data))
+        for index, row in enumerate(data[:3]):
+            if isinstance(row, (dict, list)):
+                record_sections(row, (*path, str(index)), depth-1, found)
+    elif isinstance(data, dict):
+        for key, value in data.items():
+            if isinstance(value, (dict, list)):
+                record_sections(value, (*path, str(key)), depth-1, found)
+    return found
+
+
+def record_fields(rows):
+    return {key for row in rows if isinstance(row, dict) for key in row}
+
+
+def supports_filter(fields, name):
+    if name == 'search':
+        return bool({'title', 'description'} & fields)
+    if name == 'year':
+        return bool({'year', 'fiscal_year'} & fields)
+    return name in fields
+
+
 def publication_page(response, *, section=None, filters=None, offset=0, limit=50):
     # Only consume output of the shared PUBLIC publication service. This preserves
     # domain-specific expiry, privacy and canonical read-model decisions.
@@ -178,8 +210,24 @@ def publication_page(response, *, section=None, filters=None, offset=0, limit=50
             else:
                 raise HTTPException(404, 'Public data section not found')
     filters = {k:v for k,v in (filters or {}).items() if k in FILTER_FIELDS and v}
-    if isinstance(data, dict) and any(k != 'year' for k in filters):
-        raise HTTPException(422, 'Select an array section before applying record filters')
+    record_filters = sorted(k for k in filters if k != 'year')
+    if isinstance(data, dict) and record_filters:
+        # Name sections whose records actually carry the requested fields.
+        sections = record_sections(data, (section,) if section else ())
+        usable = [path for path, rows in sections
+                  if all(supports_filter(record_fields(rows), k) for k in record_filters)]
+        hint = (f"Use section={usable[0]!r} (matching sections: {', '.join(usable[:5])})." if usable
+                else 'No array section of this publication has these fields'
+                + (f"; record sections: {', '.join(path for path, _ in sections[:5])}." if sections else '.'))
+        raise HTTPException(422, f"Filter {', '.join(record_filters)} applies to records, but this "
+                            f'publication is an object. {hint}')
+    if isinstance(data, list) and filters:
+        # A filter on a field the records do not have would silently match nothing.
+        fields = record_fields(data)
+        unsupported = [k for k in sorted(filters) if data and not supports_filter(fields, k)]
+        if unsupported:
+            raise HTTPException(422, f"Filter {', '.join(unsupported)} is not available for these records; "
+                                f"record fields: {', '.join(sorted(fields)[:20])}.")
     if filters:
         data = filtered(data, filters)
     result = data if isinstance(data, list) else [data]
