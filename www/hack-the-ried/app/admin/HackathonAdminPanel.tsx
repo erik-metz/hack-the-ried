@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { downloadCsv, formatBerlin } from "./adminDownload";
 
 const DAY_LABELS: Record<string, string> = { "18": "18.02.", "19": "19.02.", both: "beide Tage" };
+const TEAM_LABELS: Record<string, string> = { has_team: "hat Team", looking: "sucht Team", solo: "allein" };
 
 export default function HackathonAdminPanel() {
   const [revision, setRevision] = useState(0);
@@ -76,13 +77,13 @@ export default function HackathonAdminPanel() {
         {error && <p role="alert" className="mt-4 text-sm text-rose-300">{error}</p>}
         {!data && !error && <p role="status" className="mt-4 text-sm text-slate-400">Anmeldungen werden geladen …</p>}
         {data && <>
-          <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
-            {[["Anmeldungen", items.length], ["Am 18.02.", count("18")], ["Am 19.02.", count("19")], ["Unter 18", items.filter(item => item.age < 18).length]].map(([label, value]) => <div key={label} className="rounded-xl bg-slate-950/60 p-3 sm:p-4"><p className="text-xs text-slate-400">{label}</p><p className="mt-1 text-2xl font-bold text-slate-100 sm:text-3xl">{value}</p></div>)}
+          <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+            {[["Anmeldungen", items.length], ["Am 18.02.", count("18")], ["Am 19.02.", count("19")], ["Unter 18", items.filter(item => item.age < 18).length], ["Suchen ein Team", items.filter(item => item.team_status === "looking").length]].map(([label, value]) => <div key={label} className="rounded-xl bg-slate-950/60 p-3 sm:p-4"><p className="text-xs text-slate-400">{label}</p><p className="mt-1 text-2xl font-bold text-slate-100 sm:text-3xl">{value}</p></div>)}
           </div>
           <div className="mt-5 max-h-[32rem] overflow-auto rounded-xl border border-slate-800">
             <table className="w-full text-left text-sm">
               <caption className="sr-only">Hackathon-Anmeldungen, Zeitangaben in Europe/Berlin</caption>
-              <thead className="bg-slate-950 text-slate-400"><tr>{["Name", "E-Mail", "Alter", "Schule/Organisation", "Essen/Allergien", "Teilnahme", "Eltern", "Angemeldet", ""].map(title => <th key={title} scope="col" className="whitespace-nowrap p-3">{title}</th>)}</tr></thead>
+              <thead className="bg-slate-950 text-slate-400"><tr>{["Name", "E-Mail", "Alter", "Schule/Organisation", "Essen/Allergien", "Teilnahme", "Team", "Eltern", "Angemeldet", ""].map(title => <th key={title} scope="col" className="whitespace-nowrap p-3">{title}</th>)}</tr></thead>
               <tbody className="divide-y divide-slate-800">
                 {[...items].sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at)).map(item => <tr key={item.email}>
                   <td className="min-w-32 p-3 text-slate-100">{item.name}</td>
@@ -91,11 +92,12 @@ export default function HackathonAdminPanel() {
                   <td className="min-w-32 p-3 text-slate-300">{item.school || "—"}</td>
                   <td className="min-w-40 p-3 text-slate-300">{item.diet || "—"}</td>
                   <td className="whitespace-nowrap p-3">{DAY_LABELS[item.days] ?? item.days}</td>
+                  <td className="min-w-28 p-3 text-slate-300">{item.team_status ? TEAM_LABELS[item.team_status] ?? item.team_status : "—"}{item.team_name && <span className="block text-xs text-emerald-300">{item.team_name}</span>}</td>
                   <td className="p-3">{item.age < 18 ? (item.parent_consent ? "ja" : "fehlt") : "—"}</td>
                   <td className="whitespace-nowrap p-3 text-slate-400">{formatBerlin(item.created_at)}</td>
                   <td className="p-3"><button type="button" onClick={() => remove(item.email)} disabled={busy} aria-label={`Anmeldung von ${item.email} löschen`} className="inline-flex items-center rounded-lg border border-rose-500/30 p-2 text-rose-300 hover:bg-rose-500/10 disabled:opacity-50"><Trash2 className="size-4" aria-hidden="true" /></button></td>
                 </tr>)}
-                {items.length === 0 && <tr><td colSpan={9} className="p-6 text-center text-slate-400">Noch keine Anmeldungen.</td></tr>}
+                {items.length === 0 && <tr><td colSpan={10} className="p-6 text-center text-slate-400">Noch keine Anmeldungen.</td></tr>}
               </tbody>
             </table>
           </div>
