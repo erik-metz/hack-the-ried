@@ -36,7 +36,11 @@ unterbrochener Download muss erneut gestartet werden. Die Browseroberfläche lä
 das ZIP direkt über die native Downloadfunktion, ohne die ganze Datei zuerst
 als Blob im Arbeitsspeicher zu sammeln. `check=true` prüft zuvor die Verfügbarkeit
 und liefert JSON statt eines ZIPs. Ausgeblendete und gelöschte Stationen werden
-gefiltert, Dezimalwerte ohne Float-Konvertierung exportiert. CSV-Text mit
+gefiltert, Dezimalwerte ohne Float-Konvertierung exportiert. Alte UI-Projektionen
+(`legacy-sensor:*`) einer Messreihe mit eigener kanonischer Definition – Pegel
+`water-gauge:*`, TTN-Gateways und senseBox-Kanäle – werden nicht doppelt exportiert:
+Ein Projektionswert entfällt nur, wenn die kanonische Reihe denselben Zeitpunkt,
+Wert und dieselbe Qualität hat. Ältere oder abweichende Projektionswerte bleiben erhalten. CSV-Text mit
 Formelzeichen wird für Tabellenprogramme mit einem Apostroph geschützt.
 
 ## Veröffentlichung

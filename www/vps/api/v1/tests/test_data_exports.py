@@ -168,6 +168,41 @@ class ExportDatabaseTests(DatabaseCase):
                 self.assertEqual(manifest['topic'], topic)
                 self.assertNotIn('traffic_incidents.csv', tables)
 
+    async def test_gauge_legacy_projection_is_exported_once_as_canonical_series(self):
+        # The environment collector writes the WSV gauge both as water-gauge:<id>
+        # (canonical) and as legacy sensor <id>, which the core mirrors as legacy-sensor:<id>.
+        await self.conn.execute("INSERT INTO sensor_metadata(id,friendly_name) VALUES ('pegel-rhein-worms','Pegel Worms')")
+        await self.conn.execute("""INSERT INTO entities(id,name,entity_type) VALUES
+            ('sensor:pegel-rhein-worms','Pegel Worms (Rhein)','sensor'),('water-gauge:pegel-rhein-worms','WORMS','water_gauge')""")
+        native = """SELECT write_measurement('water-gauge:pegel-rhein-worms','water_level','m','environment-pegel',
+            'observed','{"datum":"source_defined"}',%s,%s::numeric,%s,'{}','valid',NULL,NULL,'instantaneous')"""
+        legacy = """SELECT write_measurement('sensor:pegel-rhein-worms','water_level','m',
+            'legacy-sensor:pegel-rhein-worms','unknown','{}',%s,%s::numeric,%s,'{}','valid',NULL,NULL,'unknown')"""
+        for statement, time, value in ((native, '2030-01-15T00:00:00Z', '1.02'), (legacy, '2030-01-15T00:00:00Z', '1.020'),
+                                       (native, '2030-01-15T00:15:00Z', '1.03'), (legacy, '2030-01-15T00:15:00Z', '1.03'),
+                                       (legacy, '2030-01-14T23:45:00Z', '1.01'),   # Older legacy-only history.
+                                       (native, '2030-01-15T00:30:00Z', '1.04'), (legacy, '2030-01-15T00:30:00Z', '1.05')):
+            await self.conn.execute(statement, (time, value, time))
+        tables, _ = await self.unzip(await download_data(topic='water', sample=False,
+            start=date(2030, 1, 15), end=date(2030, 1, 15), pool=self.pool))
+        definitions = {row['id']: row['entity_id'] for row in tables['measurement_definitions.csv']}
+        readings = [(definitions[r['measurement_id']], r['observed_at'][11:16], r['value']) for r in tables['readings.csv']]
+        self.assertEqual(readings, [('water-gauge:pegel-rhein-worms', '00:00', '1.02'),
+            ('water-gauge:pegel-rhein-worms', '00:15', '1.03'),
+            # A conflicting projection is not silently dropped.
+            ('water-gauge:pegel-rhein-worms', '00:30', '1.04'), ('sensor:pegel-rhein-worms', '00:30', '1.05')])
+        tables, _ = await self.unzip(await download_data(topic='water', sample=False,
+            start=date(2030, 1, 14), end=date(2030, 1, 14), pool=self.pool))
+        self.assertEqual([r['value'] for r in tables['readings.csv']], ['1.01'])
+        self.assertEqual([r['id'] for r in tables['entities.csv']], ['sensor:pegel-rhein-worms'])
+        await self.conn.execute("DELETE FROM readings WHERE observed_at IN ('2030-01-15T00:30:00Z','2030-01-14T23:45:00Z')")
+        tables, _ = await self.unzip(await download_data(topic='water', sample=False,
+            start=date(2030, 1, 14), end=date(2030, 1, 15), pool=self.pool))
+        self.assertEqual([r['id'] for r in tables['entities.csv']], ['water-gauge:pegel-rhein-worms'])
+        self.assertEqual(len(tables['measurement_definitions.csv']), 1)
+        tables, _ = await self.unzip(await download_data(sample=True, pool=self.pool))
+        self.assertEqual({r['entity_id'] for r in tables['measurement_definitions.csv']}, {'water-gauge:pegel-rhein-worms'})
+
     async def test_full_export_streams_every_batch_without_a_row_limit(self):
         await self.reading('a')
         definition = (await (await self.conn.execute('SELECT id FROM measurement_definitions')).fetchone())['id']
