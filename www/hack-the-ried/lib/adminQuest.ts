@@ -40,8 +40,52 @@ export interface HackathonRegistrationItem {
   diet: string | null;
   days: "18" | "19" | "both";
   parent_consent: boolean;
+  team_status?: "has_team" | "looking" | "solo" | null;
+  team_name?: string | null;
   created_at: string;
   updated_at: string | null;
+}
+
+export type QuestMailMode = "off" | "dry-run" | "live";
+export type QuestMailCampaignStatus = "upcoming" | "due" | "done" | "expired";
+
+export interface QuestMailCampaign {
+  key: string;
+  title: string;
+  send_at: string;
+  status: QuestMailCampaignStatus;
+  segments: { segment: string; count: number }[];
+  sent: number;
+  failed: number;
+  skipped: number;
+}
+
+export interface QuestMailOverview {
+  mode: QuestMailMode;
+  api_key_configured: boolean;
+  webhook_configured: boolean;
+  campaigns: QuestMailCampaign[];
+  triggered: { key: string; sent_total: number }[];
+  recent: { email: string; mail_key: string; segment: string | null; status: string; created_at: string }[];
+}
+
+export interface QuestMailPreview {
+  subject: string;
+  html: string;
+  text: string;
+}
+
+export interface QuestReferralItem {
+  email: string;
+  referral_code: string | null;
+  referred_count: number;
+}
+
+/** Carries the backend status so routes can tell validation errors from outages. */
+export class AdminBackendError extends Error {
+  constructor(path: string, readonly status: number, readonly detail: string | null = null) {
+    super(`Admin backend ${path} answered ${status}`);
+  }
 }
 
 export async function adminBackend<T>(path: string, init: { method?: string; body?: unknown } = {}): Promise<T> {
@@ -55,6 +99,15 @@ export async function adminBackend<T>(path: string, init: { method?: string; bod
     cache: "no-store",
     signal: AbortSignal.timeout(8000),
   });
-  if (!response.ok) throw new Error(`Admin backend ${path} answered ${response.status}`);
+  if (!response.ok) {
+    let detail: string | null = null;
+    try {
+      const body = await response.json();
+      if (typeof body?.detail === "string") detail = body.detail.slice(0, 300);
+    } catch {
+      // No JSON body.
+    }
+    throw new AdminBackendError(path, response.status, detail);
+  }
   return response.status === 204 ? (undefined as T) : response.json();
 }

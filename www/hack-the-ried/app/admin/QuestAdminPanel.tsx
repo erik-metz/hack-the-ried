@@ -1,6 +1,6 @@
 "use client";
 
-import type { QuestOverview, QuestParticipant, WrongAnswer } from "@/lib/adminQuest";
+import type { QuestOverview, QuestParticipant, QuestReferralItem, WrongAnswer } from "@/lib/adminQuest";
 import { ChevronDown, Download, RefreshCw, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { downloadCsv, formatBerlin } from "./adminDownload";
@@ -30,6 +30,7 @@ export default function QuestAdminPanel() {
   const overview = useAdminJson<QuestOverview & { fetched_at: string }>("/api/admin/quest/overview", revision);
   const participants = useAdminJson<{ items: QuestParticipant[]; fetched_at: string }>("/api/admin/quest/participants", revision);
   const wrong = useAdminJson<{ number: number; items: WrongAnswer[] }>(`/api/admin/quest/wrong-answers?number=${wrongNumber}`, revision);
+  const referrals = useAdminJson<{ items: QuestReferralItem[]; fetched_at: string }>("/api/admin/quest/referrals", revision);
   const participantCount = overview?.data?.participants ?? participants?.data?.items.length ?? 0;
   const now = overview?.data ? Date.parse(overview.data.fetched_at) : 0;
 
@@ -137,6 +138,28 @@ export default function QuestAdminPanel() {
             </tbody>
           </table>
         </div>}
+      </div>
+
+      <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5 sm:p-6">
+        <h3 className="font-semibold text-slate-100">Einladungen</h3>
+        <p className="mt-1 text-sm text-slate-400">Wer hat über den persönlichen Link (<span className="font-mono">/quest?von=…</span>) andere zur Quest gebracht? Nur intern sichtbar.</p>
+        {referrals?.error && <p role="alert" className="mt-4 text-sm text-rose-300">{referrals.error}</p>}
+        {!referrals && <p role="status" className="mt-4 text-sm text-slate-400">Einladungen werden geladen …</p>}
+        {referrals?.data && (() => {
+          const inviting = referrals.data.items.filter(item => item.referred_count > 0);
+          return <>
+            <p className="mt-3 text-sm text-slate-300">{inviting.reduce((sum, item) => sum + item.referred_count, 0)} Teilnehmende kamen über {inviting.length} Einladungslinks.</p>
+            <div className="mt-3 max-h-96 overflow-auto rounded-xl border border-slate-800">
+              <table className="w-full text-left text-sm">
+                <thead className="bg-slate-950 text-slate-400"><tr><th scope="col" className="p-3">E-Mail</th><th scope="col" className="p-3">Code</th><th scope="col" className="p-3 text-right">Eingeladen</th></tr></thead>
+                <tbody className="divide-y divide-slate-800">
+                  {inviting.map(item => <tr key={item.email}><td className="break-all p-3 text-slate-200">{item.email}</td><td className="p-3 font-mono text-xs text-slate-400">{item.referral_code ?? "—"}</td><td className="p-3 text-right font-semibold tabular-nums text-emerald-300">{item.referred_count}</td></tr>)}
+                  {inviting.length === 0 && <tr><td colSpan={3} className="p-6 text-center text-slate-400">Noch niemand kam über einen Einladungslink.</td></tr>}
+                </tbody>
+              </table>
+            </div>
+          </>;
+        })()}
       </div>
 
       <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5 sm:p-6">

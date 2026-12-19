@@ -15,6 +15,7 @@ import {
   Presentation,
   Radio,
   RefreshCw,
+  Send,
   Server,
   Shield,
 } from "lucide-react";
@@ -26,6 +27,7 @@ import SiteFooter from "../components/SiteFooter";
 import NewsletterAdminPanel from "./NewsletterAdminPanel";
 import QrScansAdminPanel from "./QrScansAdminPanel";
 import QuestAdminPanel from "./QuestAdminPanel";
+import QuestMailAdminPanel from "./QuestMailAdminPanel";
 import HackathonAdminPanel from "./HackathonAdminPanel";
 
 const GpsTrackerMap = dynamic(() => import("./GpsTrackerMap"), { ssr: false, loading: () => <p role="status">GPS-Karte wird geladen…</p> });
@@ -35,6 +37,7 @@ const sections = [
   { id: "newsletter", label: "Anmeldungen", icon: Mail },
   { id: "qr", label: "QR-Scans", icon: QrCode },
   { id: "quest", label: "Quest", icon: Gift },
+  { id: "mail", label: "E-Mails", icon: Send },
   { id: "hackathon", label: "Hackathon", icon: Users },
   { id: "gps", label: "GPS & Reichweite", icon: MapPin },
 ] as const;
@@ -263,6 +266,7 @@ export default function AdminClientGate({
             <Link href="/admin/gateways" className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5 hover:border-emerald-500/50"><Server className="mb-3 size-5 text-emerald-400" /><span className="font-semibold">Gateway-Betrieb öffnen →</span><p className="mt-1 text-sm text-slate-400">Betriebszustand, Messwerte und Verläufe.</p></Link>
           </div>}
           {section === "quest" && <QuestAdminPanel />}
+          {section === "mail" && <QuestMailAdminPanel />}
           {section === "hackathon" && <HackathonAdminPanel />}
           {section === "gps" && <section aria-labelledby="gps-title" className="space-y-5"><div><h2 id="gps-title" className="text-xl font-semibold">GPS-Reichweitentest & Gateway-Abdeckung</h2><p className="mt-1 text-sm text-slate-400">Empfang der 5-Minuten-Pakete über eigene und öffentliche TTN-Gateways.</p></div><GpsTrackerMap /></section>}
         </div>
