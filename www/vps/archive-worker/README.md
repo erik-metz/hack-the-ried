@@ -38,6 +38,15 @@ missing legacy history without copying it all into canonical storage. Current
 canonical values take precedence for the same definition and timestamp. It does
 not enable shadow writes or change API read mode.
 
+Old UI projections (`sensor:<id>` with source `legacy-sensor:<id>`) of a series
+that has its own native definition are exported once: the WSV gauge
+(`water-gauge:<id>`, `environment-pegel`), TTN gateways (`lora:gateway:*`,
+`ttnmapper`) and openSenseMap channels. A projection value is skipped only if a
+visible native series has the identical timestamp, value and quality; older or
+differing values remain. `PROJECTION_ALIASES` in `canonical.mjs` mirrors
+`NOT_PROJECTION_COPY` in `api/v1/endpoints/data_exports.py`. Already published
+months are not rewritten automatically; refresh them with `--month … --refresh`.
+
 ## Deployment
 
 1. Deploy the API catalogue schema and measurement migrations first, including

@@ -59,6 +59,9 @@ Zeitraums transaktional in den kanonischen Bestand, ohne vorhandene Werte zu
 überschreiben, und exportiert anschließend alle öffentlichen kanonischen Werte.
 Er aktiviert weder Shadow-Writes noch einen API-Read-Cutover. Widersprüchliche
 Legacy-Duplikate stoppen den Export; identische Schlüssel werden dedupliziert.
+Für alte UI-Projektionen (Pegel `water-gauge:*`, TTN-Gateways, senseBox-Kanäle)
+gilt dieselbe Regel wie beim Download: Ein Projektionswert entfällt nur bei
+identischem Zeitpunkt, Wert und identischer Qualität der kanonischen Reihe.
 Alte Archivformate werden beim nächsten Worker-Lauf automatisch ersetzt, erst
 nach erfolgreicher Veröffentlichung der neuen Dateien. Der öffentliche Katalog
 nennt `format_version`; siehe [Archiv-Worker](../www/vps/archive-worker/README.md).

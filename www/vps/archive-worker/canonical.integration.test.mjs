@@ -138,3 +138,51 @@ test('native TTN copies export once while unmatched values and hidden-native leg
     assert.equal(rows.filter(row => row.entity.id === 'sensor:ttn-gw-hidden').length, 1);
   } finally { await client.query(`DROP SCHEMA ${schema} CASCADE`); await client.end(); }
 });
+
+test('WSV gauge legacy projection exports once while older or differing values remain', {
+  skip: !process.env.ARCHIVE_TEST_DATABASE_URL,
+}, async () => {
+  const client = new pg.Client({ connectionString: process.env.ARCHIVE_TEST_DATABASE_URL });
+  await client.connect();
+  const schema = `archive_gauge_test_${process.pid}`;
+  await client.query(`CREATE SCHEMA ${schema}; SET search_path TO ${schema}`);
+  const start = '2026-10-01', end = '2026-11-01';
+  try {
+    // sensor_data holds old UI history that was never mirrored into readings.
+    await client.query(`CREATE TABLE sensor_metadata(id text PRIMARY KEY,friendly_name text,latitude float,
+      longitude float,description text,is_hidden bool DEFAULT false);
+      CREATE TABLE sensor_data(timestamp timestamptz,sensor_id text,metric text,unit text,value float);
+      INSERT INTO sensor_metadata(id,friendly_name) VALUES('pegel-rhein-worms','Pegel Worms');
+      INSERT INTO sensor_data VALUES ('2026-10-01T00:45Z','pegel-rhein-worms','water_level','m',1.06),
+        ('2026-10-01T01:00Z','pegel-rhein-worms','water_level','m',1.07);`);
+    await client.query(await readFile(new URL('../api/v1/migrations/20260930_measurements.sql', import.meta.url), 'utf8'));
+    await includeLegacy(client, start, end);
+    await client.query(`INSERT INTO entities(id,name,entity_type) VALUES ('water-gauge:pegel-rhein-worms','WORMS','water_gauge')`);
+    const native = `SELECT write_measurement('water-gauge:pegel-rhein-worms','water_level','m','environment-pegel',
+      'observed','{"datum":"source_defined"}',$1::timestamptz,$2::numeric,$1::timestamptz,'{}','valid',NULL,NULL,'instantaneous')`;
+    const legacy = `SELECT write_measurement('sensor:pegel-rhein-worms','water_level','m','legacy-sensor:pegel-rhein-worms',
+      'unknown','{}',$1::timestamptz,$2::numeric,$1::timestamptz,'{}','valid',NULL,NULL,'unknown')`;
+    for (const [time, value] of [['00:15', '1.03'], ['00:30', '1.04'], ['00:45', '1.06']]) {
+      await client.query(native, [`2026-10-01T${time}Z`, value]);
+    }
+    // 00:00 predates the native series, 00:15 is an exact copy (1.030 = 1.03), 00:30 differs.
+    for (const [time, value] of [['00:00', '1.02'], ['00:15', '1.030'], ['00:30', '1.05']]) {
+      await client.query(legacy, [`2026-10-01T${time}Z`, value]);
+    }
+    const summary = rows => rows.map(row => [row.entity.id, row.reading.observed_at.slice(11, 16), row.reading.value]);
+    assert.deepEqual(summary((await client.query(ROWS, [start, end])).rows), [
+      ['sensor:pegel-rhein-worms', '00:00', '1.02'],
+      ['water-gauge:pegel-rhein-worms', '00:15', '1.03'],
+      ['sensor:pegel-rhein-worms', '00:30', '1.05'], ['water-gauge:pegel-rhein-worms', '00:30', '1.04'],
+      ['water-gauge:pegel-rhein-worms', '00:45', '1.06'],
+      ['sensor:pegel-rhein-worms', '01:00', '1.07'],
+    ], 'Exact copies are skipped in canonical readings and in streamed sensor_data history');
+    assert.equal((await client.query(CORE_ROWS, [start, end])).rows.length, 5);
+    await client.query("UPDATE entities SET is_hidden=true WHERE id='water-gauge:pegel-rhein-worms'");
+    const hidden = summary((await client.query(ROWS, [start, end])).rows);
+    assert.deepEqual(hidden.map(([, time, value]) => `${time}=${value}`),
+      ['00:00=1.02', '00:15=1.030', '00:30=1.05', '00:45=1.06', '01:00=1.07'],
+      'A hidden native series must not suppress the public projection');
+    assert.ok(hidden.every(([id]) => id === 'sensor:pegel-rhein-worms'));
+  } finally { await client.query(`DROP SCHEMA ${schema} CASCADE`); await client.end(); }
+});

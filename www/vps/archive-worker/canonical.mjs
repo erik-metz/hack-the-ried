@@ -66,6 +66,40 @@ const nativeSenseCopy = (sensor, metric, unit, time, value, quality) => `EXISTS 
     AND sr.value=${value} AND sr.quality=${quality}
     AND sr.observed_at >= $1 AND sr.observed_at < $2)`;
 
+// The environment collector writes the WSV gauge natively as water-gauge:<id>
+// (environment-pegel) and additionally as legacy sensor <id> for the map panel.
+const nativeGaugeCopy = (sensor, metric, unit, time, value, quality) => `EXISTS (
+  SELECT 1 FROM measurement_definitions gd JOIN readings gr ON gr.measurement_id=gd.id
+  JOIN entities ge ON ge.id=gd.entity_id
+  WHERE gd.entity_id='water-gauge:'||${sensor} AND gd.source_id='environment-pegel' AND gd.basis='observed'
+    AND gd.metric=${metric} AND gd.unit=${unit} AND gr.observed_at=${time}
+    AND gr.value=${value} AND gr.quality=${quality}
+    AND gr.observed_at >= $1 AND gr.observed_at < $2
+    AND NOT ge.is_hidden AND ge.metadata->>'legacy_deleted' IS DISTINCT FROM 'true')`;
+
+/** Old UI projections (sensor:<id>, source legacy-sensor:<id>, no dimensions) that
+ * mirror a physical series with its own native definition. Export that series once:
+ * a projection value is skipped only if the native series has the identical time,
+ * value and quality; older or differing projection values stay. Keep in sync with
+ * NOT_PROJECTION_COPY in api/v1/endpoints/data_exports.py.
+ */
+export const PROJECTION_ALIASES = [
+  { name: 'ttn-gateway', native: 'lora:gateway:<id without ttn-gw->/ttnmapper',
+    match: ({ sensor, metric, unit, basis, time, value, quality }) => `(${sensor} LIKE 'ttn-gw-%'
+      AND ${metric}='online_status' AND ${unit}='state' AND ${basis}='unknown'
+      AND ${nativeGatewayCopy(sensor, time, value, quality)})` },
+  { name: 'opensensemap', native: 'sensor:<id>/legacy-sensor:<id> with dimensions.sensor_id',
+    match: ({ sensor, metric, unit, time, value, quality }) => `(${sensor} LIKE 'osem-%'
+      AND ${nativeSenseCopy(sensor, metric, unit, time, value, quality)})` },
+  { name: 'water-gauge', native: 'water-gauge:<id>/environment-pegel',
+    match: ({ sensor, metric, unit, basis, time, value, quality }) => `(${basis}='unknown'
+      AND ${nativeGaugeCopy(sensor, metric, unit, time, value, quality)})` },
+];
+
+/** SQL condition: the projection value of legacy sensor `sensor` is an exact native copy. */
+export const projectionCopy = columns =>
+  `(${PROJECTION_ALIASES.map(alias => alias.match(columns)).join('\n    OR ')})`;
+
 const stamp = column => `CASE WHEN r.${column} IS NULL THEN NULL ELSE to_char(r.${column} AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') END`;
 export const ROWS = `SELECT entity,definition,reading FROM (SELECT
   jsonb_build_object('id',e.id,'name',e.name,'entity_type',e.entity_type,'metadata',e.metadata::text) AS entity,
@@ -77,11 +111,9 @@ export const ROWS = `SELECT entity,definition,reading FROM (SELECT
   FROM readings r JOIN measurement_definitions d ON d.id=r.measurement_id
   JOIN entities e ON e.id=d.entity_id WHERE ${PUBLIC}
     AND r.observed_at >= $1 AND r.observed_at < $2
-    AND NOT (d.entity_id LIKE 'sensor:ttn-gw-%' AND d.source_id='legacy-sensor:'||substr(d.entity_id,8)
-      AND d.metric='online_status' AND d.unit='state' AND d.basis='unknown' AND d.dimensions='{}'
-      AND ${nativeGatewayCopy('substr(d.entity_id,8)', 'r.observed_at', 'r.value', 'r.quality')})
-    AND NOT (d.entity_id LIKE 'sensor:osem-%' AND d.source_id='legacy-sensor:'||substr(d.entity_id,8)
-      AND d.dimensions='{}' AND ${nativeSenseCopy('substr(d.entity_id,8)','d.metric','d.unit','r.observed_at','r.value','r.quality')})
+    AND NOT (d.entity_id LIKE 'sensor:%' AND d.source_id='legacy-sensor:'||substr(d.entity_id,8)
+      AND d.dimensions='{}' AND ${projectionCopy({ sensor: 'substr(d.entity_id,8)', metric: 'd.metric',
+        unit: 'd.unit', basis: 'd.basis', time: 'r.observed_at', value: 'r.value', quality: 'r.quality' })})
   UNION ALL SELECT
     jsonb_build_object('id',e.id,'name',e.name,'entity_type',e.entity_type,'metadata',e.metadata::text),
     to_jsonb(d) || jsonb_build_object('id',d.id::text,'minimum',d.minimum::text,'maximum',d.maximum::text,'dimensions',d.dimensions::text),
@@ -104,10 +136,8 @@ export const ROWS = `SELECT entity,definition,reading FROM (SELECT
     AND d.source_id='legacy-sensor:'||t.sensor_id AND d.metric=t.metric AND d.unit=t.unit
     AND d.basis='unknown' AND d.dimensions='{}'::jsonb
   JOIN entities e ON e.id=d.entity_id WHERE ${PUBLIC}
-    AND NOT (t.variants=1 AND t.sensor_id LIKE 'ttn-gw-%' AND t.metric='online_status' AND t.unit='state'
-      AND ${nativeGatewayCopy('t.sensor_id', 't.timestamp', 't.value', "'valid'")})
-    AND NOT (t.variants=1 AND t.sensor_id LIKE 'osem-%'
-      AND ${nativeSenseCopy('t.sensor_id','t.metric','t.unit','t.timestamp','t.value',"'valid'")})
+    AND NOT (t.variants=1 AND ${projectionCopy({ sensor: 't.sensor_id', metric: 't.metric', unit: 't.unit',
+      basis: 'd.basis', time: 't.timestamp', value: 't.value', quality: "'valid'" })})
     AND (t.variants>1 OR NOT EXISTS (SELECT 1 FROM readings r
       WHERE r.measurement_id=d.id AND r.observed_at=t.timestamp AND r.observed_at >= $1 AND r.observed_at < $2))
   ) samples ORDER BY sort_time,sort_id`;
