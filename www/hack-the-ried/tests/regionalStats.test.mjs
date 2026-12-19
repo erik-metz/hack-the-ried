@@ -146,3 +146,23 @@ test("BASELINE_EVENTS contains upcoming regional events with KAMÜ Kulturzentrum
   assert.ok(kamueEvent, "Must contain events hosted by KAMÜ");
   assert.ok(kamueEvent.title.includes("Hackathon") || kamueEvent.title.includes("Acoustic"), "Relevant event title");
 });
+
+test("socialKpiSummaries drops missing, malformed and all-null publications so /statistik falls back to HSL figures", () => {
+  const empty = (municipality) => ({
+    municipality, unemployment_rate: null, unemployed_count: null, sgb2_recipients: null, sgb2_quota_pct: null,
+    gp_doctors_per_10k: null, specialists_per_10k: null, pharmacies_count: null, versorgungsgrad_pct: null,
+    total_clubs_count: null, sports_clubs_count: null, cultural_clubs_count: null,
+    recycling_rate_percent: null, waste_kg_per_capita: null,
+  });
+  // A 503 "Source not collected yet" leaves no value; FastAPI error bodies are objects.
+  assert.equal(regionalStats.socialKpiSummaries(undefined).length, 0);
+  assert.equal(regionalStats.socialKpiSummaries({ detail: "Source not collected yet" }).length, 0);
+  // The summary endpoint lists every municipality even when its source tables are empty.
+  assert.equal(regionalStats.socialKpiSummaries(["Bürstadt", "Hessen"].map(empty)).length, 0);
+  assert.equal(regionalStats.socialKpiSummaries([null, 3, { unemployment_rate: 4 }]).length, 0);
+  assert.equal(regionalStats.socialKpiSummaries([{ ...empty("Biblis"), unemployment_rate: Number.NaN }]).length, 0);
+  const kept = regionalStats.socialKpiSummaries([empty("Hessen"), { ...empty("Bürstadt"), pharmacies_count: 0 }]);
+  assert.deepEqual(kept.map((s) => s.municipality), ["Bürstadt"]);
+  const baseline = regionalStats.BASELINE_SOCIAL_SUMMARIES;
+  assert.equal(regionalStats.socialKpiSummaries(baseline).length, baseline.length);
+});

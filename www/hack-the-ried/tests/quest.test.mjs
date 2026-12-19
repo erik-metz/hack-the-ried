@@ -134,7 +134,7 @@ function routeHarness(backend) {
     return new Response(JSON.stringify(body), { status, headers });
   };
   const questBackend = load("lib/questBackend.ts", { "@/env": env, "@/lib/questInput": input, "next/server": server }, { fetch, Headers });
-  const mocks = { "@/lib/questBackend": questBackend, "@/lib/questInput": input, "@/lib/questSchedule": schedule, "next/server": server };
+  const mocks = { "@/env": env, "@/lib/questBackend": questBackend, "@/lib/questInput": input, "@/lib/questSchedule": schedule, "next/server": server };
   return { calls, load: file => load(file, mocks, { fetch, Headers }) };
 }
 
@@ -194,7 +194,7 @@ test("login sets an httpOnly htr_quest cookie with the backend token", async () 
   assert.equal(harness.calls.length, 0);
   const response = await POST({ json: async () => ({ email: "Max@Example.de", age_confirmed: true }) });
   assert.equal(response.status, 201);
-  assert.deepEqual({ ...response.body }, { email: "max@example.de" });
+  assert.deepEqual({ ...response.body }, { email: "max@example.de", preview: false });
   assert.equal(JSON.parse(harness.calls[0].init.body).email, "max@example.de");
   const cookie = response.cookieOps[0];
   assert.equal(cookie.name, "htr_quest");
@@ -202,4 +202,74 @@ test("login sets an httpOnly htr_quest cookie with the backend token", async () 
   assert.equal(cookie.httpOnly, true);
   assert.equal(cookie.sameSite, "lax");
   assert.equal(cookie.maxAge, 180 * 24 * 60 * 60);
+});
+
+test("login and me pass the preview flag through and default it to false", async () => {
+  let preview = true;
+  const harness = routeHarness(url => url.endsWith("/quest/login")
+    ? { status: 201, body: { token, email: "vorschau-xyz@hack-the-ried.de", preview } }
+    : { body: { email: "vorschau-xyz@hack-the-ried.de", solved: [], preview } });
+  const { POST } = harness.load("app/api/quest/login/route.ts");
+  const { GET } = harness.load("app/api/quest/me/route.ts");
+  const login = await POST({ json: async () => ({ email: "vorschau-xyz@hack-the-ried.de", age_confirmed: true }) });
+  assert.equal(login.status, 201);
+  assert.deepEqual({ ...login.body }, { email: "vorschau-xyz@hack-the-ried.de", preview: true });
+  assert.equal((await GET(request(token))).body.preview, true);
+  preview = undefined;
+  assert.equal((await POST({ json: async () => ({ email: "max@example.de", age_confirmed: true }) })).body.preview, false);
+  assert.equal((await GET(request(token))).body.preview, false);
+  preview = "yes";
+  assert.equal((await GET(request(token))).body.preview, false, "only a real boolean true enables the preview");
+});
+
+test("login and hackathon registration show a friendly wait message on backend 429", async () => {
+  const harness = routeHarness(url => url.endsWith("/quest/login")
+    ? { status: 429, body: { detail: "Too many logins", retry_after: 1200 } }
+    : { status: 429, body: { detail: "Too many registrations" }, headers: { "Retry-After": "45" } });
+  const { POST: login } = harness.load("app/api/quest/login/route.ts");
+  const loginReply = await login({ json: async () => ({ email: "max@example.de", age_confirmed: true }) });
+  assert.equal(loginReply.status, 429);
+  assert.equal(loginReply.body.retry_after, 1200);
+  assert.equal(loginReply.headers.get("Retry-After"), "1200");
+  assert.match(loginReply.body.error, /etwa 20 Minuten/);
+  assert.equal(loginReply.cookieOps.length, 0, "no session cookie without a token");
+  const { POST: register } = harness.load("app/api/hackathon-registration/route.ts");
+  const registration = { name: "Erika", email: "erika@example.de", age: 17, days: "both", parent_consent: true, consent: true };
+  const registerReply = await register({ json: async () => registration });
+  assert.equal(registerReply.status, 429);
+  assert.match(registerReply.body.error, /45 Sekunden/);
+  assert.equal(harness.calls[1].url, "https://backend.test/api/v1/hackathon/registrations");
+});
+
+test("calendar passes backend unlock state and titles of a preview session through", async () => {
+  const quests = [{ number: 29, unlock_at: "2027-02-18T13:00:00Z", unlocked: true, title: "Finale", solved: false }];
+  const harness = routeHarness(() => ({ body: { server_time: "2026-12-18T12:00:00Z", quests } }));
+  const { GET } = harness.load("app/api/quest/calendar/route.ts");
+  const response = await GET(request(token));
+  assert.equal(response.status, 200);
+  assert.equal(response.body.quests[0].unlocked, true);
+  assert.equal(response.body.quests[0].title, "Finale");
+  assert.equal(harness.calls[0].init.headers["X-Quest-Session"], token);
+});
+
+test("quest and answer routes leave locks to the backend, even before the scheduled unlock", async () => {
+  // Quest 29 opens on the hackathon day; a preview session still gets it from the backend.
+  const harness = routeHarness(url => url.endsWith("/answer")
+    ? { body: { correct: true, already_solved: false, success_md: "Super!", retry_after: null } }
+    : { body: { number: 29, title: "Finale", unlock_at: "2027-02-18T13:00:00Z", body_md: "Text", hint_md: null, answer_label: "Zahl", solved: false } });
+  const { GET } = harness.load("app/api/quest/[nr]/route.ts");
+  const { POST } = harness.load("app/api/quest/[nr]/answer/route.ts");
+  const quest = await GET(request(token), params("29"));
+  assert.equal(quest.status, 200);
+  assert.equal(quest.body.title, "Finale");
+  assert.equal(quest.body.body_md, "Text");
+  const answer = await POST(request(token, { answer: "42" }), params("29"));
+  assert.equal(answer.status, 200);
+  assert.equal(answer.body.correct, true);
+  assert.equal(answer.body.success_md, "Super!");
+  assert.deepEqual(harness.calls.map(call => call.url), [
+    "https://backend.test/api/v1/quest/29",
+    "https://backend.test/api/v1/quest/29/answer",
+  ]);
+  assert.ok(harness.calls.every(call => call.init.headers["X-Quest-Session"] === token));
 });

@@ -11,8 +11,9 @@ import {
 } from "@/lib/questSchedule";
 import { CheckCircle2, Hourglass, Lock, LogOut, Snowflake } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import QuestLoginBox from "./QuestLoginBox";
+import QuestPreviewNotice from "./QuestPreviewNotice";
 import { useQuestSession } from "./useQuestSession";
 
 interface CalendarEntry {
@@ -23,7 +24,7 @@ interface CalendarEntry {
   solved: boolean;
 }
 
-export default function QuestOverview({ renderedAt }: { renderedAt: number }) {
+export default function QuestOverview({ renderedAt, intro }: { renderedAt: number; intro?: ReactNode }) {
   const now = useNow() ?? renderedAt;
   const { session, loggedIn, logout } = useQuestSession();
   const [calendar, setCalendar] = useState<{ entries: Map<number, CalendarEntry>; error: boolean } | null>(null);
@@ -52,6 +53,7 @@ export default function QuestOverview({ renderedAt }: { renderedAt: number }) {
     const number = index + 1;
     const entry = calendar?.entries.get(number);
     const unlockMs = questUnlockMs(number);
+    // The schedule decides for everyone; preview sessions also get `unlocked: true` from the backend early.
     const unlocked = now >= unlockMs || entry?.unlocked === true;
     return {
       number,
@@ -64,6 +66,9 @@ export default function QuestOverview({ renderedAt }: { renderedAt: number }) {
   const solvedCount = tiles.filter(tile => tile.solved).length;
 
   return (
+    <>
+    {session.status === "loggedIn" && session.preview && <QuestPreviewNotice email={session.email} onLogout={logout} />}
+    {intro}
     <div className="space-y-8">
       <div className="grid gap-4 lg:grid-cols-[1fr_minmax(0,26rem)]">
         <section aria-labelledby="countdown-title" className="relative overflow-hidden rounded-3xl border border-emerald-500/20 bg-gradient-to-br from-slate-900 via-slate-900 to-emerald-950/40 p-5 sm:p-7">
@@ -130,5 +135,6 @@ export default function QuestOverview({ renderedAt }: { renderedAt: number }) {
         <p className="mt-4 text-xs text-slate-500">Jede Quest öffnet um 14:00 Uhr (deutsche Zeit). Gelöste Quests erkennst du am Häkchen.</p>
       </section>
     </div>
+    </>
   );
 }

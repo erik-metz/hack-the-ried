@@ -9,8 +9,6 @@ export const metadata: Metadata = {
   description: "So funktioniert die HackTheRied Quest: alle zwei Tage um 14 Uhr eine neue Quest bis zum Hackathon, nur mit dem Browser lösbar, KI-Hilfe ausdrücklich erlaubt.",
 };
 
-const MCP_URL = "https://hack-the-ried.duckdns.org/mcp";
-
 function Section({ icon: Icon, title, children }: { icon: React.ComponentType<{ className?: string }>; title: string; children: React.ReactNode }) {
   return (
     <section className="space-y-3 rounded-3xl border border-slate-800 bg-slate-900/40 p-5 sm:p-7">
@@ -35,7 +33,7 @@ export default function QuestGuidePage() {
 
         <Section icon={Gift} title="Was ist die Quest?">
           <p>Die HackTheRied Quest ist unser Weihnachtsgeschenk an die Community. Inspiriert von Advent of Code öffnet alle zwei Tage um 14 Uhr eine neue Quest – vom 24. Dezember 2026 bis zum Hackathon am 18. Februar 2027. Insgesamt sind es 29 Quests.</p>
-          <p>Jede Quest erklärt dir ein Thema rund um Daten, Sensoren, Schnittstellen und Code aus dem Hessischen Ried und endet mit einem Auftrag. Am Ende steht genau eine Antwort, zum Beispiel eine Zahl, ein Wort oder eine Kennung.</p>
+          <p>Jede Quest erklärt dir ein Thema rund um Daten, Sensoren und Code aus dem Hessischen Ried und endet mit einem Auftrag. Am Ende steht genau eine Antwort, zum Beispiel eine Zahl, ein Wort oder eine Kennung.</p>
         </Section>
 
         <Section icon={CalendarDays} title="Ablauf">
@@ -49,18 +47,11 @@ export default function QuestGuidePage() {
         </Section>
 
         <Section icon={Globe} title="Was brauchst du?">
-          <p>Nur einen Browser – auf dem Handy, Tablet oder Computer. Du musst nichts installieren und brauchst keine Vorkenntnisse. Alles Nötige erklären wir in der jeweiligen Quest.</p>
+          <p>Du brauchst nur einen Browser – auf dem Handy, Tablet oder Computer – und keine Vorkenntnisse. Wenn in einer Quest ein zusätzliches Werkzeug nötig ist, erklärt die Quest es dir Schritt für Schritt.</p>
         </Section>
 
         <Section icon={Bot} title="KI-Hilfe ist ausdrücklich erlaubt">
           <p>Es geht ums Lernen, nicht ums Gewinnen. Du darfst ChatGPT, Claude, Gemini oder andere KI-Assistenten nutzen, Freunde fragen oder gemeinsam knobeln. Am meisten lernst du, wenn du verstehst, was die KI dir vorschlägt.</p>
-          <p>Einige Quests nutzen unseren MCP-Server. Damit kann ein KI-Assistent direkt in den offenen Daten von HackTheRied nachschauen. Dafür reicht Claude im kostenlosen Tarif: Dort kannst du einen eigenen Connector hinzufügen.</p>
-          <ol className="list-decimal space-y-1.5 pl-6 marker:text-emerald-400">
-            <li>Öffne in Claude die <strong className="text-slate-100">Einstellungen → Connectors</strong>.</li>
-            <li>Wähle <strong className="text-slate-100">„Add custom connector“</strong>.</li>
-            <li>Gib als URL <code className="break-all rounded bg-slate-800 px-1.5 py-0.5 font-mono text-[0.9em] text-emerald-200">{MCP_URL}</code> ein und speichere.</li>
-          </ol>
-          <p className="text-sm text-slate-400">Der MCP-Server ist öffentlich, braucht keine Anmeldung und kann nur lesen. Mehr dazu unter <Link href="/daten" className={linkClass}>Daten, API &amp; MCP</Link>.</p>
         </Section>
 
         <Section icon={ShieldCheck} title="Datenschutz in Kürze">

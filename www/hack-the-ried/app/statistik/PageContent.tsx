@@ -2,11 +2,12 @@
 import { usePublicDatasets } from "@/lib/hooks/usePublicDatasets";
 import PublicPageLoading from "../components/PublicPageLoading";
 import OfficialStatisticsClient, { type StatisticsData } from "../components/OfficialStatisticsClient";
-import type {
-  fetchCulturalEvents,
-  fetchRegionalFacilities,
-  fetchSocialSummary,
-  fetchWasteStatistics,
+import {
+  type fetchCulturalEvents,
+  type fetchRegionalFacilities,
+  type fetchSocialSummary,
+  type fetchWasteStatistics,
+  socialKpiSummaries,
 } from "@/lib/regionalStats";
 import {
   Code2,
@@ -25,11 +26,24 @@ export default function RegionalStatistikPage() {
   const publication = usePublicDatasets<[Awaited<ReturnType<typeof fetchSocialSummary>>, Awaited<ReturnType<typeof fetchWasteStatistics>>, Awaited<ReturnType<typeof fetchRegionalFacilities>>, Awaited<ReturnType<typeof fetchCulturalEvents>>, StatisticsData]>(PUBLICATIONS);
   if (!publication) return <PublicPageLoading title="Regionalstatistik" />;
   const [summaryResult, wasteResult, facilityResult, eventResult, officialResult] = publication.results;
-  const summaries = summaryResult.status === "fulfilled" ? summaryResult.value : [];
+  // The detailed social KPIs are not published yet (the backend answers 503); the
+  // official HSL municipal statistics then take their place at the top of the page.
+  const summaries = summaryResult.status === "fulfilled" ? socialKpiSummaries(summaryResult.value) : [];
   const wasteStats = wasteResult.status === "fulfilled" ? wasteResult.value : [];
   const facilities = facilityResult.status === "fulfilled" ? facilityResult.value : [];
   const events = eventResult.status === "fulfilled" ? eventResult.value : [];
   const now = publication.loadedAt;
+  const officialData = officialResult.status === "fulfilled" ? officialResult.value : null;
+  const officialSection = (intro: string) => (
+    <section className="space-y-4" aria-label="Amtliche Gemeindestatistik">
+      <p className="text-sm text-slate-400">{intro}</p>
+      <OfficialStatisticsClient
+        domain="social"
+        title="Straßenverkehrsunfälle & kommunales Personal"
+        data={officialData}
+      />
+    </section>
+  );
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col font-sans selection:bg-emerald-500 selection:text-slate-950">
@@ -76,20 +90,10 @@ export default function RegionalStatistikPage() {
           events={events}
           now={now}
           eventsUnavailable={eventResult.status === "rejected"}
+          kpiFallback={officialData ? officialSection("Kennzahlen zu Arbeitsmarkt, ärztlicher Versorgung und Abfall sind noch nicht veröffentlicht. Hier stehen die amtlichen Zahlen der Hessischen Gemeindestatistik (HSL) zu Straßenverkehrsunfällen und kommunalem Personal.") : undefined}
         />
 
-        <section className="space-y-4" aria-label="Amtliche Gemeindestatistik">
-          <p className="text-sm text-slate-400">
-            Die HSL-Gemeindestatistik ergänzt diese Ansicht um Straßenverkehrsunfälle
-            und kommunales Personal. Sie enthält keine Kennzahlen zur ärztlichen
-            Versorgung, zu Recyclingquoten oder zur sozialen Bedürftigkeit.
-          </p>
-          <OfficialStatisticsClient
-            domain="social"
-            title="Straßenverkehrsunfälle & kommunales Personal"
-            data={officialResult.status === "fulfilled" ? officialResult.value : null}
-          />
-        </section>
+        {summaries.length > 0 && officialSection("Die HSL-Gemeindestatistik ergänzt diese Ansicht um Straßenverkehrsunfälle und kommunales Personal. Sie enthält keine Kennzahlen zur ärztlichen Versorgung, zu Recyclingquoten oder zur sozialen Bedürftigkeit.")}
 
         {/* Developer / Hackathon Callout */}
         <section className="rounded-3xl border border-slate-800 bg-gradient-to-r from-slate-900 to-slate-950 p-6 sm:p-8 space-y-4">

@@ -782,7 +782,7 @@ export default function TermineClient({ initialEvents, now: initialNow, eventsUn
               <span>Mikroklima & Hitze-Resilienz</span>
             </div>
             <p className="text-xs text-slate-400 leading-relaxed">
-              Die BME280/SHT31-Sensoren zeigen städtische Hitzeinseln. An Hitzetagen über 32 °C verschieben
+              Die Temperatur- und Feuchtesensoren (SHT41) der Sensorboxen zeigen städtische Hitzeinseln. An Hitzetagen über 32 °C verschieben
               sich Besucherfrequenzen bei Freiluftveranstaltungen messbar in die Abendstunden.
             </p>
           </div>
