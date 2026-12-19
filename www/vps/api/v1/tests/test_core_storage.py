@@ -3,6 +3,7 @@
 import sys
 import unittest
 from datetime import UTC, datetime, timedelta
+from decimal import Decimal
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
@@ -677,6 +678,74 @@ class CoreStorageTests(DatabaseCase):
         self.assertEqual(await self.scalar('SELECT count(*) FROM readings'),6)
         self.assertEqual(await self.scalar("SELECT count(*) FROM readings r JOIN measurement_definitions d ON d.id=r.measurement_id WHERE d.entity_id='movement:late-ship'"),4)
         self.assertEqual(await self.scalar("SELECT relkind FROM pg_class WHERE oid='sensor_data'::regclass"),'v')
+
+    async def ttn_sensor(self):
+        """Legacy-only October history plus one TTN window already written canonically."""
+        await self.conn.execute("INSERT INTO sensor_metadata(id,friendly_name,is_hidden) VALUES('ttn-rak','RAK',FALSE)")
+        # The TTN writer creates new canonical devices hidden.
+        await self.conn.execute("INSERT INTO entities(id,name,entity_type,is_hidden) VALUES('sensor:ttn-rak','rak','sensor',TRUE)")
+        oct10,oct25=datetime(2026,10,10,12,tzinfo=UTC),datetime(2026,10,25,12,tzinfo=UTC)
+        await self.conn.execute("""INSERT INTO sensor_data(timestamp,sensor_id,value,unit,metric) VALUES
+            (%s,'ttn-rak',17.7,'°C','temperature'),(%s,'ttn-rak',17.7,'°C','temperature'),
+            (%s,'ttn-rak',63.16,'%%','humidity'),(%s,'ttn-rak',20.15,'°C','temperature')""",
+            (oct10,oct10,oct10+timedelta(minutes=5),oct25))
+        for statistic,value in (('min','19.0'),('mean','20.15'),('max','21.0')):
+            await self.conn.execute("""SELECT write_measurement('sensor:ttn-rak','temperature','°C','ttn:app','observed',
+                %s,%s,%s::numeric,%s,'{}','valid',%s,%s,'interval_statistic')""",
+                (Jsonb({'statistic':statistic}),oct25,value,oct25,oct25-timedelta(minutes=5),oct25))
+        return datetime(2026,10,1,tzinfo=UTC),datetime(2026,11,1,tzinfo=UTC)
+
+    async def test_sensor_history_transfer_dry_run_apply_and_retired_view_keep_raw_values(self):
+        from transfer_sensor_history import run
+
+        start,end=await self.ttn_sensor()
+        raw="SELECT timestamp,value FROM sensor_data WHERE sensor_id='ttn-rak' AND metric=%s ORDER BY timestamp"
+        hourly="""SELECT date_trunc('hour',timestamp),avg(value),min(value),max(value),count(*) FROM sensor_data
+            WHERE sensor_id='ttn-rak' GROUP BY 1,metric ORDER BY 1,metric"""
+        legacy=[await (await self.conn.execute(raw,(metric,))).fetchall() for metric in ('temperature','humidity')]
+        legacy_hourly=await (await self.conn.execute(hourly)).fetchall()
+        self.assertEqual(len(legacy[0]),3)
+        readings=await self.scalar('SELECT count(*) FROM readings')
+        plan=await run(self.conn,'ttn-rak',start,end)
+        self.assertEqual(plan['before']['totals'],{'covered':1,'missing':2})
+        self.assertEqual((plan['would_insert'],plan['would_stop']),(2,False))
+        self.assertTrue(plan['visibility']['canonical_entity_hidden'])
+        self.assertEqual(await self.scalar('SELECT count(*) FROM readings'),readings)
+        result=await run(self.conn,'ttn-rak',start,end,apply=True,sync_visibility=True)
+        self.assertEqual((result['inserted'],result['after']['totals']),(2,{'covered':3}))
+        self.assertFalse(result['visibility_after']['canonical_entity_hidden'])
+        self.assertEqual((await run(self.conn,'ttn-rak',start,end,apply=True))['inserted'],0)
+        self.assertEqual(await self.scalar("""SELECT value FROM readings r JOIN measurement_definitions d ON d.id=r.measurement_id
+            WHERE d.source_id='legacy-sensor:ttn-rak' AND d.metric='humidity'"""),Decimal('63.16'))
+        await verify_sensor_window(self.conn,start,end)
+        await self.cutover()
+        # Raw and aggregate reads now come from the canonical view: same values, TTN mean not max.
+        self.assertEqual([await (await self.conn.execute(raw,(metric,))).fetchall() for metric in ('temperature','humidity')],
+                         [legacy[0][:1]+legacy[0][2:],legacy[1]])
+        self.assertEqual(await (await self.conn.execute(hourly)).fetchall(),
+                         [row if row[4]==1 else (*row[:4],1) for row in legacy_hourly])
+        with self.assertRaisesRegex(RuntimeError,'no legacy store'):
+            await run(self.conn,'ttn-rak',start,end)
+
+    async def test_sensor_history_transfer_stops_on_conflicts_without_writing(self):
+        from transfer_sensor_history import run
+
+        start,end=await self.ttn_sensor()
+        await self.conn.execute("INSERT INTO sensor_data VALUES(%s,'ttn-rak',18.1,'°C','temperature')",
+                                (datetime(2026,10,10,12,tzinfo=UTC),))
+        readings=await self.scalar('SELECT count(*) FROM readings')
+        plan=await run(self.conn,'ttn-rak',start,end)
+        self.assertTrue(plan['would_stop'])
+        self.assertEqual(plan['before']['blocking_samples'][0]['status'],'conflicting')
+        with self.assertRaisesRegex(RuntimeError,'Review required'):
+            await run(self.conn,'ttn-rak',start,end,apply=True,sync_visibility=True)
+        self.assertEqual(await self.scalar('SELECT count(*) FROM readings'),readings)
+        self.assertTrue(await self.scalar("SELECT is_hidden FROM entities WHERE id='sensor:ttn-rak'"))
+        await self.conn.execute("UPDATE sensor_data SET value=20.0 WHERE sensor_id='ttn-rak' AND timestamp=%s",
+                                (datetime(2026,10,25,12,tzinfo=UTC),))
+        await self.conn.execute("DELETE FROM sensor_data WHERE value=18.1")
+        plan=await run(self.conn,'ttn-rak',start,end)
+        self.assertEqual(plan['before']['totals'].get('disagreeing'),1)
 
 
 class RetentionRunnerTests(unittest.IsolatedAsyncioTestCase):

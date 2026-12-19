@@ -199,6 +199,40 @@ The `gauges` and `weather` families use the same bounded, transactional checkpoi
 mechanism as other families. Missing archived weather bodies, unexpected units,
 invalid values or checksum mismatches abort their batch instead of skipping data.
 
+### Single legacy sensor history (e.g. `ttn-rak3112-002`, October 2026)
+
+`/telemetry/raw` and `/telemetry/aggregates` read `sensor_data` while
+`MEASUREMENT_READ_MODE=legacy`. History that predates shadow writes or the TTN
+canonical writer exists only there until a transfer copies it. MCP and downloads
+read only public canonical rows: they also hide a canonical sensor whose entity
+is still hidden, which the TTN writer sets for every new device. The retirement in
+`consolidate_core_storage.py --retire` copies and re-verifies every `sensor_data`
+window before dropping it and aborts on conflicts, so it does not silently drop
+such history. Exact duplicate legacy rows collapse to one reading, so a bucket's
+`sample_count` can shrink; the dry run lists `source_rows` beside `keys`.
+`core_sensor_aliases` exposes only TTN window means, so the retired `sensor_data`
+view returns the same mean the legacy table held, not a window minimum/maximum.
+
+`ops/transfer_sensor_history.py` transfers one sensor and time range ahead of
+that. The default is a read-only dry run; `--apply` is one additive transaction
+(entity if missing, `legacy-sensor:<id>` definitions, missing readings only).
+Conflicting legacy duplicates, disagreeing canonical values or invalid numbers
+stop it; it re-verifies before commit. `--sync-visibility` copies the legacy
+public/hidden flag to the canonical entity. Run from the Compose directory:
+
+```bash
+S=ttn-rak3112-002; A=2026-10-01T00:00:00+00:00; B=2026-11-01T00:00:00+00:00
+printf '%s\n' "\\copy (SELECT * FROM sensor_data WHERE sensor_id='$S' ORDER BY timestamp) TO STDOUT WITH CSV HEADER" \
+  | docker compose exec -T timescaledb sh -c 'psql -X -q -U "$POSTGRES_USER" -d "$POSTGRES_DB"' > "$S-sensor_data.csv"
+docker compose exec -T backend-api python - "$S" --start "$A" --end "$B" < ops/transfer_sensor_history.py
+docker compose exec -T backend-api python - "$S" --start "$A" --end "$B" --apply --sync-visibility < ops/transfer_sensor_history.py
+docker compose exec -T backend-api python - "$S" --start "$A" --end "$B" < ops/transfer_sensor_history.py
+```
+
+Proceed to `--apply` only if the dry run reports `would_stop: false`. The final
+dry run must report only `covered`. Save the API's raw and aggregate October
+responses before and compare them afterwards; they must be identical.
+
 ### Outstanding work
 
 - Complete source/metric/period classification. The sensor bridge labels legacy basis/semantics `unknown`; it must not label weather-model data as observed GPS or sensor measurements.
