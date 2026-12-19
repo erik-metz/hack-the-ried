@@ -46,13 +46,15 @@ DEFAULT_API_URL = "https://hack-the-ried.duckdns.org"
 RESEND_BASE_URL = "https://api.resend.com"
 CONTACT_MAILTO = "mailto:info@kamue.me?subject=Abmelden"
 
-CAP_WINDOW = timedelta(days=5)
+# Weekly mails are at least four days apart (26.12.→30.12., 16.02.→20.02.).
+CAP_WINDOW = timedelta(days=3)
 DUE_WINDOW = timedelta(hours=12)
 BATCH_SIZE = 100
 MAX_SEND_ATTEMPTS = 3
 WELCOME_START = datetime(2026, 12, 24, 14, 0, tzinfo=BERLIN)
 WELCOME_MIN_AGE = timedelta(minutes=30)
 WELCOME_MAX_AGE = timedelta(days=3)
+EARLY_WELCOME_WINDOW = timedelta(days=1)
 # Help, comeback and welcome mails stop with the finale quest.
 TRIGGERED_END = datetime(2027, 2, 18, 14, 0, tzinfo=BERLIN)
 HELP_MIN_WRONG = 5
@@ -316,7 +318,10 @@ def comeback_key(person: Person, snap: Snapshot) -> str | None:
 def welcome_due(person: Person, snap: Snapshot) -> bool:
     now = snap.now
     return (WELCOME_START <= now < TRIGGERED_END
-            and now - WELCOME_MAX_AGE < person.created_at <= now - WELCOME_MIN_AGE
+            and (now - WELCOME_MAX_AGE < person.created_at
+                 # Sign-ups before the mail start are welcomed on the first day.
+                 or (person.created_at < WELCOME_START <= now < WELCOME_START + EARLY_WELCOME_WINDOW))
+            and person.created_at <= now - WELCOME_MIN_AGE
             and not blocked(snap.entries(person).get("welcome")))
 
 

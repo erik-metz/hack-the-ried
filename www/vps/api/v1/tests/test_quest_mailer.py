@@ -198,12 +198,12 @@ class DueWindowTests(unittest.TestCase):
 
 
 class CapAndExclusionTests(unittest.TestCase):
-    def test_five_day_cap_skips_weekly_mail(self):
+    def test_three_day_cap_skips_weekly_mail(self):
         now = at("w2-firstweek")
-        recent = {1: {"w1-share": LogEntry("sent", "share", now - timedelta(days=4))}}
+        recent = {1: {"w1-share": LogEntry("sent", "share", now - timedelta(days=2))}}
         self.assertEqual(planned(snapshot(now, [person(solved={1})], recent)),
                          [(1, "w2-firstweek", "some", "skip_cap")])
-        old = {1: {"w1-share": LogEntry("sent", "share", now - timedelta(days=5, minutes=1))}}
+        old = {1: {"w1-share": LogEntry("sent", "share", now - timedelta(days=3, minutes=1))}}
         self.assertEqual(planned(snapshot(now, [person(solved={1})], old)),
                          [(1, "w2-firstweek", "some", "send")])
 
@@ -295,7 +295,20 @@ class TriggeredTests(unittest.TestCase):
         people = [person(1, created_at=now - timedelta(minutes=31)),
                   person(2, created_at=now - timedelta(minutes=29)),
                   person(3, created_at=now - timedelta(days=3, minutes=1))]
-        self.assertEqual(planned(snapshot(now, people)), [(1, "welcome", "welcome", "send")])
+        # Person 3 signed up before the mail start and is welcomed on the first day.
+        self.assertEqual(planned(snapshot(now, people)),
+                         [(1, "welcome", "welcome", "send"), (3, "welcome", "welcome", "send")])
+        later = now + timedelta(days=1)
+        people = [person(1, created_at=later - timedelta(minutes=31)),
+                  person(3, created_at=later - timedelta(days=3, minutes=1))]
+        self.assertEqual(planned(snapshot(later, people)), [(1, "welcome", "welcome", "send")])
+
+    def test_early_sign_ups_get_a_welcome_after_the_start(self):
+        now = qm.WELCOME_START + timedelta(hours=1)
+        early = person(1, created_at=qm.WELCOME_START - timedelta(days=10))
+        self.assertEqual(planned(snapshot(now, [early])), [(1, "welcome", "welcome", "send")])
+        later = qm.WELCOME_START + timedelta(days=1, hours=1)
+        self.assertEqual(planned(snapshot(later, [early])), [])
 
     def test_no_welcome_before_start_or_twice(self):
         before = qm.WELCOME_START - timedelta(minutes=1)
@@ -373,7 +386,7 @@ class RunTests(unittest.IsolatedAsyncioTestCase):
         now = at("w2-firstweek", timedelta(minutes=5))
         store, _ = self.store(people=[person(1, solved={1})], now=now)
         store.log = {1: {"w1-share": {"status": "sent", "segment": "share",
-                                      "at": now - timedelta(days=4), "attempts": 1}}}
+                                      "at": now - timedelta(days=2), "attempts": 1}}}
         report = await qm.run(store, SETTINGS, client=FakeResend(), now=lambda: now)
         self.assertEqual(report["skipped_cap"], 1)
         self.assertEqual(store.statuses()[(1, "w2-firstweek")], "skipped_cap")
