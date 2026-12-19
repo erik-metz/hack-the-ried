@@ -1,0 +1,11 @@
+[Unit]
+Description=Send due HackTheRied Quest e-mails (Resend)
+Requires=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+# Mode (off | dry-run | live) comes from quest_mail_settings; the image keeps
+# all modules in /app with PYTHONPATH=/app, -w /app pins the working directory.
+ExecStart=/usr/bin/docker exec -w /app backend_api python -m quest_mailer run
+TimeoutStartSec=15min

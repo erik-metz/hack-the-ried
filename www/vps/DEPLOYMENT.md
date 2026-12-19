@@ -414,6 +414,32 @@ For an existing server whose Compose files include local overrides, install
 `docker-compose.healthcheck.override.yml` as `/root/docker-compose.healthcheck.yml`
 and pass it after the existing `-f` files when recreating the affected services.
 
+### HackTheRied Quest e-mails (Resend)
+
+The quest companion mails are sent by `quest_mailer.py` inside the API image.
+
+1. With `API_SCHEMA_MODE=validate`, apply `api/v1/migrations/20261220_quest_mail.sql`
+   by hand (it is idempotent, needs PostgreSQL 13+), e.g.
+   `docker exec -i timescaledb psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" < 20261220_quest_mail.sql`.
+2. Set `RESEND_API_KEY`, optionally `RESEND_WEBHOOK_SECRET` (`whsec_…`),
+   `QUEST_MAIL_FROM`, `PUBLIC_SITE_URL` and `PUBLIC_API_URL` for `backend-api`
+   and recreate the container. In Resend, point the webhook (events
+   `email.bounced`, `email.complained`, `email.delivered`) at
+   `https://hack-the-ried.duckdns.org/api/v1/quest/mail/resend-webhook`.
+3. Install `systemd/hack-the-ried-quest-mailer.service` and `.timer` under
+   `/etc/systemd/system/`, then run
+   `systemctl daemon-reload && systemctl enable --now hack-the-ried-quest-mailer.timer`.
+   The timer runs hourly at minute 5:
+   `docker exec -w /app backend_api python -m quest_mailer run`.
+4. The mode lives in the database (`quest_mail_settings`, default `dry-run`) and
+   is switched in the admin panel or with `PUT /api/v1/admin/quest/mail/mode`.
+   Dry runs only fill `quest_mail_dry_runs`; check them, then switch to `live`.
+   Without `RESEND_API_KEY`, `live` behaves like `dry-run`.
+
+Manual checks: `docker exec -w /app backend_api python -m quest_mailer preview w1-share`
+lists recipients and segments; `... test w1-share --to you@example.org` sends one
+test mail with example data (needs the API key). Logs: `journalctl -u hack-the-ried-quest-mailer`.
+
 For future schema changes, pause it again before publishing. Digest/version-pinned application releases and a controlled migration step are preferable to relying on `latest` for coordinated upgrades.
 
 ## Rollback

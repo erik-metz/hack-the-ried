@@ -72,6 +72,11 @@ services:
       GPS_ENCRYPTION_KEY: ${GPS_ENCRYPTION_KEY:-}
       QUEST_ANSWER_SECRET: ${QUEST_ANSWER_SECRET:-}
       QUEST_PREVIEW_KEY: ${QUEST_PREVIEW_KEY:-}
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      RESEND_WEBHOOK_SECRET: ${RESEND_WEBHOOK_SECRET:-}
+      QUEST_MAIL_FROM: ${QUEST_MAIL_FROM:-Lora von HackTheRied <noreply@hack-the-ried.de>}
+      PUBLIC_SITE_URL: ${PUBLIC_SITE_URL:-https://www.hack-the-ried.de}
+      PUBLIC_API_URL: ${PUBLIC_API_URL:-https://hack-the-ried.duckdns.org}
       OWN_GATEWAY_ID: ${OWN_GATEWAY_ID:-kamue-gateway}
       OWN_GATEWAY_EUI: ${OWN_GATEWAY_EUI:-98FE54FFFE63713B}
     healthcheck:
