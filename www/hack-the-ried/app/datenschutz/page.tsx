@@ -8,7 +8,7 @@ export const metadata: Metadata = {
   description: "Informationen zur Verarbeitung personenbezogener Daten auf HackTheRied.",
 };
 
-const updatedAt = "18. Dezember 2026";
+const updatedAt = "19. Dezember 2026";
 
 export default function DatenschutzPage() {
   return (
@@ -49,8 +49,16 @@ export default function DatenschutzPage() {
           </section>
 
           <section className="space-y-3">
+            <h2 className="text-xl font-semibold">E-Mail-Begleitung zur Quest</h2>
+            <p className="text-slate-300 leading-relaxed">Während der Quest schicken wir dir gelegentlich E-Mails: eine Willkommensmail nach der Anmeldung, kurze Hinweise im Lauf der Quest und zum Hackathon, einen Tipp, wenn du bei einer Quest mehrmals hängen bleibst, und eine Erinnerung nach einer längeren Pause. Außer der Willkommensmail bekommst du höchstens eine Mail innerhalb von fünf Tagen. Dafür verwenden wir deine E-Mail-Adresse und deinen Quest-Fortschritt (zum Beispiel gelöste und offene Quests) sowie, ob du zum Hackathon angemeldet bist und welche Team-Angabe du gemacht hast, damit die Mail zu deinem Stand passt. Wir protokollieren, welche Mail wann an dich gegangen ist, damit niemand eine Mail doppelt bekommt. Die Verarbeitung erfolgt im Rahmen deiner Quest-Teilnahme auf Grundlage deiner Einwilligung (Art. 6 Abs. 1 lit. a DSGVO).</p>
+            <p className="text-slate-300 leading-relaxed">Für den Versand nutzen wir den Dienst Resend (Resend, Inc., USA) als Auftragsverarbeiter. Die Mails werden über die EU-Region von Resend in Irland verschickt; dafür erhält Resend deine E-Mail-Adresse und den Inhalt der Mail. Resend meldet uns Zustellereignisse wie „zugestellt“, „unzustellbar“ oder „als Spam markiert“. Diese Ereignisse speichern wir, um unzustellbare Adressen und Adressen mit einer Spam-Beschwerde für weitere Quest-Mails zu sperren. Die Mails enthalten keine Zählpixel.</p>
+            <p className="text-slate-300 leading-relaxed">Du kannst die Quest-Mails jederzeit abbestellen: über den Abmeldelink in jeder Mail oder per Mail an <a className="text-emerald-300 underline underline-offset-2 hover:text-emerald-200" href="mailto:info@kamue.me">info@kamue.me</a>. Die Quest kannst du danach weiterspielen; der HackTheRied-Newsletter wird davon getrennt abbestellt.</p>
+            <p className="text-slate-300 leading-relaxed">Jede teilnehmende Person bekommt einen persönlichen Einladungscode für einen Link wie <code className="rounded bg-slate-800 px-1.5 py-0.5 text-sm">/quest?von=…</code>. Wenn du einen solchen Link öffnest, merkt sich dein Browser den Code für 30 Tage im lokalen Speicher und im Cookie <code className="rounded bg-slate-800 px-1.5 py-0.5 text-sm">htr_ref</code>, damit er bei deiner Quest-Anmeldung mitgeschickt werden kann; nach der Anmeldung wird er dort gelöscht. Wir speichern dann, über wessen Link du zur Quest gekommen bist. Diese Zuordnung sieht nur das HackTheRied-Team; die einladende Person sieht nur die Anzahl der Leute, die über ihren Link dabei sind, aber keine Namen oder Adressen.</p>
+          </section>
+
+          <section className="space-y-3">
             <h2 className="text-xl font-semibold">Anmeldung zum Hackathon</h2>
-            <p className="text-slate-300 leading-relaxed">Wenn du dich zum <Link className="text-emerald-300 underline underline-offset-2 hover:text-emerald-200" href="/hackathon">Hackathon</Link> anmeldest, speichern wir deinen Namen, deine E-Mail-Adresse, dein Alter, optional deine Schule oder Organisation und deine Essenswünsche oder Allergien, die gewählten Teilnahmetage, bei Minderjährigen die Bestätigung des Einverständnisses der Eltern sowie die Zeitpunkte der Anmeldung und letzten Änderung. Wir verwenden diese Angaben ausschließlich für die Organisation des Hackathons, insbesondere für die Planung von Räumen und Verpflegung, und um dich über den Ablauf zu informieren. Die Verarbeitung erfolgt auf Grundlage deiner Einwilligung (Art. 6 Abs. 1 lit. a DSGVO).</p>
+            <p className="text-slate-300 leading-relaxed">Wenn du dich zum <Link className="text-emerald-300 underline underline-offset-2 hover:text-emerald-200" href="/hackathon">Hackathon</Link> anmeldest, speichern wir deinen Namen, deine E-Mail-Adresse, dein Alter, optional deine Schule oder Organisation, deine Essenswünsche oder Allergien und deine Team-Angabe (Team vorhanden mit Teamname, Team gesucht oder allein), die gewählten Teilnahmetage, bei Minderjährigen die Bestätigung des Einverständnisses der Eltern sowie die Zeitpunkte der Anmeldung und letzten Änderung. Wir verwenden diese Angaben ausschließlich für die Organisation des Hackathons, insbesondere für die Planung von Räumen und Verpflegung, und um dich über den Ablauf zu informieren. Die Verarbeitung erfolgt auf Grundlage deiner Einwilligung (Art. 6 Abs. 1 lit. a DSGVO).</p>
             <p className="text-slate-300 leading-relaxed">Mit der Anmeldung nehmen wir deine E-Mail-Adresse außerdem in den HackTheRied-Newsletter auf; du kannst ihn jederzeit abbestellen. Du kannst deine Anmeldung jederzeit zurückziehen und die Löschung deiner Angaben verlangen, indem du an <a className="text-emerald-300 underline underline-offset-2 hover:text-emerald-200" href="mailto:info@kamue.me">info@kamue.me</a> schreibst.</p>
           </section>
 
@@ -61,7 +69,7 @@ export default function DatenschutzPage() {
 
           <section className="space-y-3">
             <h2 className="text-xl font-semibold">Hosting und technische Zugriffsdaten</h2>
-            <p className="text-slate-300 leading-relaxed">Die Website wird auf Vercel gehostet. Die Datenbank für Newsletter-Anmeldungen, Workshop-Vormerkungen, die Quest und Hackathon-Anmeldungen sowie die API laufen auf einem von uns betriebenen VPS. Beim Aufruf einer Website werden technisch notwendige Verbindungsdaten verarbeitet, insbesondere IP-Adresse, Zeitpunkt, angefragte Seite und Angaben zum Browser. Diese Verarbeitung ist erforderlich, um die Website auszuliefern, Stabilität und Sicherheit zu gewährleisten und Störungen zu untersuchen.</p>
+            <p className="text-slate-300 leading-relaxed">Die Website wird auf Vercel gehostet. Die Datenbank für Newsletter-Anmeldungen, Workshop-Vormerkungen, die Quest (einschließlich des Versandprotokolls der Quest-Mails) und Hackathon-Anmeldungen sowie die API laufen auf einem von uns betriebenen VPS. Beim Aufruf einer Website werden technisch notwendige Verbindungsdaten verarbeitet, insbesondere IP-Adresse, Zeitpunkt, angefragte Seite und Angaben zum Browser. Diese Verarbeitung ist erforderlich, um die Website auszuliefern, Stabilität und Sicherheit zu gewährleisten und Störungen zu untersuchen.</p>
           </section>
 
           <section className="space-y-3">
