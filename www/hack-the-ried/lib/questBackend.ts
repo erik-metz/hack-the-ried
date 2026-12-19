@@ -1,5 +1,5 @@
 import { env } from "@/env";
-import { isSessionToken } from "@/lib/questInput";
+import { isSessionToken, normalizeReferralCode } from "@/lib/questInput";
 import { NextRequest, NextResponse } from "next/server";
 
 export const QUEST_COOKIE = "htr_quest";
@@ -17,6 +17,18 @@ export const QUEST_COOKIE_CONFIG = {
 
 export const NO_STORE = { "Cache-Control": "private, no-store" };
 export const UNAVAILABLE = "Die Quest ist gerade nicht erreichbar. Bitte versuche es später erneut.";
+
+/** Remembers the `?von=` invitation code in the browser (see app/components/ReferralCapture). */
+export const REFERRAL_COOKIE = "htr_ref";
+
+/** Invitation fields of POST /quest/login and GET /quest/me, normalised for the browser. */
+export function referralFields(body: Record<string, unknown>) {
+  const count = Number(body.referred_count);
+  return {
+    referral_code: normalizeReferralCode(body.referral_code),
+    referred_count: Number.isInteger(count) && count > 0 ? count : 0,
+  };
+}
 
 export function questToken(request: NextRequest): string | null {
   const value = request.cookies.get(QUEST_COOKIE)?.value;

@@ -6,7 +6,15 @@ export type QuestSession =
   | { status: "loading" }
   | { status: "anonymous" }
   | { status: "unavailable" }
-  | { status: "loggedIn"; email: string; solved: { number: number; solved_at: string }[]; preview: boolean };
+  | {
+    status: "loggedIn";
+    email: string;
+    solved: { number: number; solved_at: string }[];
+    preview: boolean;
+    /** Personal invitation code for `?von=` links; null until the backend has issued one. */
+    referralCode: string | null;
+    referredCount: number;
+  };
 
 /** Reads the login state from the httpOnly cookie via /api/quest/me. */
 export function useQuestSession() {
@@ -20,7 +28,14 @@ export function useQuestSession() {
         if (response.status === 401) return setSession({ status: "anonymous" });
         if (!response.ok) return setSession({ status: "unavailable" });
         const body = await response.json();
-        setSession({ status: "loggedIn", email: body.email, solved: Array.isArray(body.solved) ? body.solved : [], preview: body.preview === true });
+        setSession({
+          status: "loggedIn",
+          email: body.email,
+          solved: Array.isArray(body.solved) ? body.solved : [],
+          preview: body.preview === true,
+          referralCode: typeof body.referral_code === "string" ? body.referral_code : null,
+          referredCount: typeof body.referred_count === "number" ? body.referred_count : 0,
+        });
       })
       .catch(() => { if (!controller.signal.aborted) setSession({ status: "unavailable" }); });
     return () => controller.abort();
@@ -28,7 +43,7 @@ export function useQuestSession() {
 
   const refresh = useCallback(() => setRevision(value => value + 1), []);
   const loggedIn = useCallback((email: string, preview = false) => {
-    setSession({ status: "loggedIn", email, solved: [], preview });
+    setSession({ status: "loggedIn", email, solved: [], preview, referralCode: null, referredCount: 0 });
     setRevision(value => value + 1);
   }, []);
   const logout = useCallback(async () => {

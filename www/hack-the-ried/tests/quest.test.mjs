@@ -194,7 +194,7 @@ test("login sets an httpOnly htr_quest cookie with the backend token", async () 
   assert.equal(harness.calls.length, 0);
   const response = await POST({ json: async () => ({ email: "Max@Example.de", age_confirmed: true }) });
   assert.equal(response.status, 201);
-  assert.deepEqual({ ...response.body }, { email: "max@example.de", preview: false });
+  assert.deepEqual({ ...response.body }, { email: "max@example.de", preview: false, referral_code: null, referred_count: 0 });
   assert.equal(JSON.parse(harness.calls[0].init.body).email, "max@example.de");
   const cookie = response.cookieOps[0];
   assert.equal(cookie.name, "htr_quest");
@@ -213,7 +213,8 @@ test("login and me pass the preview flag through and default it to false", async
   const { GET } = harness.load("app/api/quest/me/route.ts");
   const login = await POST({ json: async () => ({ email: "vorschau-xyz@hack-the-ried.de", age_confirmed: true }) });
   assert.equal(login.status, 201);
-  assert.deepEqual({ ...login.body }, { email: "vorschau-xyz@hack-the-ried.de", preview: true });
+  assert.equal(login.body.email, "vorschau-xyz@hack-the-ried.de");
+  assert.equal(login.body.preview, true);
   assert.equal((await GET(request(token))).body.preview, true);
   preview = undefined;
   assert.equal((await POST({ json: async () => ({ email: "max@example.de", age_confirmed: true }) })).body.preview, false);
@@ -272,4 +273,48 @@ test("quest and answer routes leave locks to the backend, even before the schedu
     "https://backend.test/api/v1/quest/29/answer",
   ]);
   assert.ok(harness.calls.every(call => call.init.headers["X-Quest-Session"] === token));
+});
+
+test("referral codes from ?von= links are strict", () => {
+  assert.equal(input.normalizeReferralCode("abc123"), "abc123");
+  assert.equal(input.normalizeReferralCode(" AbC9 "), "abc9");
+  assert.equal(input.normalizeReferralCode("a".repeat(12)), "a".repeat(12));
+  for (const value of ["a".repeat(13), "", "ab-12", "ab 12", "äbc", "<x>", null, undefined, 42]) {
+    assert.equal(input.normalizeReferralCode(value), null, String(value));
+  }
+  const login = { email: "max@example.de", age_confirmed: true };
+  assert.equal(input.validateQuestLogin({ ...login, ref: "Kx7p2m" }).data.ref, "kx7p2m");
+  const invalid = input.validateQuestLogin({ ...login, ref: "../etc" });
+  assert.equal(invalid.ok, true, "an invalid code never blocks the login");
+  assert.equal("ref" in invalid.data, false);
+});
+
+test("login forwards ref to the backend and passes referral fields through login and me", async () => {
+  const harness = routeHarness(url => url.endsWith("/quest/login")
+    ? { status: 201, body: { token, email: "max@example.de", referral_code: "kx7p2m", referred_count: 3 } }
+    : { body: { email: "max@example.de", solved: [], referral_code: "kx7p2m", referred_count: 3 } });
+  const { POST } = harness.load("app/api/quest/login/route.ts");
+  const { GET } = harness.load("app/api/quest/me/route.ts");
+  const login = await POST({ json: async () => ({ email: "max@example.de", age_confirmed: true, ref: "AbC123" }) });
+  assert.equal(login.status, 201);
+  assert.equal(JSON.parse(harness.calls[0].init.body).ref, "abc123");
+  assert.equal(login.body.referral_code, "kx7p2m");
+  assert.equal(login.body.referred_count, 3);
+  const me = await GET(request(token));
+  assert.equal(me.body.referral_code, "kx7p2m");
+  assert.equal(me.body.referred_count, 3);
+
+  await POST({ json: async () => ({ email: "max@example.de", age_confirmed: true, ref: "bad code!" }) });
+  assert.equal("ref" in JSON.parse(harness.calls[2].init.body), false, "invalid codes are not forwarded");
+  // Without a body field, the htr_ref cookie set by the ?von= capture is used.
+  await POST({ headers: new Headers({ cookie: "other=1; htr_ref=zz99" }), json: async () => ({ email: "max@example.de", age_confirmed: true }) });
+  assert.equal(JSON.parse(harness.calls[3].init.body).ref, "zz99");
+});
+
+test("referral fields default safely when the backend omits or garbles them", async () => {
+  const harness = routeHarness(() => ({ body: { email: "max@example.de", solved: [], referral_code: "<script>", referred_count: -2 } }));
+  const { GET } = harness.load("app/api/quest/me/route.ts");
+  const me = await GET(request(token));
+  assert.equal(me.body.referral_code, null);
+  assert.equal(me.body.referred_count, 0);
 });

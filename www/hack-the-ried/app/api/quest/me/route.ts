@@ -1,4 +1,4 @@
-import { QUEST_COOKIE, UNAVAILABLE, clearQuestCookie, json, questFetch, questToken, readJson } from "@/lib/questBackend";
+import { QUEST_COOKIE, UNAVAILABLE, clearQuestCookie, json, questFetch, questToken, readJson, referralFields } from "@/lib/questBackend";
 import type { NextRequest } from "next/server";
 
 export const dynamic = "force-dynamic";
@@ -20,6 +20,7 @@ export async function GET(request: NextRequest) {
       email: typeof body.email === "string" ? body.email : "",
       solved: Array.isArray(body.solved) ? body.solved : [],
       preview: body.preview === true,
+      ...referralFields(body),
     });
   } catch {
     return json({ error: UNAVAILABLE }, 503);

@@ -12,6 +12,7 @@ import {
 import { CheckCircle2, Hourglass, Lock, LogOut, Snowflake } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
+import QuestInviteBox from "./QuestInviteBox";
 import QuestLoginBox from "./QuestLoginBox";
 import QuestPreviewNotice from "./QuestPreviewNotice";
 import { useQuestSession } from "./useQuestSession";
@@ -93,6 +94,8 @@ export default function QuestOverview({ renderedAt, intro }: { renderedAt: numbe
           </div>}
         </section>
       </div>
+
+      {session.status === "loggedIn" && !session.preview && session.referralCode && <QuestInviteBox code={session.referralCode} referredCount={session.referredCount} />}
 
       {calendar?.error && <p role="status" className="rounded-2xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-amber-200">Die Quest ist gerade nicht erreichbar. Der Kalender zeigt die geplanten Freischaltungen; Titel und gelöste Quests erscheinen, sobald die Verbindung wieder steht.</p>}
 
