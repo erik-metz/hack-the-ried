@@ -191,8 +191,9 @@ class QuestEndpointTests(unittest.IsolatedAsyncioTestCase):
 
         participant_query, params = conn.queries("INSERT INTO quest_participants")[0]
         self.assertIn("age_confirmed", participant_query)
-        self.assertIn("VALUES (%s, true, %s)", participant_query)
-        self.assertEqual(params, ("person@example.org", False))
+        self.assertIn("VALUES (%s, true, %s, (SELECT id FROM quest_participants",
+                      participant_query)
+        self.assertEqual(params, ("person@example.org", False, None))
         self.assertFalse(result["preview"])
 
         newsletter_query, params = conn.queries("INSERT INTO newsletter_subscribers")[0]
@@ -227,7 +228,8 @@ class QuestEndpointTests(unittest.IsolatedAsyncioTestCase):
         conn = scripted(extra=extra)
         result = await me(TOKEN, FakePool(conn))
         self.assertEqual(result, {"email": "person@example.org", "preview": False,
-                                  "solved": [{"number": 2, "solved_at": solved_at}]})
+                                  "solved": [{"number": 2, "solved_at": solved_at}],
+                                  "referral_code": None, "referred_count": 0})
         session_query, params = conn.calls[0]
         self.assertIn("last_used_at = now()", session_query)
         self.assertIn("last_seen_at = now()", session_query)
@@ -474,7 +476,7 @@ class PreviewLoginTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(result["email"], "vorschau@hack-the-ried.invalid")
         self.assertTrue(result["preview"])
         query, params = conn.queries("INSERT INTO quest_participants")[0]
-        self.assertEqual(params, ("vorschau@hack-the-ried.invalid", True))
+        self.assertEqual(params, ("vorschau@hack-the-ried.invalid", True, None))
         self.assertIn("is_preview = EXCLUDED.is_preview", query)
         self.assertEqual(conn.queries("newsletter_subscribers"), [])
         self.assertEqual(len(conn.queries("INSERT INTO quest_sessions")), 1)
@@ -497,7 +499,7 @@ class PreviewLoginTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(result["email"], "vorschau-falsch@hack-the-ried.de")
         self.assertFalse(result["preview"])
         _, params = conn.queries("INSERT INTO quest_participants")[0]
-        self.assertEqual(params, ("vorschau-falsch@hack-the-ried.de", False))
+        self.assertEqual(params, ("vorschau-falsch@hack-the-ried.de", False, None))
         self.assertEqual(len(conn.queries("INSERT INTO newsletter_subscribers")), 1)
 
     async def test_preview_is_off_without_configured_key(self):

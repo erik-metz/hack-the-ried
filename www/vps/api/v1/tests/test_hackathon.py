@@ -70,7 +70,9 @@ class HackathonEndpointTests(unittest.IsolatedAsyncioTestCase):
         query, params = conn.queries("INSERT INTO hackathon_registrations")[0]
         self.assertIn("ON CONFLICT (email) DO UPDATE", query)
         self.assertIn("updated_at = now()", query)
-        self.assertEqual(params, ("kim@example.org", "Kim", 16, None, "vegetarisch", "both", True))
+        self.assertEqual(params, ("kim@example.org", "Kim", 16, None, "vegetarisch", "both", True,
+                                  None, None))
+        self.assertIn("team_status = EXCLUDED.team_status", query)
         query, params = conn.queries("INSERT INTO newsletter_subscribers")[0]
         self.assertIn("ON CONFLICT (email, category) DO NOTHING", query)
         self.assertIn("'newsletter'", query)
