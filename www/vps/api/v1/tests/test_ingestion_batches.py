@@ -78,6 +78,8 @@ class BatchTests(DatabaseCase):
         from endpoints.sensors import admin_create_sensor
         from schemas import SensorMetadataCreate
 
+        # Admin writes keep the canonical entity's visibility in step.
+        await self.conn.execute((Path(__file__).resolve().parents[1] / "migrations/20260930_measurements.sql").read_text())
         await self.conn.execute(
             "INSERT INTO sensor_metadata(id,friendly_name,latitude,is_hidden) VALUES ('station','Admin',50,TRUE)"
         )

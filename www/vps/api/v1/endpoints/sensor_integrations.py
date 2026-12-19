@@ -14,6 +14,7 @@ import psycopg_pool
 from dependencies import get_db_pool
 from fastapi import APIRouter, Depends, HTTPException, Security, status
 from fastapi.security import HTTPBasic, HTTPBasicCredentials
+from sensor_visibility import INHERITED_VISIBILITY
 
 router = APIRouter(prefix="/integrations/sensor", tags=["Sensor integrations"])
 basic_auth = HTTPBasic(auto_error=False)
@@ -228,13 +229,15 @@ async def _write_canonical_readings(conn, *, sensor_id: str, device_id: str,
                                     window_start: datetime | None = None) -> None:
     """Write TTN observations to the authoritative entities/definitions/readings model."""
     entity_id = f"sensor:{sensor_id}"
-    await conn.execute("""INSERT INTO entities(id,name,entity_type,metadata,is_hidden)
-        VALUES (%s,%s,'sensor',%s::jsonb,TRUE)
+    # A new entity inherits the station's admin visibility; without metadata it stays
+    # hidden. Existing entities keep their flag, which the admin endpoints maintain.
+    await conn.execute(f"""INSERT INTO entities(id,name,entity_type,metadata,is_hidden)
+        VALUES (%s,%s,'sensor',%s::jsonb,{INHERITED_VISIBILITY})
         ON CONFLICT (id) DO UPDATE SET
             metadata=entities.metadata || EXCLUDED.metadata, updated_at=NOW()""",
         (entity_id, device_id, json.dumps({"ttn_application_id": application_id,
                                           "ttn_device_id": device_id,
-                                          "legacy_sensor_id": sensor_id})))
+                                          "legacy_sensor_id": sensor_id}), sensor_id))
     stats = {item["metric"]: item for item in window[1]} if window else {}
     window_start = (window_start or observed_at - timedelta(seconds=window[0])) if window else None
     for measurement in measurements:

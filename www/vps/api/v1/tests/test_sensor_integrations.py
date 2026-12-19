@@ -215,6 +215,30 @@ class SensorIntegrationTests(DatabaseCase):
         )).fetchone()
         self.assertEqual((coordinates[0], coordinates[1]), (49.6855, 8.3863))
         self.assertTrue(coordinates[2])
+        self.assertTrue(await self.scalar(
+            "SELECT is_hidden FROM entities WHERE id='sensor:ttn-weather-node-1'"))
+
+    async def test_new_entity_inherits_published_station_visibility(self):
+        # An administrator registered and published the station before its first uplink.
+        await self.conn.execute("""INSERT INTO sensor_metadata(id,friendly_name,is_hidden)
+            VALUES ('ttn-weather-node-1','Wetter Mitte',FALSE)""")
+        credentials = HTTPBasicCredentials(username="ttn-user", password="ttn-secret")
+        with patch.dict(os.environ, {
+            "TTN_APPLICATION_ID": "ried-sensors",
+            "TTN_WEBHOOK_USERNAME": "ttn-user",
+            "TTN_WEBHOOK_PASSWORD": "ttn-secret",
+        }):
+            await receive_sensor_uplink(self.uplink(), credentials, self.pool())
+            self.assertFalse(await self.scalar(
+                "SELECT is_hidden FROM entities WHERE id='sensor:ttn-weather-node-1'"))
+            # Later uplinks keep an admin-maintained entity flag unchanged.
+            await self.conn.execute("UPDATE entities SET is_hidden=TRUE WHERE id='sensor:ttn-weather-node-1'")
+            second = self.uplink()
+            second["correlation_ids"] = ["as:up:unique-uplink-2"]
+            second["received_at"] = "2026-10-16T08:35:00Z"
+            await receive_sensor_uplink(second, credentials, self.pool())
+        self.assertTrue(await self.scalar(
+            "SELECT is_hidden FROM entities WHERE id='sensor:ttn-weather-node-1'"))
 
     async def test_invalid_firmware_metadata_is_rejected(self):
         credentials = HTTPBasicCredentials(username="ttn-user", password="ttn-secret")

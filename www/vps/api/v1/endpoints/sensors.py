@@ -11,6 +11,7 @@ from schemas import (
     SensorMetadataUpdate,
     SensorVisibilityUpdate,
 )
+from sensor_visibility import sync_entity_visibility
 from snapshot_cache import sensor_map_cache
 
 router = APIRouter()
@@ -121,7 +122,7 @@ async def admin_create_sensor(sensor: SensorMetadataCreate, pool: DbPool):
         ON CONFLICT (id) DO UPDATE SET {updates}
         RETURNING id, friendly_name, latitude, longitude, is_hidden, description, created_at, updated_at;
     """
-    async with pool.connection() as conn:
+    async with pool.connection() as conn, conn.transaction():
         cur = await conn.execute(
             query,
             (
@@ -135,6 +136,7 @@ async def admin_create_sensor(sensor: SensorMetadataCreate, pool: DbPool):
             ),
         )
         row = await cur.fetchone()
+        await sync_entity_visibility(conn, row["id"], row["is_hidden"])
 
     sensor_map_cache.invalidate()
     return dict(row)
@@ -153,9 +155,9 @@ async def admin_update_sensor(
     pool: DbPool,
 ):
     """Admin endpoint: updates sensor metadata fields and/or visibility."""
-    async with pool.connection() as conn:
+    async with pool.connection() as conn, conn.transaction():
         cur = await conn.execute(
-            "SELECT * FROM sensor_metadata WHERE id = %s;",
+            "SELECT * FROM sensor_metadata WHERE id = %s FOR UPDATE;",
             (id,),
         )
         existing = await cur.fetchone()
@@ -209,6 +211,7 @@ async def admin_update_sensor(
             (friendly_name, latitude, longitude, is_hidden, description, now, id),
         )
         updated_row = await cur.fetchone()
+        await sync_entity_visibility(conn, id, updated_row["is_hidden"])
 
     sensor_map_cache.invalidate()
     return dict(updated_row)
@@ -235,9 +238,11 @@ async def admin_toggle_visibility(
         WHERE id = %s
         RETURNING id, friendly_name, latitude, longitude, is_hidden, description, created_at, updated_at;
     """
-    async with pool.connection() as conn:
+    async with pool.connection() as conn, conn.transaction():
         cur = await conn.execute(query, (body.is_hidden, now, id))
         row = await cur.fetchone()
+        if row:
+            await sync_entity_visibility(conn, id, row["is_hidden"])
 
     if not row:
         raise HTTPException(
@@ -283,6 +288,8 @@ async def admin_delete_sensor(
             async with conn.transaction():
                 await conn.execute("DELETE FROM sensor_data WHERE sensor_id = %s;", (id,))
                 await conn.execute("DELETE FROM sensor_metadata WHERE id = %s;", (id,))
+                # A purged station must not stay public through its canonical entity.
+                await sync_entity_visibility(conn, id, True)
             result = {
                 "status": "purged",
                 "id": id,
@@ -290,10 +297,12 @@ async def admin_delete_sensor(
             }
         else:
             # Soft delete: set hidden
-            await conn.execute(
-                "UPDATE sensor_metadata SET is_hidden = TRUE, updated_at = %s WHERE id = %s;",
-                (datetime.now(UTC), id),
-            )
+            async with conn.transaction():
+                await conn.execute(
+                    "UPDATE sensor_metadata SET is_hidden = TRUE, updated_at = %s WHERE id = %s;",
+                    (datetime.now(UTC), id),
+                )
+                await sync_entity_visibility(conn, id, True)
             result = {
                 "status": "hidden",
                 "id": id,

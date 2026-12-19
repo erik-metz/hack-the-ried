@@ -47,6 +47,7 @@ The backend derives its stable sensor ID from the TTN device ID (`ttn-<id>`).
 New devices start hidden. When TTN includes a valid configured location in its
 uplink, the backend copies those coordinates into sensor metadata. Verify the
 location and enable map visibility in the backend admin before publishing it.
+The same switch publishes the station in MCP and data downloads.
 Firmware version is stored on sensor metadata and shown in the map popup; it is
 deliberately excluded from the measurement history.
 

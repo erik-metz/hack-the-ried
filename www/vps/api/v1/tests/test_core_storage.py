@@ -348,6 +348,14 @@ class CoreStorageTests(DatabaseCase):
         self.assertEqual(await self.scalar("SELECT entity_id FROM measurement_definitions"),'civic:maengelmelder:region')
         self.assertEqual(await self.scalar("SELECT value FROM sensor_data WHERE sensor_id='civic-maengelmelder-ried'"),3)
         self.assertEqual(await self.scalar("SELECT value FROM sensor_latest WHERE sensor_id='civic-maengelmelder-ried'"),3)
+        # Republishing the dashboard station also republishes its canonical entity.
+        await self.conn.execute("""UPDATE sensor_metadata SET is_hidden=TRUE WHERE id='civic-maengelmelder-ried';
+            INSERT INTO entities(id,name,entity_type,is_hidden) VALUES('sensor:civic-maengelmelder-ried','Reports','sensor',TRUE)
+            ON CONFLICT(id) DO UPDATE SET is_hidden=TRUE""")
+        await civic.write_dashboard_snapshot(self.conn,sensor_id='civic-maengelmelder-ried',
+            name='Reports',description='Reports in region',readings=[('reported_items',3,'reports')],timestamp=self.now)
+        self.assertFalse(await self.scalar("SELECT is_hidden FROM entities WHERE id='sensor:civic-maengelmelder-ried'"))
+        self.assertFalse(await self.scalar("SELECT is_hidden FROM sensor_metadata WHERE id='civic-maengelmelder-ried'"))
 
     async def test_movement_writes_only_core_and_current_entity_context(self):
         await self.cutover()

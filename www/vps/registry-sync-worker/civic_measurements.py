@@ -33,6 +33,13 @@ async def write_dashboard_snapshot(conn, *, sensor_id, name, description, readin
             description=EXCLUDED.description, is_hidden=FALSE, updated_at=NOW()""",
         (sensor_id, name, description),
     )
+    # The snapshot republishes the station; keep its canonical entity (MCP,
+    # downloads) aligned with the map. A missing entity inherits the flag later.
+    await conn.execute(
+        """UPDATE entities SET is_hidden=FALSE, updated_at=NOW()
+        WHERE id='sensor:'||%s AND is_hidden IS DISTINCT FROM FALSE""",
+        (sensor_id,),
+    )
     for metric, value, unit in readings:
         await conn.execute(
             """DELETE FROM sensor_data WHERE sensor_id=%s AND metric=%s AND unit=%s AND timestamp=%s
