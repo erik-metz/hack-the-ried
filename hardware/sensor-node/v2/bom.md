@@ -44,6 +44,12 @@ Die Firmware-Dokumentation enthält Pinbelegung, Protokoll und Messwertdetails:
 ## Werkstatt und offene Punkte
 
 Die Fotos auf der [Mitmach-Seite](https://hack-the-ried.de/sensor-bauen)
-zeigen den dokumentierten Zwischenstand. Preis, Gehäusematerial,
-Außenversorgung und endgültige Montage werden erst festgeschrieben, wenn sie
-für den konkreten Aufbau bestätigt sind.
+zeigen den dokumentierten Zwischenstand. Außenversorgung und endgültige
+Montage werden erst festgeschrieben, wenn sie für den konkreten Aufbau
+bestätigt sind.
+
+## Kosten
+
+Die [Kostenübersicht](kosten/README.md) listet alle Bauteile der Sensorbox v1
+mit Preis pro Sensor (Stand 20.12.2026): 151,83 € mit 2 m Kabel, inkl. Versand
+und Zoll, als [PDF zum Weitergeben](kosten/HackTheRied-Sensorbox-Kosten.pdf).
