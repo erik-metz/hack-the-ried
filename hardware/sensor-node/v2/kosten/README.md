@@ -4,8 +4,8 @@
 Kosten pro Sensor für eine Sensorbox v1 mit RAK3112, allen Sensoren, INA226,
 Gehäuse und Verbrauchsmaterial. Stand: 20.12.2026.
 
-- **151,83 € pro Sensor mit 2 m Kabel**, inkl. Versand und Zoll
-- 149,83 € ohne Kabel, dazu 1 € je Meter zweiadrige Leitung
+- **152,03 € pro Sensor mit 2 m Kabel**, inkl. Versand und Zoll
+- 150,03 € ohne Kabel, dazu 1 € je Meter zweiadrige Leitung
 
 Grundlage sind echte Bestellpreise einer Sammelbestellung (Gesamtbetrag inkl.
 Versand und Zoll, geteilt durch die Stückzahl). Gehäusedruck mit Prusament PETG
