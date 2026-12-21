@@ -65,6 +65,7 @@ from ris_boards import import_ris_boards
 from run_evidence import begin_run, finish_run
 from satellite import import_satellite
 from schadlingsradar import import_schaedlingsradar
+from sessionnet import import_council_information
 from social_diagnostics import CURRENT
 from social_diagnostics import begin as begin_social_diagnostics
 from social_diagnostics import finish as finish_social_diagnostics
@@ -163,6 +164,7 @@ ADAPTERS = {
     "ekd-text-events": import_ekd_text_events,
     "blood-donation": import_blood_donation,
     "council-meetings": import_council_meetings,
+    "sessionnet-council": import_council_information,
     "tiles": import_tiles,
     "gtfs-rt": import_realtime,
     "zakb": import_zakb,

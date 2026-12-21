@@ -924,6 +924,24 @@
       "description": "Öffentliche Sitzungen von Kreistag und Ausschüssen aus dem Bürgerinformationssystem (SessionNet) des Kreises Bergstraße, nur wenn sie in den vier Kommunen tagen (z. B. Kreistag im Bürgerhaus Bürstadt); Kreisausschuss, Kreistagspräsidium, Fraktionen und Umlaufverfahren ausgenommen. Abruf mit Freigabe des Betreibers."
     },
     {
+      "id": "kreis-bergstrasse-council-information",
+      "group": "elections",
+      "enabled": true,
+      "interval_seconds": 86400,
+      "max_age_seconds": 259200,
+      "http_retries": 2,
+      "request_spacing_seconds": 1,
+      "adapter": "sessionnet-council",
+      "url": "https://sessionnet.owl-it.de/kreis-bergstrasse/bi/si0040.asp",
+      "page_url": "https://sessionnet.owl-it.de/kreis-bergstrasse/bi/info.asp",
+      "dataset": "civic/county-council/kreis-bergstrasse",
+      "council_body": "Kreistag",
+      "months_back": 6,
+      "months_ahead": 12,
+      "organizer": "Kreis Bergstraße",
+      "description": "Bürgerinformationssystem (SessionNet) des Kreises Bergstraße: Gremien, Sitzungen der letzten 6 und nächsten 12 Monate mit öffentlichen Tagesordnungen, Beschlüssen, Vorlagen und Dokumentlinks, aktuelle Vorlagen, Sitzverteilung des Kreistags (Name, Partei, Fraktion, Funktion) und Kreisrecht. Nennungen der vier Kommunen werden markiert; PDFs werden verlinkt, nicht gespiegelt. Abruf mit Freigabe des Betreibers."
+    },
+    {
       "id": "gross-rohrheim-community-notice-events",
       "group": "social",
       "adapter": "municipal-notice-events",

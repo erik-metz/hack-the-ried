@@ -437,4 +437,5 @@ export const SOURCE_INFO: Record<
   "lampertheim-council-meetings": { title: "Sitzungstermine Stadt Lampertheim", domain: "Wahlen & Demokratie", provider: "Stadt Lampertheim" },
   "gross-rohrheim-council-meetings": { title: "Sitzungstermine Gemeinde Groß-Rohrheim", domain: "Wahlen & Demokratie", provider: "Gemeinde Groß-Rohrheim" },
   "kreis-bergstrasse-council-meetings": { title: "Sitzungstermine Kreis Bergstraße", domain: "Wahlen & Demokratie", provider: "Kreis Bergstraße", providerUrl: "https://sessionnet.owl-it.de/kreis-bergstrasse/bi/info.asp" },
+  "kreis-bergstrasse-council-information": { title: "Kreistag Bergstraße: Beschlüsse, Vorlagen & Kreisrecht", domain: "Wahlen & Demokratie", provider: "Kreis Bergstraße", providerUrl: "https://sessionnet.owl-it.de/kreis-bergstrasse/bi/info.asp" },
 };

@@ -2,6 +2,7 @@
 import { usePublicDatasets, fulfilledValues } from "@/lib/hooks/usePublicDatasets";
 import PublicPageLoading from "../components/PublicPageLoading";
 import AdoptedBudgetSection from "../components/AdoptedBudgetSection";
+import CountyCouncilSection from "../components/CountyCouncilSection";
 import OfficialStatisticsPage from "../components/OfficialStatisticsPage";
 import { Landmark } from "lucide-react";
 import SiteHeader from "../components/SiteHeader";
@@ -55,6 +56,7 @@ export default function HaushaltPage() {
         </section>
 
         <AdoptedBudgetSection />
+        <CountyCouncilSection />
         {/* INTERACTIVE CLIENT DASHBOARD */}
         <HaushaltClient
           budgets={budgets}
