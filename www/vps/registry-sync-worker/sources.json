@@ -908,6 +908,22 @@
       "description": "Öffentliche Sitzungen aus dem Ratsinformationssystem der Gemeinde Groß-Rohrheim; Gemeindevorstand ausgenommen."
     },
     {
+      "id": "kreis-bergstrasse-council-meetings",
+      "group": "social",
+      "enabled": true,
+      "interval_seconds": 21600,
+      "max_age_seconds": 172800,
+      "http_retries": 2,
+      "request_spacing_seconds": 1,
+      "adapter": "council-meetings",
+      "format": "sessionnet",
+      "url": "https://sessionnet.owl-it.de/kreis-bergstrasse/bi/si0040.asp",
+      "page_url": "https://sessionnet.owl-it.de/kreis-bergstrasse/bi/info.asp",
+      "months_ahead": 15,
+      "organizer": "Kreis Bergstraße",
+      "description": "Öffentliche Sitzungen von Kreistag und Ausschüssen aus dem Bürgerinformationssystem (SessionNet) des Kreises Bergstraße, nur wenn sie in den vier Kommunen tagen (z. B. Kreistag im Bürgerhaus Bürstadt); Kreisausschuss, Kreistagspräsidium, Fraktionen und Umlaufverfahren ausgenommen. Abruf mit Freigabe des Betreibers."
+    },
+    {
       "id": "gross-rohrheim-community-notice-events",
       "group": "social",
       "adapter": "municipal-notice-events",

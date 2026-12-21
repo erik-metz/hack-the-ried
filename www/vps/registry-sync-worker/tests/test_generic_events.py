@@ -40,6 +40,7 @@ def test_manifest_registers_every_new_calendar_adapter():
         "biblis-council-meetings",
         "lampertheim-council-meetings",
         "gross-rohrheim-council-meetings",
+        "kreis-bergstrasse-council-meetings",
         "heimatverein-nordheim-events",
         "filminsel-biblis-events",
         "bv-lampertheim-events",
@@ -144,6 +145,42 @@ def test_council_meetings_exclude_non_public_executive_sessions():
     assert not any(e["title"].startswith("Gemeindevorstand") for e in biblis)
 
 
+def test_sessionnet_keeps_only_public_sessions_held_in_the_region():
+    source = SOURCES["kreis-bergstrasse-council-meetings"]
+    now = datetime(2025, 12, 20, 12, tzinfo=UTC)
+    events = g.sessionnet_meetings(text("sessionnet-kreis-bergstrasse-2025-12.html"), source, now, 2025, 12)
+    assert_publishable(events)
+    assert [(e["title"], e["municipality"]) for e in events] == [("Kreistag", "Bürstadt")]
+    meeting = events[0]
+    assert meeting["start_time"] == "2025-12-08T14:07:00+01:00"
+    assert meeting["end_time"] == "2025-12-08T18:25:00+01:00"
+    assert "Bürgerhauses in Bürstadt" in meeting["venue_name"]
+    assert meeting["event_url"] == "https://sessionnet.owl-it.de/kreis-bergstrasse/bi/si0057.asp?__ksinr=5751"
+    assert meeting["status"] == "past"
+
+
+def test_sessionnet_rejects_unexpected_month_and_excludes_non_public_bodies():
+    source = SOURCES["kreis-bergstrasse-council-meetings"]
+    html = text("sessionnet-kreis-bergstrasse-2025-12.html")
+    with pytest.raises(ValueError):
+        g.sessionnet_meetings(html, source, NOW, 2025, 11)
+    march = '<h1 class="smc_h1">Kalender 2026 M&auml;rz</h1>'
+    assert g.sessionnet_meetings(march, source, NOW, 2026, 3) == []
+    moved = html.replace("Heppenheim", "Lampertheim")
+    titles = {e["title"] for e in g.sessionnet_meetings(moved, source, datetime(2025, 12, 20, tzinfo=UTC), 2025, 12)}
+    assert "Ausschuss für Schule und Soziales" in titles
+    assert not any(g.SESSIONNET_NON_PUBLIC.search(t) for t in titles)
+    assert "Kreisausschuss" not in titles
+
+
+def test_sessionnet_month_range_is_bounded():
+    source = SOURCES["kreis-bergstrasse-council-meetings"]
+    months = list(g.sessionnet_months(source, NOW))
+    assert months[0] == (2026, 1) and months[-1] == (2028, 2)
+    with pytest.raises(ValueError):
+        list(g.sessionnet_months(dict(source, months_ahead=99), NOW))
+
+
 class GenericCalendarDatabaseTests(DatabaseCase):
     async def test_ical_import_archives_publishes_and_replaces_only_own_future_rows(self):
         source = SOURCES["pbc-buerstadt-calendar"]
@@ -160,6 +197,27 @@ class GenericCalendarDatabaseTests(DatabaseCase):
         self.assertEqual(
             await self.scalar("SELECT count(*) FROM collection_attempts WHERE source_id=%s AND status='success'", (source["id"],)),
             2,
+        )
+
+    async def test_council_import_reads_every_sessionnet_month(self):
+        source = dict(SOURCES["kreis-bergstrasse-council-meetings"], request_spacing_seconds=0)
+        december = text("sessionnet-kreis-bergstrasse-2025-12.html").replace("2025", "2026")
+        requested = []
+
+        def handler(request):
+            year, month = int(request.url.params["__cjahr"]), int(request.url.params["__cmonat"])
+            requested.append((year, month))
+            if (year, month) == (2026, 12):
+                return httpx.Response(200, text=december)
+            name = g.SESSIONNET_MONTHS[month - 1]
+            return httpx.Response(200, text=f'<h1 class="smc_h1">Kalender {year} {name}</h1>')
+
+        with patch("generic_events.current_time", return_value=NOW):
+            async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
+                await g.import_council_meetings(self.conn, client, source)
+        self.assertEqual(requested, list(g.sessionnet_months(source, NOW)))
+        self.assertEqual(
+            await self.scalar("SELECT count(*) FROM cultural_events WHERE source=%s", (source["id"],)), 1
         )
 
     async def test_council_import_follows_bounded_oparl_pagination(self):

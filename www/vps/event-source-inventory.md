@@ -48,6 +48,7 @@ Lampertheim, Bürstadt, Biblis oder Groß-Rohrheim; Vereinsadressen ersetzen nie
 | `biblis-council-meetings` | `council-meetings` | Öffentliche Sitzungen der Gemeindevertretung, Ausschüsse und Ortsbeiräte (OParl); Gemeindevorstand ausgenommen. |
 | `lampertheim-council-meetings` | `council-meetings` | Öffentliche Sitzungen aus dem Ratsinformationssystem der Stadt Lampertheim; Magistrat ausgenommen. |
 | `gross-rohrheim-council-meetings` | `council-meetings` | Öffentliche Sitzungen aus dem Ratsinformationssystem der Gemeinde Groß-Rohrheim; Gemeindevorstand ausgenommen. |
+| `kreis-bergstrasse-council-meetings` | `council-meetings` | Öffentliche Kreistags- und Ausschusssitzungen aus SessionNet des Kreises Bergstraße, nur mit Sitzungsort in den vier Kommunen (z. B. Kreistag im Bürgerhaus Bürstadt); Kreisausschuss, Präsidium, Fraktionen und Umlaufverfahren ausgenommen. |
 | `gross-rohrheim-community-notice-events` | `municipal-notice-events` | Zwei ausdrücklich datierte Gemeindetermine aus der offiziellen Mitteilung; einzeln belegte lokale Veranstaltungsorte. |
 | `gross-rohrheim-long-term-events` | `long-term-events` | Alle ausdrücklich veröffentlichten kommenden Maimarkt- und Kirchweihtermine der Gemeinde. |
 | `tc74-saisonabschluss-2026` | `verified-club-notice` | Einzelne Einladung mit manuell geprüftem Originalplakat und konkretem Veranstaltungsort; Änderungen erfordern erneute Prüfung. |
@@ -85,6 +86,7 @@ Lampertheim, Bürstadt, Biblis oder Groß-Rohrheim; Vereinsadressen ersetzen nie
 | Ratsinformationssystem Biblis (OParl) | maschinenlesbar | **umgesetzt** `biblis-council-meetings` |
 | Ratsinformationssystem Lampertheim (SD.NET RIM) | HTML-Terminliste | **umgesetzt** `lampertheim-council-meetings` (Magistrat ausgenommen) |
 | Ratsinformationssystem Groß-Rohrheim (SD.NET RIM) | HTML-Terminliste | **umgesetzt** `gross-rohrheim-council-meetings` |
+| Bürgerinformationssystem Kreis Bergstraße (SessionNet, sessionnet.owl-it.de) | HTML-Monatskalender, keine OParl-Schnittstelle; `robots.txt` sperrt automatisierte Abrufe, Zugriff laut Projekt vom Betreiber freigegeben (21.12.2026) | **umgesetzt** `kreis-bergstrasse-council-meetings`; Sitzungen meist im Landratsamt Heppenheim (außerhalb, verworfen). Weitere lesbare Daten: Tagesordnungen mit Beschlüssen, Vorlagen, PDF-Dokumente, Gremien, Mandatsträger, Kreisrecht. |
 | Ratsinformationssystem Bürstadt (ALLRIS net) | nur zustandsbehaftete Wicket-Ajax-Oberfläche, OParl liefert HTTP 500 | Blockiert: Stadt/Anbieter um aktivierte OParl-Schnittstelle bitten → `council-meetings` Format `oparl`. |
 | DRK-Blutspendedienst | RSS je Postleitzahl | **umgesetzt** `drk-blutspende-termine` |
 | termine.ekhn.de (Ev. Dekanat Bergstraße) | JSON-Export | **umgesetzt** `ekhn-dekanat-bergstrasse-termine`; ID-Bereich 1–2600 geprüft, keine weiteren Veranstalter aus der Region |

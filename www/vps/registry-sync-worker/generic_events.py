@@ -598,6 +598,84 @@ def rim_meetings(html, source, now):
     return result
 
 
+SESSIONNET_NON_PUBLIC = re.compile(
+    r"^\s*(?:Kreisausschuss|Kreistagspräsidium)\b|Fraktion|Umlaufverfahren", re.IGNORECASE
+)
+SESSIONNET_MONTHS = (
+    "Januar", "Februar", "März", "April", "Mai", "Juni",
+    "Juli", "August", "September", "Oktober", "November", "Dezember",
+)
+SESSIONNET_TIME = re.compile(r"^(\d{1,2}):(\d{2})(?:\s*-\s*(\d{1,2}):(\d{2}))?\s*Uhr$")
+
+
+def sessionnet_months(source, now):
+    """Calendar months from January of the current year up to the configured lookahead."""
+    local_now = now.astimezone(BERLIN)
+    ahead = int(source.get("months_ahead", 15))
+    if not 0 <= ahead <= 24:
+        raise ValueError("SessionNet lookahead out of range")
+    year, month = local_now.year, 1
+    last = local_now.year * 12 + local_now.month - 1 + ahead
+    while year * 12 + month - 1 <= last:
+        yield year, month
+        year, month = (year + 1, 1) if month == 12 else (year, month + 1)
+
+
+def sessionnet_meetings(html, source, now, year, month):
+    """Parse one SessionNet month calendar (si0040.asp)."""
+    heading = re.search(r'<h1 class="smc_h1">\s*Kalender\s+(\d{4})\s+([^<]+?)\s*</h1>', html)
+    if not heading or (heading.group(1), unescape(heading.group(2))) != (str(year), SESSIONNET_MONTHS[month - 1]):
+        raise ValueError("SessionNet calendar month mismatch")
+    result, day = [], None
+    for row in re.findall(r"<tr>(.*?)</tr>", html, re.DOTALL):
+        marker = re.search(r'<span class="weekday">(\d{1,2})</span>', row)
+        if marker:
+            day = int(marker.group(1))
+        cell = re.search(r'<td data-label="Sitzung"[^>]*>(.*?)</td>', row, re.DOTALL)
+        heading_div = cell and re.search(r'<div class="smc-el-h ">(.*?)</div>', cell.group(1), re.DOTALL)
+        if not heading_div:
+            continue
+        if day is None:
+            raise ValueError("SessionNet session without day")
+        title = plain(heading_div.group(1)).strip()
+        if not title or SESSIONNET_NON_PUBLIC.search(title):
+            continue
+        items = [
+            plain(re.sub(r"<br\s*/?>", " ", item, flags=re.IGNORECASE)).replace("\xa0", " ").strip()
+            for item in re.findall(r'<li class="list-inline-item">(.*?)</li>', cell.group(1), re.DOTALL)
+        ]
+        times = [SESSIONNET_TIME.match(item) for item in items]
+        clock = next((match for match in times if match), None)
+        place = next((item for item, match in zip(items, times) if not match and item), "")
+        if not clock or not place:
+            continue
+        postcode = re.search(r"\b(\d{5})\b", place)
+        if postcode and postcode.group(1) not in POSTCODES:
+            continue
+        municipality = municipality_for_venue(place)
+        if not municipality:
+            continue
+        link = re.search(r'href="(si0057\.asp\?__ksinr=\d+)"', heading_div.group(1))
+        dated = re.search(r'title="[^"]*?(\d{2})\.(\d{2})\.(\d{4})"', heading_div.group(1))
+        if dated and (int(dated.group(1)), int(dated.group(2)), int(dated.group(3))) != (day, month, year):
+            raise ValueError("SessionNet session date conflicts with calendar")
+        url = urljoin(source["url"], unescape(link.group(1))) if link else source.get("page_url", source["url"])
+        if not same_site(url, source):
+            raise ValueError("External council meeting target")
+        start = datetime(year, month, day, int(clock.group(1)), int(clock.group(2)), tzinfo=BERLIN)
+        end = start
+        if clock.group(3):
+            end = max(start, start.replace(hour=int(clock.group(3)), minute=int(clock.group(4))))
+        key = url if link else f"{year}-{month:02d}-{day:02d}T{start:%H%M} {title}"
+        parsed = meeting(
+            source, now, key, title, start, end, " ".join(place.split()), municipality,
+            postcode.group(1) if postcode else None, None, url,
+        )
+        if parsed:
+            result.append(parsed)
+    return result
+
+
 async def import_council_meetings(conn, client, source):
     now = current_time()
     fetch = Fetcher(conn, client, source)
@@ -614,6 +692,11 @@ async def import_council_meetings(conn, client, source):
             raise ValueError("OParl pagination unbounded")
     elif source["format"] == "rim":
         events = rim_meetings((await fetch()).text, source, now)
+    elif source["format"] == "sessionnet":
+        events = []
+        for year, month in sessionnet_months(source, now):
+            page = f"{source['url']}?__cjahr={year}&__cmonat={month}"
+            events.extend(sessionnet_meetings((await fetch(page)).text, source, now, year, month))
     else:
         raise ValueError("Unknown council meeting format")
     unique = {item["id"]: item for item in events}
