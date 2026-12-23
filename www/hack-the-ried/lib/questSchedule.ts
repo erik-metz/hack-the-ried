@@ -16,11 +16,6 @@ export function serverRenderTime(): number {
   return Date.now();
 }
 
-/** Quest and hackathon links become visible with the first unlock (surprise for 24 December). */
-export function isQuestLaunched(now: number): boolean {
-  return now >= FIRST_UNLOCK_MS;
-}
-
 export function isQuestNumber(value: unknown): value is number {
   return typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= QUEST_COUNT;
 }

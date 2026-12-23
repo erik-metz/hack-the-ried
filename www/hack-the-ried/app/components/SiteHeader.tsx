@@ -1,6 +1,5 @@
 "use client";
 
-import { useQuestLaunched } from "./QuestLaunchGate";
 import { readSensorCount, subscribeSensorCount, saveSensorCount } from "@/lib/sensorCountCache";
 import { cn } from "@/lib/utils";
 import {
@@ -144,7 +143,6 @@ export default function SiteHeader({
   const dropdownRef = useRef<HTMLDivElement>(null);
   const dropdownTriggerRef = useRef<HTMLButtonElement>(null);
   const pathname = usePathname();
-  const questLaunched = useQuestLaunched();
   const [navigationPath, setNavigationPath] = useState(pathname);
 
   if (navigationPath !== pathname) {
@@ -238,7 +236,7 @@ export default function SiteHeader({
             className="hidden lg:flex items-center gap-1 xl:gap-2 text-xs xl:text-sm font-medium"
             aria-label="Hauptnavigation"
           >
-            {MAIN_NAV_ITEMS.filter((item) => questLaunched || !item.href.startsWith("/quest")).map((item) => {
+            {MAIN_NAV_ITEMS.map((item) => {
               if (item.isRegionalatlas) {
                 return (
                   <div
@@ -536,8 +534,8 @@ export default function SiteHeader({
                 <span>Offene Daten</span>
               </Link>
 
-              {/* HackTheRied Quest (visible from 24.12., 14:00) */}
-              {questLaunched && <Link
+              {/* HackTheRied Quest */}
+              <Link
                 href="/quest"
                 onClick={() => setMobileOpen(false)}
                 className={cn(
@@ -556,7 +554,7 @@ export default function SiteHeader({
                   )}
                 />
                 <span>Quest</span>
-              </Link>}
+              </Link>
 
               {/* Sensor bauen */}
               <Link
