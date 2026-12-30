@@ -6,7 +6,8 @@ export default function robots(): MetadataRoute.Robots {
     rules: {
       userAgent: "*",
       allow: "/",
-      disallow: ["/admin$", "/admin/", "/api/"],
+      // /qr/ zählt Scans; Crawler sollen die Statistik nicht verfälschen.
+      disallow: ["/admin$", "/admin/", "/api/", "/qr/"],
     },
     sitemap: new URL("/sitemap.xml", siteOrigin).href,
   };

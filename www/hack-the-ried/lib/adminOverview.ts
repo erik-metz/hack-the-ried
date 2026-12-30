@@ -1,5 +1,6 @@
 import { env } from "@/env";
 import { unstable_cache } from "next/cache";
+import { botCounts, classifyScans, dailyScans, type ClassifiedScan, type ScanKind } from "@/lib/qrScans";
 
 export interface Subscriber {
   email: string;
@@ -24,6 +25,10 @@ export interface ScanPage {
   next_cursor: string | null;
   fetched_at: string;
 }
+
+export type ClassifiedScanPage = Omit<ScanPage, "items"> & { items: ClassifiedScan[] };
+
+const SCAN_LIST_SIZE = 100;
 
 export const SUBSCRIBERS_CACHE_TAG = "admin-subscribers";
 
@@ -54,8 +59,29 @@ export const getScanPage = unstable_cache(async (before: string, qrId: string, d
   return { ...page, fetched_at: new Date().toISOString() };
 }, ["admin-qr-scans-v1", env.BACKEND_API_URL], { revalidate: 60 });
 
-// Aggregate the entire selected interval, independently of event-list pagination.
-export const getScanActivity = unstable_cache(async (days: number) => ({
-  items: await backendData<import("./adminCharts").DailyScan[]>(`/api/v1/qr/scans/daily?days=${days}`),
-  fetched_at: new Date().toISOString(),
-}), ["admin-qr-activity-v1", env.BACKEND_API_URL], { revalidate: 60 });
+// Load every event of the interval: bot bursts are only visible across all QR codes.
+export async function getClassifiedScans(days: number) {
+  const scans: QrScan[] = [];
+  let before = "";
+  let fetched_at = "";
+  do {
+    const page = await getScanPage(before, "", days);
+    fetched_at ||= page.fetched_at;
+    scans.push(...page.items);
+    before = page.next_cursor ?? "";
+  } while (before);
+  return { items: classifyScans(scans), fetched_at };
+}
+
+export async function getScanActivity(days: number) {
+  const { items, fetched_at } = await getClassifiedScans(days);
+  return { items: dailyScans(items), bots: botCounts(items), fetched_at };
+}
+
+export async function getScanList(before: string, qrId: string, days: number, kind: ScanKind | ""): Promise<ClassifiedScanPage> {
+  const { items, fetched_at } = await getClassifiedScans(days);
+  const matching = items.filter(scan => (!qrId || scan.qr_id === qrId) && (!kind || scan.kind === kind)
+    && (!before || BigInt(scan.id) < BigInt(before)));
+  const page = matching.slice(0, SCAN_LIST_SIZE);
+  return { items: page, next_cursor: matching.length > page.length ? page[page.length - 1].id : null, fetched_at };
+}

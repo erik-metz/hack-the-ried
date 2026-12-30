@@ -7,13 +7,13 @@ const UI = {
   en: { label: "Discover HackTheRied – scan the QR code or open the home page (new tab)", qr: "QR code for the HackTheRied home page", cta: "Scan & discover" },
 } satisfies Record<PitchLanguage, Record<string, string>>;
 
-/** Shared presentation QR, assigned to code 3 in the branding portal. */
+/** Shared presentation QR, assigned to code 3 in the branding portal. Keeps the referrer so clicks are not counted as camera scans. */
 export default function PresentationSticker({ compact = false, language = "de" }: { compact?: boolean; language?: PitchLanguage }) {
   const t = UI[language];
   return <a
     href="https://hack-the-ried.de/qr/3"
     target="_blank"
-    rel="noreferrer"
+    rel="nofollow"
     aria-label={t.label}
     className={`group block w-full rounded-3xl border border-emerald-300/25 bg-slate-900 p-5 transition hover:border-emerald-300 focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-emerald-300 ${compact ? "max-w-60" : "max-w-72"}`}
   >

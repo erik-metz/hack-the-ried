@@ -64,7 +64,7 @@ export default function DatenschutzPage() {
 
           <section className="space-y-3">
             <h2 className="text-xl font-semibold">Marketing-QR-Codes</h2>
-            <p className="text-slate-300 leading-relaxed">Wenn du einen Marketing-QR-Code aufrufst, speichern wir den Zeitpunkt, die Kennung des QR-Codes, den Referrer-Host, die Browserkennung (User-Agent) und gegebenenfalls ausgewählte Kampagnenparameter (UTM). Wir speichern für diese Auswertung keine IP-Adresse. Die öffentlichen Statistiken im <a className="text-emerald-300 underline underline-offset-2 hover:text-emerald-200" href="/branding">Markenportal</a> zeigen ausschließlich tägliche Summen je QR-Code. Die Ereignisdaten liegen auf unserem Projektserver und dienen der Auswertung und Verbesserung unserer Öffentlichkeitsarbeit.</p>
+            <p className="text-slate-300 leading-relaxed">Wenn du einen Marketing-QR-Code aufrufst, speichern wir den Zeitpunkt, die Kennung des QR-Codes, den Referrer-Host, die Browserkennung (User-Agent) und gegebenenfalls ausgewählte Kampagnenparameter (UTM). Wir speichern für diese Auswertung keine IP-Adresse. Die öffentlichen Statistiken im <a className="text-emerald-300 underline underline-offset-2 hover:text-emerald-200" href="/branding">Markenportal</a> zeigen ausschließlich Summen: tägliche Scans je QR-Code und die Gesamtzahl automatischer und unklarer Aufrufe. Ob ein Aufruf vermutlich von einer Person oder einem Bot stammt, schätzen wir anhand von Browserkennung, Referrer-Host und zeitlicher Abfolge der Aufrufe. Die Ereignisdaten liegen auf unserem Projektserver und dienen der Auswertung und Verbesserung unserer Öffentlichkeitsarbeit.</p>
           </section>
 
           <section className="space-y-3">

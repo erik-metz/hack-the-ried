@@ -93,7 +93,7 @@ export default function MarketingPage() {
                     <h3 className="mt-2 text-xl font-semibold text-white">{qr.title}</h3>
                     <p className="mt-2 min-h-12 text-sm leading-relaxed text-slate-400">{qr.description}</p>
                   </div>
-                  <a href={shortUrl} target="_blank" rel="noreferrer" aria-label={`QR-Link öffnen: ${qr.title}`} className="shrink-0 rounded-lg px-2 py-1 text-xs font-semibold text-emerald-300 hover:bg-emerald-400/10">Öffnen ↗</a>
+                  <a href={shortUrl} target="_blank" rel="nofollow" aria-label={`QR-Link öffnen: ${qr.title}`} className="shrink-0 rounded-lg px-2 py-1 text-xs font-semibold text-emerald-300 hover:bg-emerald-400/10">Öffnen ↗</a>
                 </div>
                 <div className="mt-5 flex justify-center rounded-xl bg-white p-4">
                   <Image src={`/brand/qr/${qr.id}.png`} alt={`QR-Code für ${qr.title}`} width={240} height={240} className="h-52 w-52 max-w-full object-contain sm:h-56 sm:w-56" />
