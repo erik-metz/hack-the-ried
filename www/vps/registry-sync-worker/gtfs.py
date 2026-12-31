@@ -95,6 +95,9 @@ def trajectory(stops, shape, epoch):
             next_arrival = epoch + seconds(nxt["arrival_time"])
             if next_arrival < departure:
                 raise ValueError("Non-monotonic GTFS stop times")
+            if not shape:
+                for lat, lon, fraction in stop.get("via", []):
+                    append(departure + (next_arrival - departure) * fraction, lat, lon)
             if shape and next_arrival > departure:
                 segment = [
                     (stop["lat"], stop["lon"]),
@@ -117,7 +120,37 @@ def trajectory(stops, shape, epoch):
     return output
 
 
-def parse_gtfs(body, bbox, now, emit=None):
+def through_vias(stops, times, through_legs):
+    """Waypoints for trains crossing the region between two stops outside it.
+
+    A configured leg names both stops, plus [lat, lon, share of running time] for
+    places in between. It also applies in the opposite direction. Unusually long
+    legs may be diversions over another line, so they get no waypoints.
+    """
+    vias = {}
+    for trip_id, rows_ in times.items():
+        ordered = sorted(rows_, key=lambda r: int(r["stop_sequence"]))
+        for left, right in pairwise(ordered):
+            if not left.get("departure_time") or not right.get("arrival_time"):
+                continue
+            names = [stops[r["stop_id"]]["stop_name"] for r in (left, right)]
+            minutes = (
+                seconds(right["arrival_time"]) - seconds(left["departure_time"])
+            ) / 60
+            for leg in through_legs:
+                if not 0 < minutes <= leg["max_minutes"]:
+                    continue
+                if names == leg["between"]:
+                    via = leg["via"]
+                elif names == leg["between"][::-1]:
+                    via = [[lat, lon, 1 - f] for lat, lon, f in reversed(leg["via"])]
+                else:
+                    continue
+                vias[trip_id, left["stop_sequence"]] = via
+    return vias
+
+
+def parse_gtfs(body, bbox, now, emit=None, through_legs=()):
     with zipfile.ZipFile(io.BytesIO(body) if isinstance(body, bytes) else body) as archive:
         if sum(f.file_size for f in archive.infolist()) > 2_000_000_000:
             raise ValueError("GTFS archive exceeds expanded size limit")
@@ -147,6 +180,14 @@ def parse_gtfs(body, bbox, now, emit=None):
             for r in rows(archive, "stop_times.txt")
             if r["stop_id"] in region
         }
+        vias = {}
+        if through_legs:
+            all_times = defaultdict(list)
+            for row in rows(archive, "stop_times.txt"):
+                if row["stop_id"] in stops:
+                    all_times[row["trip_id"]].append(row)
+            vias = through_vias(stops, all_times, through_legs)
+            trip_ids |= {trip_id for trip_id, _ in vias}
         frequencies = {r["trip_id"] for r in rows(archive, "frequencies.txt")}
         # Frequency/headway trips do not have exact departures; don't pretend otherwise.
         trips = {
@@ -217,6 +258,7 @@ def parse_gtfs(body, bbox, now, emit=None):
                     **r,
                     "lat": float(stops[r["stop_id"]]["stop_lat"]),
                     "lon": float(stops[r["stop_id"]]["stop_lon"]),
+                    "via": vias.get((trip_id, r["stop_sequence"]), []),
                 }
                 for r in ordered
             ]
@@ -251,8 +293,11 @@ def parse_gtfs(body, bbox, now, emit=None):
                                     + seconds(r["arrival_time"]),
                                     "departure": service_epoch(day, timezone)
                                     + seconds(r["departure_time"]),
+                                    "lat": r["lat"],
+                                    "lon": r["lon"],
+                                    **({"via": r["via"]} if r["via"] else {}),
                                 }
-                                for r in ordered
+                                for r in points
                             ],
                         },
                     }
@@ -277,6 +322,7 @@ async def import_gtfs(conn, client, source):
         _, stops = await asyncio.to_thread(
             parse_gtfs, archive, source["bbox"], now,
             lambda item: pickle.dump(item, spool, protocol=pickle.HIGHEST_PROTOCOL),
+            source.get("through_legs", ()),
         )
         spool.seek(0)
         await store_schedules(conn, source, spool, stops, digest, attempt, now)

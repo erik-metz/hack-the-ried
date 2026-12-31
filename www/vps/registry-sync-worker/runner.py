@@ -53,6 +53,7 @@ from prediction import predict_tick
 from project4_events import import_project4_events
 from publications import acquisition_error, import_json, public_url
 from realtime import import_realtime
+from reconstruction import reconstruction_tick
 from reference_data import import_reference
 from regular_offers import (
     import_buerstadt_lauftreff,
@@ -378,6 +379,26 @@ async def prediction_loop(settings, stop):
         await sleep_until_stop(stop, 10 - datetime.now(UTC).timestamp() % 10)
 
 
+def reconstruction_sources(manifest):
+    return sorted({
+        key for s in manifest if s.get("enabled") and s.get("reconstruct")
+        for key in s.get("schedule_sources") or [s["schedule_source"]]
+    })
+
+
+async def reconstruction_loop(settings, stop, schedule_sources):
+    """Correct past train positions and barrier times once their trains have run."""
+    while not stop.is_set():
+        try:
+            async with await psycopg.AsyncConnection.connect(**settings.db) as conn:
+                result = await reconstruction_tick(conn, schedule_sources)
+            if result and any(result.values()):
+                LOG.info("Train reconstruction: %s", result)
+        except Exception as exc:  # noqa: BLE001 - retry next cycle without stopping acquisition
+            LOG.error("Train reconstruction failed (%s)", type(exc).__name__)
+        await sleep_until_stop(stop, 300)
+
+
 async def webcam_maintenance_loop(settings, stop):
     while not stop.is_set():
         try:
@@ -446,6 +467,7 @@ async def main():
     await asyncio.gather(
         health_heartbeat_loop(stop),
         prediction_loop(settings, stop),
+        reconstruction_loop(settings, stop, reconstruction_sources(manifest)),
         webcam_maintenance_loop(settings, stop),
         *(source_loop(s, settings, stop,
                       realtime_slot if s["adapter"] in {"gtfs-rt", "db-siri-fm", "db-fasta", "db-ris-boards"} else slots,

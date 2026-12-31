@@ -21,3 +21,20 @@ def test_disconnected_and_distant_stops_do_not_create_track():
     assert graph.route((50, 9), (49.6, 8.401)) is None
     points = [[100, 49.6, 8.4], [200, 49.6, 8.41]]
     assert graph.trajectory(points) == (points, [])
+
+
+def test_parallel_tracks_without_crossover_still_connect_both_stops():
+    # The first stop is closest to one track, the second one to the other track.
+    graph = RailGeometry([[1, 2, [8.40, 49.6000], [8.41, 49.6000]],
+                          [3, 4, [8.40, 49.6001], [8.41, 49.6001]]])
+    path = graph.route((49.60001, 8.40), (49.60009, 8.41))
+    assert path[0][1] == 8.40 and path[-1][1] == 8.41
+
+
+def test_stop_beside_a_crossing_keeps_the_crossing_on_the_route():
+    # The stop lies 40 m behind the crossing node; the route must not end before it.
+    graph = RailGeometry([[1, 2, [8.4000, 49.6], [8.4090, 49.6]],
+                          [2, 3, [8.4090, 49.6], [8.4096, 49.6]],
+                          [3, 4, [8.4096, 49.6], [8.4200, 49.6]]])
+    assert graph.route((49.6, 8.4), (49.6, 8.4101))[-1] == (49.6, 8.4096)
+    assert graph.route((49.6, 8.4101), (49.6, 8.42))[0] == (49.6, 8.4096)

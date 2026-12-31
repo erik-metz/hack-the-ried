@@ -62,3 +62,47 @@ The OSM collector refreshes an older crossing inventory once (inventory version 
 then resumes its normal cadence. Check `/api/v1/movements/latest`, the SSE endpoint,
 `crossings_available`, and the canonical telemetry endpoint after deployment.
 CI/GHCR publication alone does not demonstrate that the VPS/frontend have restarted.
+
+## Corrected history after each train run
+
+The live tick only knows one delay per trip. `reconstruction.py` recalculates the
+past every five minutes once the trains have finished:
+
+1. `gtfsde-realtime` reads the GTFS.de realtime feed every two minutes. It matches
+   the regional and long-distance timetables of GTFS.de by trip ID. Omitted stops
+   inherit the previous delay, as defined by GTFS-RT.
+2. `movement_runs` keeps the planned stops of each regional run and the last
+   reported delay per stop. It survives the timetable import. Rows are not deleted
+   automatically (about 1 KB each, roughly 500 runs per day).
+3. Twenty minutes after the actual arrival, positions are recalculated every ten
+   seconds. Each leg uses its own departure and arrival delay, the OSM track, and an
+   assumed acceleration of 0.6 m/s². Cancelled runs and skipped sections get no positions.
+4. Barrier states are recalculated for each full hour once all its trains are
+   complete, usually two to three hours later. Only state changes and both limits of
+   the hour are stored, to the second.
+
+Corrected values are separate series and never overwrite the live estimates:
+
+| Values | `source_id` | `basis` | Marker |
+|---|---|---|---|
+| Positions, speed, delay | timetable source | `model` | dimension `reconstruction=reported-stop-times` |
+| `crossing_state` | `rail-barrier-reconstruction` | `model` | `model_version=reported-stop-times-v1` |
+
+`provenance.status` is `reported`, `partly_reported`, `schedule_only` or `no_train`.
+The entity metadata of a finished run contains `reconstruction`, including
+`cancelled`. The telemetry endpoint prefers corrected values and returns
+`correctedUntil` for barriers. An unknown period is stored as missing, not as open.
+
+**Long-distance trains:** `through_legs` in `sources.json` adds waypoints for trains
+running non-stop between Mannheim and Frankfurt over the Riedbahn. Their share of the
+running time was calculated from OSM track lengths and speed limits (160 km/h on the
+Riedbahn). Legs longer than 45 minutes may be diversions and are ignored.
+
+**Limits:** Reported times are rounded to full minutes. Positions between stops are
+calculated, not measured. Freight and other unlisted trains are missing. The 60-second
+closing lead and 30-second clearance are assumptions; only a sensor at the barrier can
+verify them. The barrier near Worms has no result, because the OSM extract covers Hessen only.
+
+**Deployment:** apply `api/v1/migrations/20261231_movement_runs.sql` with `psql`, then
+update the registry sync worker, API and frontend. Without the table, the worker
+skips the correction and everything else keeps running.

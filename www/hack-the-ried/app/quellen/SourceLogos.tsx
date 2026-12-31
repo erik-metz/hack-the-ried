@@ -299,7 +299,7 @@ export function getSourceLogo(sourceId: string, className = "w-7 h-7") {
   if (sourceId.includes("opensensemap") || sourceId.includes("sensebox") || sourceId.includes("osem")) {
     return <OpenSenseMapLogo className={className} />;
   }
-  if (sourceId.includes("vrn-realtime") || sourceId === "vrn" || sourceId.includes("gtfs")) {
+  if (sourceId.includes("vrn-realtime") || sourceId === "vrn") {
     return <VrnLogo className={className} />;
   }
   if (sourceId.includes("rast") || sourceId.includes("truck-parking")) {

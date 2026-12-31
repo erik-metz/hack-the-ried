@@ -401,8 +401,72 @@
       "adapter": "gtfs",
       "enabled": true,
       "url": "https://download.gtfs.de/germany/rv_free/latest.zip",
-      "interval_seconds": 86400,
+      "interval_seconds": 10800,
       "max_age_seconds": 172800,
+      "bbox": [
+        49.55,
+        8.3,
+        49.8,
+        8.65
+      ],
+      "http_retries": 2
+    },
+    {
+      "id": "delfi-fernverkehr-gtfsde",
+      "group": "transport",
+      "adapter": "gtfs",
+      "enabled": true,
+      "url": "https://download.gtfs.de/germany/fv_free/latest.zip",
+      "interval_seconds": 10800,
+      "max_age_seconds": 172800,
+      "bbox": [
+        49.55,
+        8.3,
+        49.8,
+        8.65
+      ],
+      "through_legs": [
+        {
+          "between": [
+            "Mannheim Hbf",
+            "Frankfurt(Main)Hbf"
+          ],
+          "max_minutes": 45,
+          "via": [
+            [49.59822, 8.478533, 0.199],
+            [49.64509, 8.45925, 0.273],
+            [49.689, 8.450632, 0.345],
+            [49.75277, 8.4903, 0.431]
+          ]
+        },
+        {
+          "between": [
+            "Mannheim Hbf",
+            "Frankfurt(M) Flughafen Fernbf"
+          ],
+          "max_minutes": 45,
+          "via": [
+            [49.59822, 8.478533, 0.232],
+            [49.64509, 8.45925, 0.319],
+            [49.689, 8.450632, 0.403],
+            [49.75277, 8.4903, 0.503]
+          ]
+        }
+      ],
+      "http_retries": 2
+    },
+    {
+      "id": "gtfsde-realtime",
+      "group": "transport",
+      "adapter": "gtfs-rt",
+      "enabled": true,
+      "url": "https://realtime.gtfs.de/realtime-free.pb",
+      "schedule_sources": [
+        "delfi-regional-gtfsde",
+        "delfi-fernverkehr-gtfsde"
+      ],
+      "reconstruct": true,
+      "interval_seconds": 120,
       "bbox": [
         49.55,
         8.3,

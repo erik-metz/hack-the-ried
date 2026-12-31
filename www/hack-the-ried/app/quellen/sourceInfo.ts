@@ -40,9 +40,22 @@ export const SOURCE_INFO: Record<
     provider: "Verkehrsverbund Rhein-Neckar",
   },
   "delfi-regional-gtfsde": {
-    title: "DELFI Bundesweiter ÖPNV-Fahrplan",
+    title: "Fahrplan Regionalzüge und S-Bahnen",
     domain: "Mobilität & ÖPNV",
-    provider: "DELFI e.V. / Bund & Länder",
+    provider: "DELFI e.V. · GTFS.de (CC BY 4.0)",
+    providerUrl: "https://gtfs.de/de/feeds/de_rv/",
+  },
+  "delfi-fernverkehr-gtfsde": {
+    title: "Fahrplan ICE, IC und weitere Fernzüge",
+    domain: "Mobilität & ÖPNV",
+    provider: "DELFI e.V. · GTFS.de (CC BY 4.0)",
+    providerUrl: "https://gtfs.de/de/feeds/de_fv/",
+  },
+  "gtfsde-realtime": {
+    title: "Gemeldete Zugverspätungen und Ausfälle",
+    domain: "Mobilität & ÖPNV",
+    provider: "GTFS.de (CC BY-SA 4.0)",
+    providerUrl: "https://www.gtfs.de/de/realtime/",
   },
   "zakb-calendar": {
     title: "ZAKB Abfallkalender & Leerungstermine",

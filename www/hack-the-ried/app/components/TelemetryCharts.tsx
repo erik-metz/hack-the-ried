@@ -13,7 +13,7 @@ type Reading = { metric: string; unit: string; value: number; timestamp: string 
 type Bucket = { metric: string; unit: string; bucket: string; avg_value: number | null };
 type WindowMetric = { metric: string; unit: string; min_value: number | null; mean_value: number; max_value: number | null; sample_count: number };
 type SensorWindow = { window_start: string; window_end: string; window_seconds: number; metrics: WindowMetric[] };
-type Telemetry = { readings: Reading[]; history: Bucket[]; window?: SensorWindow | null; start: string; end: string; historyMode?: string; historyInterval?: string | null; historyDays?: number; historyUnavailable?: boolean; historyTruncated?: boolean; historyOmitted?: boolean };
+type Telemetry = { readings: Reading[]; history: Bucket[]; window?: SensorWindow | null; start: string; end: string; historyMode?: string; historyInterval?: string | null; historyDays?: number; historyUnavailable?: boolean; historyTruncated?: boolean; historyOmitted?: boolean; correctedUntil?: string | null };
 const number = (value: number, reading: { metric: string; unit: string }) => formatMeasurement(value, reading);
 const time = (value: string) => new Date(value).toLocaleString("de-DE", { timeZone: "Europe/Berlin", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
 const seriesColors = ["#34d399", "#38bdf8", "#fbbf24", "#c084fc", "#fb7185", "#a3e635", "#22d3ee", "#f97316"];
@@ -233,6 +233,7 @@ export default function TelemetryCharts({
           {fuelEntity && <p className="mt-2 text-xs text-slate-400">Gemeldete Preise in €/l. Zeitpunkte sind Abrufzeiten, keine exakten Preisänderungszeiten. Historie ab Beginn der Preiserfassung; Datenlücken werden nicht verbunden.</p>}
           {active.metric.startsWith("traffic_") && <p className="mt-2 text-xs text-amber-200">Stunden-/Tagessummen der Quelle, keine einzelnen Verkehrserfassungen. Aufeinanderfolgende Meldungen werden nicht addiert. Exakte Intervallgrenzen meldet die Quelle nicht.</p>}
           {data?.historyUnavailable && <p role="status" className="mt-2 text-sm text-amber-200">Der Zeitverlauf konnte nicht geladen werden. Aktuelle Werte bleiben sichtbar.</p>}
+          {data?.correctedUntil && Date.parse(data.correctedUntil) > Date.parse(data.start) && <p className="mt-2 text-sm text-slate-300">Bis {new Date(data.correctedUntil).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Berlin" })} Uhr nachträglich mit den gemeldeten Zugzeiten berechnet, danach vorläufig. Güterzüge fehlen.</p>}
           {data?.historyTruncated && <p className="mt-2 text-sm text-amber-200">Der Verlauf ist auf die neuesten verfügbaren Meldungen dieses Zeitraums begrenzt.</p>}
           {invalidSamples > 0 && <p role="status" className="mt-2 text-sm text-amber-200">{invalidSamples} ungültige Messwerte werden als Datenlücken dargestellt.</p>}
           {chartData.length === 0 ? <p className="py-10 text-center text-slate-400">Keine Messwerte in den letzten {data?.historyDays === 30 ? "30 Tagen" : "24 Stunden"}.</p> : <>
