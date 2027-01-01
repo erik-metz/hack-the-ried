@@ -57,7 +57,7 @@ export function eigeneTeile(THREE, farben) {
     SHT41: { w: 13, h: 10.5, t: 1.2, c: "#6b3fa0", pins: I2C4, umgedreht: true, loecher: [[-3.6, -2.4, 1.5]], teile: alle(chip(1.6, 1.6, .7, "#222", -4, 2.6), klein(0, 2.4), klein(0, 0), klein(0, -2.4)) },
     SGP41: { w: 13, h: 10.5, t: 1.2, c: "#6b3fa0", pins: I2C4, umgedreht: true, loecher: [[-3.6, -2.4, 1.5]], teile: alle(chip(2.5, 2.5, .9, "#222", -3.6, 2.4), (t) => zyl(.5, .5, .1, "#eee", [-3.6, 2.4, t + .95]), klein(0, 1.5), klein(0, -1.5)) },
     BME688: { w: 18.5, h: 16.5, t: 1.6, c: "#22282e", pins: ["VCC", "GND", "SCL", "SDA", "SDO", "CS"], lasche: { l: 5, b: 5 }, loecher: [[-2, 5.6, 1.5], [-2, -5.6, 1.5]], teile: alle(chip(3, 3, .9, "#dfe3e6", -7.2, 0), chip(2.2, 3, .8, "#111", 0, 0), klein(-3, 0), klein(2.8, 5), klein(2.8, -5)) },
-    INA226: { w: 21, h: 20.2, t: 1.6, c: "#1b56b0", pins: ["IN+", "IN-", "VBS", "ALE", "SCL", "SDA", "GND", "VCC"], loecher: [[-7.5, 7.3, 1.9], [-7.5, 2.45, 1.5], [-7.5, -2.45, 1.5], [-7.5, -7.3, 1.9]], teile: alle(chip(3.2, 6.4, .8, "#20262c", -2.2, 0), chip(3, 3, 1, "#111", 2.2, -5.5), klein(2.5, 2), klein(2.5, 5)) },
+    INA226: { w: 21, h: 20.2, t: 1.6, c: "#1b56b0", pins: ["IN+", "IN-", "VBS", "ALE", "SCL", "SDA", "GND", "VCC"], loecher: [[-7.5, 7.3, 1.9], [-7.5, 2.45, 1.5], [-7.5, -2.45, 1.5], [-7.5, -7.3, 1.9]], teile: alle((t) => [2.45, -2.45].map((y) => M(new THREE.RingGeometry(1.5, 2.35, 40), "#c8ced4", [-7.5, y, t + .05])), chip(3.2, 6.4, .8, "#20262c", -2.2, 0), chip(3, 3, 1, "#111", 2.2, -5.5), klein(2.5, 2), klein(2.5, 5)) },
     SCD41: { w: 21.5, h: 13.7, t: 1.6, c: "#15599c", pins: ["GND", "VCC", "SCL", "SDA"], teile: alle(chip(10.1, 10.1, 1, "#c9a227", -4.2, 0), chip(8.6, 8.6, 5.5, "#cfd5da", -4.2, 0), chip(4.5, 4.8, 5.55, "#ffffff", -4.2, 0), klein(4.5, 3.5), klein(4.5, 0), klein(4.5, -3.5)) },
     LTR390: { w: 18.4, h: 14, t: 1.2, c: "#d62839", pins: ["GND", "INT", "SCL", "SDA", "VCC"], umgedreht: true, loecher: [[2.6, 0, 1.6]], teile: alle(chip(2, 2, .8, "#f4f4f4", -7, 0), chip(2.6, 3, .9, "#111", -3.6, 0), klein(-3, 4.5), klein(-3, -4.5), klein(0, 4.5)) },
   };
@@ -235,6 +235,27 @@ export function eigeneTeile(THREE, farben) {
   T["Kabel gerade"] = G(rohr([[0, -176, 12.5], [0, -120, 12.5], [0, -66, 12.5]], 2, "#2a3036"), ZWEI.map(([v, c]) => [rohr([[v * .8, -67, 12.5], [v * 3, -62, 12.5], [v * 4, -50, 12.5]], .8, c), rohr([[v * 4, -50, 12.5], [v * 4, -47, 12.5], [v * 4, -44, 12.5]], .45, "#c8ced4")]),
     quader(15, 15, 6, "#2a3036", [0, -182, 12.5]), quader(9, 3, 3.2, "#c3cad0", [0, -190.5, 12.5]));
   T["Schrumpfschlauch"] = G([[4.6, 20, 0], [1.7, 13, 10], [1.7, 13, 16]].map(([r, l, y]) => { const m = schlauch(r, l, [0, y, r]); m.rotation.z = Math.PI / 2; return m; }));
+  // Multimeter: Drehschalter auf "Piepen" oder 20 V Gleichspannung, dazu die Anzeige
+  const messgeraet = (volt, zeigt) => G(quader(74, 130, 22, "#f2b632", [0, 0, 0]), zyl(20, 21, 6, "#2a3036", [0, -8, 13]), [[-16, "#20262c"], [16, BUS.rot]].map(([x, c]) => [zyl(5, 5, 12, c, [x, -52, 16]), rohr([[x, -52, 20], [x, -62, 24], [x * 1.1, -84, 10]], 2, c)]),
+    text(74, 130, (x) => {
+      x.fillStyle = "#20262c"; x.beginPath(); x.roundRect(6, 7, 62, 30, 3); x.fill(); x.fillStyle = "#d5e3c8"; x.beginPath(); x.roundRect(9, 10, 56, 24, 2); x.fill();
+      x.fillStyle = "#12171c"; x.textAlign = "center"; x.textBaseline = "middle"; x.font = "700 18px Arial"; x.fillText(zeigt, 37, 23);
+      const feld = (cx, an) => { x.fillStyle = an ? "#ffffff" : "#f7cd6b"; x.beginPath(); x.arc(cx, 73, 7.6, 0, 7); x.fill(); x.lineWidth = an ? 1.4 : .5; x.strokeStyle = an ? "#e04f00" : "#8a6a1c"; x.stroke(); x.fillStyle = x.strokeStyle = "#12171c"; };
+      feld(8.2, !volt); x.beginPath(); x.arc(4.6, 73, 1.3, 0, 7); x.fill(); x.lineWidth = .9; for (const q of [3, 5.3, 7.6]) { x.beginPath(); x.arc(4.6, 73, q, -.75, .75); x.stroke(); }
+      feld(65.8, volt); x.font = "800 5px Arial"; x.fillText("20 V", 65.8, 71.6); x.lineWidth = .6; x.beginPath(); x.moveTo(61.5, 75.6); x.lineTo(70, 75.6); x.stroke(); x.setLineDash([1.6, .9]); x.beginPath(); x.moveTo(61.5, 77); x.lineTo(70, 77); x.stroke(); x.setLineDash([]);
+      x.font = "800 5px Arial"; x.fillText("OFF", 37, 47); x.fillText("COM", 21, 107); x.fillText("V \u03a9", 53, 107);
+    }, [0, 0, 11.1]),
+    quader(20, 3.4, 1.2, "#ffffff", [volt ? 8 : -8, -8, 16.4]));
+  T["Messgerät Piep"] = messgeraet(false, "1"); T["Messgerät verbunden"] = messgeraet(false, "0.00"); T["Messgerät Volt"] = messgeraet(true, "0.00"); T["Messgerät 5V"] = messgeraet(true, "5.02"); T["Messgerät -5V"] = messgeraet(true, "-5.02");
+  // Prüfspitzen: Metallspitze genau auf dem Messpunkt, Griff zeigt in Richtung d
+  const spitze = (p, d, c, k = 1) => { const g = G(zyl(.55, .12, 14, "#c8ced4", [0, 0, 7]), zyl(2.6, 1.3, 5, c, [0, 0, 16]), zyl(3.6, 3.6, 1.6, c, [0, 0, 19]), zyl(2.6, 2.6, 34, c, [0, 0, 36]), zyl(1.1, 1.1, 30, c, [0, 0, 68]));
+    g.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), new THREE.Vector3(...d).normalize()); g.position.set(...p); g.scale.setScalar(k); return G(g); };
+  const SW = "#20262c";
+  T["Spitzen zusammen"] = G(spitze([0, 0, 0], [-1, .25, .3], SW), spitze([.3, 0, 0], [1, .25, .3], BUS.rot));
+  T["Spitzen Bahnen"] = G(spitze([-5, -R, 10.2], [-.6, -.25, 1], SW, .6), spitze([5, 0, 10.2], [.6, .1, 1], BUS.rot, .6));
+  T["Spitzen Kabel"] = G(spitze([57, 5, 2.2], [1, .3, .25], BUS.rot, .8), spitze([57, -5, 2.2], [1, -.3, .25], SW, .8));
+  T["Spitzen Bus"] = G(spitze([56.4, .9, 14.6], [1, -.55, .9], BUS.rot, .5), spitze([56.4, 8.5, 14.6], [1, .55, .9], SW, .5));
+  T["Spitzen IN+"] = G(spitze([-7.5, 11.55, 10.4], [-.8, .7, .9], BUS.rot, .6), spitze([56.4, 8.5, 14.6], [.5, 1, .9], SW, .6));
   // Steckkabel für die Teileliste
   const lose = (farb) => G(farb.flatMap((c, i) => [rohr([[0, i * 2.6, 2], [14, i * 2.6, 3], [28, i * 2.6, 2]], .8, c), quader(9, 2.4, 2.4, "#20262c", [-4, i * 2.6, 2]), quader(9, 2.4, 2.4, "#20262c", [32, i * 2.6, 2])]));
   T["Steckkabel"] = lose([BUS.blau, BUS.weiss, BUS.gruen, BUS.rot]);

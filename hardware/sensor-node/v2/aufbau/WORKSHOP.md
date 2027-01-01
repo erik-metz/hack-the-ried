@@ -40,15 +40,17 @@ zuerst seitlich in die Grundplatte, der Sensor ganz zum Schluss von oben.
   gelaufen (der erste Durchlauf dauert deutlich länger).
 - **TTN:** Decoder `rak3112/v15/payload-formatter.js` ist installiert. Zugang nur für die
   Anwendung des Workshops. Schlüssel nie in Git, Fotos oder Videos.
-- **RAK-Stifte:** Pin 1 liegt laut Schaltplan auf der USB-Seite. Einmal nachmessen: RAK mit
-  kleiner Antenne an USB, zwischen 5V und GND müssen 5 V liegen, zwischen
-  3V3 und GND 3,3 V (Namen wie im Bild „Stifte am RAK finden“).
+- **RAK-Stifte:** Pin 1 liegt laut Schaltplan auf der USB-Seite. Einmal nachmessen: kleine Antenne
+  auf LoRa, dann RAK an USB. Multimeter auf 20 V Gleichspannung, schwarze Spitze an einen Stift GND.
+  Rote Spitze an 5V: etwa 5 V. Rote Spitze an 3V3: etwa 3,3 V. Namen wie im Bild „Stifte am RAK
+  finden“. Die Spitze nicht zwischen zwei Stifte rutschen lassen.
 - **USB-C-Buchse:** Eine Ausführung mit zwei 5,1-kΩ-Widerständen an CC1 und CC2 kaufen. Ohne sie
   liefert ein Netzteil mit USB-C-Ausgang keinen Strom. Prüfen, ob Kappe und Hülse vom offenen
   Kabelende her aufs Kabel passen, denn über die Buchse gehen sie nicht mehr.
-- **INA226, VBS (noch offen):** An einer Platine ohne Strom messen, ob IN− und VBS schon verbunden
-  sind. Wenn ja, ist nichts zu tun. Wenn nein, misst der INA226 den Strom, aber nicht die Spannung
-  und die Leistung. Dann müssen die Nachbarstifte IN− und VBS verbunden werden.
+- **INA226, VBS (noch offen):** Lose Platine ohne Strom, Multimeter auf Piepen. Eine Spitze an den
+  Stift IN−, die andere an den Nachbarstift VBS. Piept es, sind sie verbunden und es ist nichts zu
+  tun. Piept es nicht, misst der INA226 den Strom, aber nicht die Spannung und die Leistung. Dann
+  müssen die beiden Stifte verbunden werden.
 - **RAK-Halter:** Nur die Fassung mit „USB“ auf der Platte verwenden. Die ältere hat keinen
   Platz für die Lötstellen. Zuerst einen drucken und mit einem gelöteten RAK testen.
 

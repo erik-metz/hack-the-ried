@@ -50,6 +50,11 @@ const BUS = { plus: "Bus rot · 3,3 V", minus: "Bus blau · GND", sda: "Bus wei�
 const kabelSeite = (titel: string, bild: string, reihen: [string, Ader, string][], hinweise?: Hinweis[], rechts = "Busplatine"): Seite =>
   ({ kapitel: "kabel", schritt: true, titel: `${titel} anschließen`, bild: `kabel-${bild}`, bildText: `Kabelweg von ${titel} im Gehäuse`, pins: { links: titel, rechts, reihen }, hinweise });
 
+// Messkarten: überall gleich aufgebaut (einstellen, Spitzen anlegen, Ergebnis)
+const PIEPEN: Karte = { bild: "mess-piep", titel: "1 · Auf Piepen stellen", unter: "Strom ist ab" };
+const KEIN_PIEP: Karte = { bild: "mess-piep", titel: "Kein Piep", unter: "Anzeige 1 oder OL", art: "gut" };
+const PIEP = (unter: string): Karte => ({ bild: "mess-verbunden", titel: "Piep!", unter, art: "schlecht" });
+
 export const SEITEN: Seite[] = [
   { kapitel: "start", titel: "Sensorbox", bild: "titel", bildText: "Fertige Sensorbox mit Antenne" },
   { kapitel: "start", titel: "So liest du die Bilder", spalten: 4, karten: [
@@ -95,7 +100,6 @@ export const SEITEN: Seite[] = [
     { bild: "teil-busleisten", titel: "Stiftleisten, farbig", unter: "je 10 Stifte", anzahl: 4 }, { bild: "teil-leiste", titel: "Stiftleisten", unter: "3·3·4·4·4·5·6·8·9·9 Stifte", anzahl: 10 },
     { bild: "teil-steckkabel", titel: "Steckkabel", unter: "Buchse auf Buchse", anzahl: 37 }, { bild: "teil-spskabel", titel: "SPS30-Kabel", unter: "5 Adern", anzahl: 1 }, { bild: "teil-kapton", titel: "Kapton-Band" }, { bild: "teil-butyl", titel: "Butylband" },
   ] },
-  { kapitel: "start", titel: "So sehen sie in echt aus", bild: "/sensor-bauen/sensoren-und-rak3112.webp", bildText: "Foto der echten Sensorplatinen mit ihren Stiftleisten" },
 
   { kapitel: "loeten", titel: "Übung: So geht Löten", spalten: 4, karten: [
     { bild: "loet-1", titel: "1 · Heiß machen", unter: "Stift UND Lötauge, 2 Sekunden" }, { bild: "loet-2", titel: "2 · Zinn dazu", unter: "an den Stift, nicht an die Spitze" }, { bild: "loet-3", titel: "3 · Zinn weg" }, { bild: "loet-4", titel: "4 · Kolben weg", unter: "nicht wackeln" },
@@ -107,7 +111,13 @@ export const SEITEN: Seite[] = [
     { bild: "teil-bus", titel: "Rest-Lochraster", anzahl: 1 }, { bild: "teil-leiste", titel: "Rest-Stiftleiste", anzahl: 1 }, { icon: "team", titel: "Zeigen", unter: "5 gute Punkte? Dann geht's los!" },
   ] },
   { kapitel: "loeten", schritt: true, titel: "Busplatine: vier Farben einstecken", bild: "bus-1", bildText: "Vier farbige Stiftleisten von oben in das Lochraster stecken", teile: [{ bild: "teil-bus", titel: "Lochraster", anzahl: 1 }, { bild: "teil-busleisten", titel: "farbig", anzahl: 4 }], hinweise: [{ icon: "auge", text: "Blau, Weiß, Grün, Rot. Die Kupferstreifen sind unten und laufen längs." }] },
-  { kapitel: "loeten", schritt: true, titel: "Busplatine: jede Reihe verbinden", bild: "bus-2", bildText: "Unterseite: vier getrennte Lötbahnen", hinweise: [{ icon: "kolben", text: "Umdrehen. Jede Farbe wird eine durchgehende Zinnbahn." }, { icon: "multimeter", text: "Zwischen zwei Bahnen darf es nicht piepen!", art: "achtung" }] },
+  { kapitel: "loeten", schritt: true, titel: "Busplatine: jede Reihe verbinden", bild: "bus-2", bildText: "Unterseite: vier getrennte Lötbahnen", hinweise: [{ icon: "kolben", text: "Umdrehen. Jede Farbe wird eine durchgehende Zinnbahn." }, { icon: "auge", text: "Zwischen den Bahnen bleibt ein Spalt frei.", art: "achtung" }] },
+  { kapitel: "loeten", titel: "So geht Messen", spalten: 4, karten: [
+    { bild: "mess-piep", titel: "Piepen", unter: "Sind zwei Punkte verbunden? Immer ohne Strom" }, { bild: "mess-test", titel: "Erst testen", unter: "Spitzen zusammen: Es muss piepen" }, { bild: "mess-volt", titel: "20 V Gleichspannung", unter: "Wie viel Volt liegen an?" }, { icon: "team", titel: "Zu zweit", unter: "Eine Person hält, eine liest ab" },
+  ], hinweise: [{ icon: "multimeter", text: "Schwarzes Kabel in COM, rotes in VΩ. Nie in die Buchse 10 A!", art: "achtung" }, { icon: "auge", text: "Dein Gerät sieht anders aus? Suche die gleichen Zeichen." }] },
+  { kapitel: "loeten", schritt: true, titel: "Busplatine messen", spalten: 4, karten: [
+    PIEPEN, { bild: "mess-bahnen", titel: "2 · Zwei Nachbarbahnen", unter: "je eine Spitze auf jede Bahn" }, KEIN_PIEP, PIEP("Zinn zwischen den Bahnen entfernen"),
+  ], hinweise: [{ icon: "multimeter", text: "Dreimal messen: Blau und Weiß, Weiß und Grün, Grün und Rot." }, { icon: "auge", text: "Gegenprobe: Anfang und Ende derselben Bahn. Hier muss es piepen." }] },
   { kapitel: "loeten", schritt: true, titel: "Stifte auf die Seite MIT Bauteilen", spalten: 4, karten: [
     { bild: "leiste-INA226", titel: "INA226", unter: "8 Stifte" }, { bild: "leiste-BME688", titel: "BME688", unter: "6 Stifte" }, { bild: "leiste-SCD41", titel: "SCD41", unter: "4 Stifte" }, { bild: "leiste-mikrofon", titel: "Mikrofon", unter: "2 × 3 Stifte" },
   ], hinweise: [{ icon: "auge", text: "Lange Stifte und Bauteile schauen beide nach oben." }] },
@@ -124,9 +134,12 @@ export const SEITEN: Seite[] = [
   { kapitel: "loeten", schritt: true, titel: "Stecker ans offene Ende löten", spalten: 2, karten: [
     { bild: "ende-1", titel: "1 · Steckkabel halbieren", unter: "ein rotes, ein blaues; Enden abisolieren" }, { bild: "ende-2", titel: "2 · Dünner Schlauch", unter: "einer auf jede Ader" }, { bild: "ende-3", titel: "3 · Anlöten", unter: "Rot an Rot, Blau an Blau" }, { bild: "ende-4", titel: "4 · Schlauch darüber", unter: "mit Heißluft schrumpfen" },
   ], hinweise: [{ icon: "auge", text: "Kein blankes Metall mehr zu sehen? Rot und Blau dürfen sich nie berühren.", art: "achtung" }] },
-  { kapitel: "loeten", schritt: true, titel: "Kabel messen", haken: true, spalten: 3, karten: [
-    { icon: "multimeter", titel: "Rot und Blau piepen nicht", unter: "noch ohne Strom" }, { icon: "usb", titel: "Netzteil anstecken", unter: "Enden berühren sich nicht" }, { icon: "multimeter", titel: "Rot zu Blau: etwa +5 V", unter: "Minus davor? Adern vertauscht!" },
-  ], hinweise: [{ icon: "usb", text: "Danach das Netzteil wieder abziehen.", art: "achtung" }] },
+  { kapitel: "loeten", schritt: true, titel: "Kabel messen: kein Kurzschluss?", spalten: 4, karten: [
+    PIEPEN, { bild: "mess-kabel", titel: "2 · In die zwei Steckbuchsen", unter: "eine Spitze in Rot, eine in Blau" }, KEIN_PIEP, PIEP("Kurzschluss! Lötstellen prüfen"),
+  ], hinweise: [{ icon: "usb", text: "Das Netzteil ist noch nicht angesteckt. Erst bei „Kein Piep“ weiter!", art: "achtung" }] },
+  { kapitel: "loeten", schritt: true, titel: "Kabel messen: 5 Volt richtig herum?", spalten: 4, karten: [
+    { bild: "mess-volt", titel: "1 · Auf 20 V stellen", unter: "Gleichspannung" }, { bild: "mess-kabel", titel: "2 · Rot in Rot, Schwarz in Blau", unter: "dann Netzteil an die USB-C-Buchse" }, { bild: "mess-5v", titel: "Etwa 5 V", unter: "4,8 bis 5,3 ist gut", art: "gut" }, { bild: "mess-minus5v", titel: "Minus davor", unter: "Rot und Blau sind vertauscht: umlöten", art: "schlecht" },
+  ], hinweise: [{ icon: "auge", text: "Die Spitzen dürfen sich nicht berühren. Danach Netzteil abziehen.", art: "achtung" }, { icon: "team", text: "Anzeige 0? Netzteil und Lötstellen prüfen." }] },
 
   { kapitel: "programm", schritt: true, titel: "RAK an den Laptop", bild: "rak-usb", bildText: "Zuerst kleine Antenne auf die LoRa-Buchse, dann USB-Kabel", hinweise: [{ icon: "antenne", text: "1. Kleine Antenne auf LoRa klicken. 2. Dann erst USB.", art: "achtung" }, { icon: "pause", text: "Jetzt ist die Zeit dafür: In der Box ist kein Platz mehr für den USB-Stecker." }] },
   { kapitel: "programm", schritt: true, titel: "Sensor bei TTN anmelden", spalten: 3, karten: [
@@ -182,11 +195,14 @@ export const SEITEN: Seite[] = [
   kabelSeite("Mikrofon", "Mikrofon", [["SD", "gelb", "RAK GPIO10"], ["SCK", "orange", "RAK GPIO11"], ["WS", "lila", "RAK GPIO12"], ["L/R", "rot", BUS.plus], ["VDD", "rot", BUS.plus], ["GND", "blau", BUS.minus]], undefined, "RAK / Busplatine"),
   { kapitel: "kabel", schritt: true, titel: "Antennenkabel aufs RAK klicken", bild: "kabel-antenne", bildText: "Antennenkabel von der N-Buchse zur LoRa-Buchse des RAK3112", hinweise: [{ icon: "antenne", text: "Die Buchse heißt LoRa, nicht WiFi/BLE.", art: "achtung" }, { icon: "klick", text: "Senkrecht drücken." }] },
   { kapitel: "kabel", schritt: true, titel: "Stromkabel in die Box", bild: "strom", bildText: "Stromkabel durch Kappe und Dichthülse in das Gehäuse", teile: [{ bild: "teil-kabel", titel: "Dein Kabel", anzahl: 1 }], hinweise: [{ icon: "drehen", text: "Kabel durchstecken, Hülse ins Loch, Kappe handfest." }] },
-  { kapitel: "kabel", schritt: true, titel: "Strom anschließen", bild: "kabel-Strom", bildText: "Stromkabel über den INA226 zum RAK3112", pins: { links: "Von", rechts: "Nach", reihen: [["Kabel Plus", "rot", "INA226 IN+"], ["INA226 IN−", "orange", "RAK 5V"], ["Kabel Minus", "blau", "RAK GND"]] }, hinweise: [{ icon: "multimeter", text: "Kein Netzteil am Kabel! Rot ist Plus, Blau ist Minus.", art: "achtung" }, { icon: "auge", text: "Der ganze Strom fließt durch den INA226. So misst er den Verbrauch." }, { icon: "team", text: "VBS für die Spannung: an der ersten Platine messen.", art: "offen" }] },
+  { kapitel: "kabel", schritt: true, titel: "Strom anschließen", bild: "kabel-Strom", bildText: "Stromkabel über den INA226 zum RAK3112", pins: { links: "Von", rechts: "Nach", reihen: [["Kabel Plus", "rot", "INA226 IN+"], ["INA226 IN−", "orange", "RAK 5V"], ["Kabel Minus", "blau", "RAK GND"]] }, hinweise: [{ icon: "usb", text: "Kein Netzteil am Kabel! Rot ist Plus, Blau ist Minus.", art: "achtung" }, { icon: "auge", text: "Der ganze Strom fließt durch den INA226. So misst er den Verbrauch." }, { icon: "team", text: "Leitung misst einmal ohne Strom: Piept es zwischen IN− und VBS?", art: "offen" }] },
   { kapitel: "kabel", titel: "So sieht es fertig aus", bild: "innen-fertig", bildText: "Fertig verkabelte Box von oben", hinweise: [{ icon: "auge", text: "Die Kabel dürfen anders liegen. Wichtig ist, wo sie stecken." }] },
 
+  { kapitel: "test", schritt: true, titel: "Fertige Box messen: kein Kurzschluss?", spalten: 4, karten: [
+    PIEPEN, { bild: "mess-bus", titel: "2 · Bus rot und Bus blau", unter: "auf zwei freie Stifte, 3,3 V" }, { bild: "mess-inplus", titel: "3 · Loch IN+ und Bus blau", unter: "INA226, großes Loch, 5 V" }, { bild: "mess-piep", titel: "Beide Male kein Piep", unter: "Ein kurzer Piep am Anfang ist okay", art: "gut" },
+  ], hinweise: [{ icon: "usb", text: "Das Netzteil ist ab. Die Kabel bleiben stecken, im Bild fehlen sie nur.", art: "achtung" }, { icon: "team", text: "Piept es dauernd? Kurzschluss! Kein Strom, Hilfe holen.", art: "achtung" }] },
   { kapitel: "test", titel: "Vor dem ersten Strom", haken: true, spalten: 4, karten: [
-    { icon: "auge", titel: "Jedes Kabel verglichen" }, { icon: "multimeter", titel: "Rot und Blau piepen nicht" }, { bild: "antenne", titel: "Antenne dran", unter: "nur für den Test" }, { icon: "team", titel: "Workshop-Leitung hat geschaut" },
+    { icon: "auge", titel: "Jedes Kabel verglichen" }, { icon: "multimeter", titel: "Gemessen: kein Kurzschluss" }, { bild: "antenne", titel: "Antenne dran", unter: "nur für den Test" }, { icon: "team", titel: "Workshop-Leitung hat geschaut" },
   ], hinweise: [{ icon: "usb", text: "Am RAK steckt kein USB-Kabel mehr.", art: "achtung" }] },
   { kapitel: "test", schritt: true, titel: "Strom an: Kommen alle Werte bei TTN an?", haken: true, spalten: 4, karten: [
     { bild: "teil-SHT41", titel: "SHT41", unter: "Temperatur, Feuchte" }, { bild: "teil-INA226", titel: "INA226", unter: "Spannung, Strom" }, { bild: "teil-LTR390", titel: "LTR390", unter: "Licht, UV" }, { bild: "teil-SCD41", titel: "SCD41", unter: "CO₂" },
