@@ -64,7 +64,7 @@ def main():
     for p in sorted((a.out / "step").glob("*.step")):
         n = p.stem
         g = group(n)
-        v, f = mesh(p, 90000 if g == "case" else 6000)
+        v, f = mesh(p, 90000 if g == "case" else 30000 if n == "Halter_RAK" else 6000)  # engraved text
         q = np.round(v * 100).astype(np.int32)
         assert np.abs(q).max() < 2 ** 31
         shapes.append({

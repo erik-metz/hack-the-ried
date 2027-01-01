@@ -65,7 +65,9 @@ Alles ohne Stützen. Getestet auf einem Prusa MK3S.
   ziehen den Deckel auch auf die Trennwand. Kabel durch die 2 runden Löcher Ø 12
   stecken (ein Dupont-Stecker passt durch), dann die Löcher von beiden Seiten mit
   Heißkleber füllen. Kein Silikon: Seine Dämpfe können die Gassensoren stören.
-- **Halter:** auf die zwei Sockel legen, Niete von oben eindrücken.
+- **Halter:** auf die zwei Sockel legen, Niete von oben eindrücken. Der RAK-Halter hat seit
+  1. Januar 2027 Platz für eingelötete Stiftleisten: USB-Buchse zur Seite mit „USB“.
+  Diese Fassung ist gerechnet, aber noch nicht gedruckt getestet.
 - **Busplatine** (Lochraster 33 × 24 mm): in die Tasche kleben.
 - **Quarzglas:** Dichtung, Glas, Dichtung in den Dom legen, Ring von innen handfest eindrehen.
 - **Deckel:** Dichtschnur in die Nut legen, Deckel mit 17 Schrauben M3 anziehen.

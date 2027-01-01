@@ -34,10 +34,8 @@ die andere liest die Werte vor.
 - **RAK-Stifte:** Pin 1 liegt laut Schaltplan auf der USB-Seite. Einmal nachmessen: RAK mit
   kleiner Antenne an USB, zwischen „innen 1“ und „innen 3“ müssen 5 V liegen, zwischen
   „innen 8“ und „innen 3“ 3,3 V.
-- **RAK-Halter:** Die äußere Stiftreihe sitzt 1,9 mm vom Rand. Darunter hat der Halter laut
-  3D-Modell nur 0,8 mm Luft. Lötstellen und Stiftenden brauchen etwa 1,5 mm. Mit einer
-  gelöteten Platine testen. Falls es klemmt, braucht der Halter dort eine Aussparung wie
-  beim INA226.
+- **RAK-Halter:** Nur die Fassung mit „USB“ auf der Platte verwenden. Die ältere hat keinen
+  Platz für die Lötstellen. Zuerst einen drucken und mit einem gelöteten RAK testen.
 
 ## Stromweg
 

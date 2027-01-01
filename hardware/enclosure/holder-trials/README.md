@@ -8,7 +8,7 @@ verschmolzen und konnte nicht federn.
 
 | Halter | Stand |
 | --- | --- |
-| RAK: gemeinsamer Haltertyp mit Ø-12-Ösen (früher RayDIY-Probe, [raydiy-trials](../raydiy-trials/README.md)) | passt (V6) |
+| RAK: gemeinsamer Haltertyp mit Ø-12-Ösen (früher RayDIY-Probe, [raydiy-trials](../raydiy-trials/README.md)) | passt (V6), ohne Stiftleisten geprüft; Fassung mit Platz für Stiftleisten noch nicht gedruckt |
 | SPS30 (Grundplatte + 4 Clips) | passt, für R8 übernehmen |
 | N-Panel-Probe | passt |
 | TPU-Niet (groß), Dichtungen, Kabelverschraubung, Siebring | passt (V5/V6) |
@@ -254,6 +254,14 @@ sauber drucken. Der neue ist für TPU bemessen:
   den Ecken, die Mitte der Schmalseiten bleibt für Stecker frei. Ösen
   26,5 mm von der Mitte. Die R7-Referenz `RAK_BASE` liegt kollisionsfrei im
   Halter. Er ersetzt die RayDIY-Grundplatte mit Clips A/B.
+- **RAK mit Stiftleisten (Januar 2027):** Die äußere Stiftreihe liegt nur
+  1,89 mm vom Rand. Ihre Lötstellen saßen auf Auflage und Boden, und die Nasen
+  in der Mitte trafen den Kunststoff der Leiste. Jetzt ist unter beiden
+  Stiftreihen alles offen (`pins`), die Nasen sitzen am USB-Ende neben den
+  Leisten. Ein Mittelsteg trägt die Platine beim Stecken, 0,2 mm tiefer als die
+  Auflage. Die Seite ist mit „USB“ markiert. Geprüft mit Leisten, Steckern und
+  2 mm langen Lötstellen auf beiden Seiten: kein Kontakt, mindestens 0,78 mm
+  Abstand (vorher 43 mm³ Überschneidung).
 - **Aufnahme:** Sackloch mit 1,6 mm Hals und 45°-Decke, ohne Stützen
   druckbar. Der Widerhaken zieht den Kopf leicht an.
 

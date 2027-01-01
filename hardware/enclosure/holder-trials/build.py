@@ -47,9 +47,14 @@ BOARDS = {
     "INA226": (21, 20.2, 1.25, {"relief": "sides", "header": True}),
     # RAK base board 29 x 40 x 1 turned so the arms hold the long edges; the
     # end stops sit at the corners, so the middle of both short edges
-    # (connectors) stays free.
-    "RAK": (40, 29, 1.0, {}),
+    # (connectors) stays free. Workshop build: pin headers 2 x 9 along the long
+    # edges, outer row only 1.89 mm from the edge (RAKwireless drawing). Their
+    # solder joints sat on the seat and floor, and the noses in the middle hit
+    # the header body. "pins": free strip under the rows, noses at the USB end.
+    "RAK": (40, 29, 1.0, {"pins": (-8.2, 16.2)}),
 }
+RAK_ROWS = (1.89, 4.43)  # header rows from the long edge
+RAK_PIN1 = -6.2  # first pin from the board centre, USB at -X; 9 pins at 2.54
 MIC_D, MIC_T = 12.85, 1.2  # measured diameter; thickness range 1.2-1.9
 LTR_W, LTR_H, LTR_T = 18.4, 14, 1.0  # thickness range 1.0-1.7
 
@@ -168,7 +173,7 @@ HEADER_SLOT = 3.4  # free strip under the header row from the +X edge
 EDGE_LEDGE = 0.4  # how far the edge_only ledges reach under the PCB
 
 
-def holder(w, h, t_min, relief=None, tab_stop=False, header=False, edge_only=False):
+def holder(w, h, t_min, relief=None, tab_stop=False, header=False, edge_only=False, pins=None):
     """Rectangular PCB holder on the R7 carrier footprint and rivet positions.
 
     relief "ends": no seat or floor under the middle of the X ends
@@ -180,6 +185,9 @@ def holder(w, h, t_min, relief=None, tab_stop=False, header=False, edge_only=Fal
     edge_only: parts on the underside; no seat or floor under the board at
     all, it rests on narrow ledges at the foot of the spring arms (up to the
     header slot) and is held from above by the noses.
+    pins (x0, x1): header rows along both arm edges between x0 and x1; no seat
+    or floor there. The noses move to the -X (USB) end beyond the headers, a
+    bar on the centre line takes the push when cables are plugged in.
     """
     ex, ey = w / 2, h / 2
     part = fuse(
@@ -201,7 +209,22 @@ def holder(w, h, t_min, relief=None, tab_stop=False, header=False, edge_only=Fal
                     box(xb + ex - 1.5, 2, 1.6, ((xb - ex + 1.5) / 2, 0, 0.8)))
     if edge_only:
         part = part.cut(box(w + 0.5, h + 0.2, 5))
-    part = catches(part, ex, ey, t_min, 0, ex + 2.5)
+    if pins:
+        x0, x1 = pins
+        part = part.cut(box(x1 - x0, h + 0.2, 5, ((x0 + x1) / 2, 0, 0)))
+        nose_x, root_x = x0 - 2.8, x0 + 19.7  # arm as long as on the other holders
+        part = catches(part, ex, ey, t_min, nose_x, root_x)
+        for sign in (-1, 1):  # the arm root meets the plate beside the free strip
+            part = fuse(part, box(5, ARM, SEAT + t_min - CLEAR,
+                                  (root_x + 2.5, sign * (ey + CLEAR + ARM / 2), (SEAT + t_min - CLEAR) / 2)))
+        # 0.2 mm below the board, so the corners seat first; low at the ends
+        # (USB shell legs).
+        part = fuse(part, box(w - 2, 3, 1.6, (0, 0, 0.8)), box(22, 3, SEAT - 0.2, (0, 0, (SEAT - 0.2) / 2)))
+        for y in (-11, 11):
+            part = part.cut(cq.Workplane("XY", origin=(-ex - 3.4, y, 1.1)).transformed(rotate=(0, 0, -90))
+                            .text("USB", 4, 1, combine=False, kind="bold").val())
+    else:
+        part = catches(part, ex, ey, t_min, 0, ex + 2.5)
     if edge_only:
         x1 = ex - HEADER_SLOT if header else ex - 0.5
         for sign in (-1, 1):
@@ -216,6 +239,20 @@ def holder(w, h, t_min, relief=None, tab_stop=False, header=False, edge_only=Fal
         for sy in (-1, 1):
             part = fuse(part, box(1, 1.6, top, (sx * (ex + STOP_GAP + 0.5), sy * (ey - 1.4), top / 2)))
     return rivet_ears(part, ex + 6.5)  # head clears the end stops
+
+
+def rak_headers(rows=2):
+    """Envelope of the soldered 2 x 9 headers on both long edges, board frame
+    as in holder(): bodies with plugs on top, solder joints and tails below."""
+    w, h, t, _ = BOARDS["RAK"]
+    span, xc = 9 * 2.54, RAK_PIN1 + 4 * 2.54
+    out = []
+    for sign in (-1, 1):
+        for d in RAK_ROWS[:rows]:
+            y = sign * (h / 2 - d)
+            out.append(box(span, 2.54, 17, (xc, y, SEAT + t + 8.5)))
+            out += [cyl(1.0, 2.0, (RAK_PIN1 + i * 2.54, y, SEAT - 2.0)) for i in range(9)]
+    return fuse(*out)
 
 
 def microphone():
@@ -891,8 +928,9 @@ def main():
         },
         "rivet_strips": rivet_fit,
         "rak_reference_in_holder_mm3": round(overlap(
-            holder(*BOARDS["RAK"][:3]),
+            holder(*BOARDS["RAK"][:3], **BOARDS["RAK"][3]),
             load(a.r7 / "references/RAK_BASE.step").rotate((0, 0, 0), (0, 0, 1), 90).translate((0, 0, SEAT))), 4),
+        "rak_headers_in_holder_mm3": round(overlap(holder(*BOARDS["RAK"][:3], **BOARDS["RAK"][3]), rak_headers()), 4),
         "ltr_insertion_path_mm3": round(path, 4),
         "ltr_latch_holds_mm3": round(overlap(rails, seated.translate((-0.4, 0, 0))), 3),
         "ltr_latch_engagement_mm": 1.6,
