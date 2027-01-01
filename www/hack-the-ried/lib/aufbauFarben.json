@@ -1,0 +1,20 @@
+{
+  "_hinweis": "Druckfarben der Teile. Nach einer Änderung: node render.mjs && node pdf.mjs (siehe README). 'name' steht in der Teileliste.",
+  "vorlaeufig": true,
+  "teile": {
+    "Gehaeuse": { "farbe": "#d5dade", "name": "hellgrau" },
+    "Deckel": { "farbe": "#d5dade", "name": "hellgrau" },
+    "Halter SHT41": { "farbe": "#ffd23f", "name": "gelb" },
+    "Halter SGP41": { "farbe": "#4cb963", "name": "grün" },
+    "Halter BME688": { "farbe": "#f2545b", "name": "rot" },
+    "Halter SCD41": { "farbe": "#3d8bfd", "name": "blau" },
+    "Halter INA226": { "farbe": "#ff8c42", "name": "orange" },
+    "Halter RAK": { "farbe": "#9b6dd6", "name": "lila" },
+    "Halter SPS30": { "farbe": "#8d99a6", "name": "grau" },
+    "SPS30 Clip": { "farbe": "#8d99a6", "name": "grau" },
+    "Mikrofon Halter": { "farbe": "#f7f7f2", "name": "weiß" },
+    "Quarz-Schraubring": { "farbe": "#2ec4b6", "name": "türkis" },
+    "Kabelkappe": { "farbe": "#8d99a6", "name": "grau" },
+    "TPU": { "farbe": "#3a424b", "name": "schwarz" }
+  }
+}

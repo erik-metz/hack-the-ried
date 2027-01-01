@@ -1,0 +1,13 @@
+.aufbau-blatt {
+  container-type: size;
+  aspect-ratio: 297 / 210;
+  overflow: hidden;
+  background: #fff;
+  color: #12171c;
+}
+@media print {
+  @page { size: A4 landscape; margin: 0; }
+  .aufbau-druck .aufbau-blatt { width: 297mm; height: 209.9mm; aspect-ratio: auto; break-after: page; break-inside: avoid; }
+  .aufbau-druck .aufbau-blatt:last-child { break-after: auto; }
+  .aufbau-druck { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
