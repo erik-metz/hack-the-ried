@@ -58,9 +58,9 @@ const idMat = (id, neu) => new THREE.ShaderMaterial({
   fragmentShader: "uniform float id;uniform float neu;varying vec3 n;varying float z;void main(){vec3 m=normalize(n);if(!gl_FrontFacing)m=-m;gl_FragColor=vec4(m.x*.5+.5+2.*floor(id),m.y,z,neu);}",
 });
 const post = new THREE.ShaderMaterial({
-  uniforms: { farbe: { value: null }, info: { value: null }, px: { value: new THREE.Vector2() }, akzent: { value: AKZENT }, lw: { value: 1.6 }, skala: { value: 1 } },
+  uniforms: { farbe: { value: null }, info: { value: null }, px: { value: new THREE.Vector2() }, akzent: { value: AKZENT }, lw: { value: 1.6 }, skala: { value: 1 }, rand: { value: 16 } },
   vertexShader: "varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}",
-  fragmentShader: `varying vec2 u;uniform sampler2D farbe,info;uniform vec2 px;uniform vec3 akzent;uniform float lw,skala;
+  fragmentShader: `varying vec2 u;uniform sampler2D farbe,info;uniform vec2 px;uniform vec3 akzent;uniform float lw,skala,rand;
   float id(vec4 a){return floor(a.x/2.);} vec3 nor(vec4 a){float x=(a.x-2.*floor(a.x/2.))*2.-1.;return vec3(x,a.y,sqrt(max(0.,1.-x*x-a.y*a.y)));}
   void main(){vec4 c=texture2D(info,u);vec3 col=texture2D(farbe,u).rgb;float e=0.;
    for(int i=0;i<4;i++){vec2 d=(i==0?vec2(1,0):i==1?vec2(0,1):i==2?vec2(.7,.7):vec2(.7,-.7))*px*lw;
@@ -69,7 +69,7 @@ const post = new THREE.ShaderMaterial({
     else if(id(c)>0.){ if(dot(nor(a),nor(c))<.82||dot(nor(b),nor(c))<.82)e=max(e,.8); if(abs(a.z+b.z-2.*c.z)>.35+skala*1.5)e=max(e,.9);}
    }
    col=mix(col,vec3(.006,.008,.011),e);
-   if(c.w<.5){float h=0.;for(int i=0;i<24;i++){float t=float(i)*.2618;for(int k=1;k<=2;k++)if(texture2D(info,u+vec2(cos(t),sin(t))*px*(k==1?4.:8.)).w>.5)h=1.;}if(h>.5)col=akzent;}
+   if(c.w<.5){float h=0.;for(int i=0;i<40;i++){float t=float(i)*.15708;for(int k=1;k<=6;k++)if(texture2D(info,u+vec2(cos(t),sin(t))*px*rand*float(k)/6.).w>.5)h=1.;}if(h>.5)col=akzent;}
    gl_FragColor=vec4(mix(col*12.92,1.055*pow(col,vec3(1./2.4))-.055,step(vec3(.0031),col)),1.);}`,
 });
 const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), post), quadScene = new THREE.Scene().add(quad), quadCam = new THREE.Camera();
@@ -129,6 +129,7 @@ window.zeichne = (key) => {
   alt.forEach(([o, m]) => { o.material.dispose(); o.material = m; }); weg.forEach((o) => { o.visible = true; });
   renderer.setRenderTarget(null);
   post.uniforms.farbe.value = tf.texture; post.uniforms.info.value = ti.texture; post.uniforms.px.value.set(1 / w, 1 / h); post.uniforms.skala.value = 2 * hw / w * 1.6;
+  post.uniforms.rand.value = (6 + W / 400) * SS; // Breite der orangen Umrandung: 8 px bei kleinen, 10 px bei großen Bildern
   renderer.render(quadScene, quadCam);
   const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
   const x = cv.getContext("2d"); x.imageSmoothingQuality = "high"; x.drawImage(renderer.domElement, 0, 0, W, H);

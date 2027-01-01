@@ -20,7 +20,7 @@ Zielgruppe: etwa 16 Jahre, 5 Boxen, am besten zu zweit an einer Box.
 
 Für 2 Stunden muss vorher fertig sein: Muttern, Siebe, N-Buchse, Membran und Fenster im
 Gehäuse, Busplatine, alle Stiftleisten außer SHT41, Adressbrücke am INA226, Stromkabel mit
-USB-C-Buchse, Y-Kabel, Kapton am SPS30, TTN-Zugang.
+USB-C-Buchse, Kapton am SPS30, TTN-Zugang.
 Jede Person spielt das Programm auf ihre Box selbst auf. Zu zweit: eine Person klickt,
 die andere liest die Werte vor.
 
@@ -46,9 +46,9 @@ zuerst seitlich in die Grundplatte, der Sensor ganz zum Schluss von oben.
 - **USB-C-Buchse:** Eine Ausführung mit zwei 5,1-kΩ-Widerständen an CC1 und CC2 kaufen. Ohne sie
   liefert ein Netzteil mit USB-C-Ausgang keinen Strom. Prüfen, ob Kappe und Hülse vom offenen
   Kabelende her aufs Kabel passen, denn über die Buchse gehen sie nicht mehr.
-- **INA226, VBS:** An einer Platine ohne Strom messen, ob IN− und VBS schon verbunden sind. Wenn
-  ja, reicht ein normales Steckkabel von IN− zum RAK. Wenn nein, das Y-Kabel verwenden, sonst
-  misst der INA226 keine Spannung.
+- **INA226, VBS (noch offen):** An einer Platine ohne Strom messen, ob IN− und VBS schon verbunden
+  sind. Wenn ja, ist nichts zu tun. Wenn nein, misst der INA226 den Strom, aber nicht die Spannung
+  und die Leistung. Dann müssen die Nachbarstifte IN− und VBS verbunden werden.
 - **RAK-Halter:** Nur die Fassung mit „USB“ auf der Platte verwenden. Die ältere hat keinen
   Platz für die Lötstellen. Zuerst einen drucken und mit einem gelöteten RAK testen.
 
@@ -56,13 +56,11 @@ zuerst seitlich in die Grundplatte, der Sensor ganz zum Schluss von oben.
 
 ```text
 USB-C-Kabel +  -> INA226 IN+ -> IN- -> RAK 5V (1. Stift) -> RAK 5V (2. Stift) -> SPS30 VDD
-                                 VBS -> mit am selben Y-Kabel
 USB-C-Kabel -  -> RAK GND
 RAK 3V3 -> Bus rot -> alle anderen Sensoren
 ```
 
-- So läuft der ganze Strom durch den INA226. Das Y-Kabel verbindet IN− und VBS, damit er
-  auch die Spannung misst.
+- So läuft der ganze Strom durch den INA226. Für die Spannung zählt VBS, siehe oben.
 - Der Lötpunkt auf der Rückseite des INA226 (A0 und VCC, am Rand) stellt nur seine Adresse ein.
 - SDA und SCL gibt es am RAK nur einmal. Der SPS30 bekommt sie deshalb vom Bus.
 - Die 5-V-Stifte sind am RAK direkt mit seiner USB-Buchse verbunden, ohne Schutzdiode.

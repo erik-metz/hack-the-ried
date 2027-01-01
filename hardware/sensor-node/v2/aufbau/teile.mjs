@@ -152,7 +152,7 @@ export function eigeneTeile(THREE, farben) {
   T.Stromkabel = G(rohr([[0, -160, 12.5], [0, -110, 12.5], [0, -62, 12.5], [-3, -42, 26], [-25, -20, 35], [-50, -15, 36], [-55, -5, 36], [-46, 3, 36], [-34, 5, 36]], 2, "#2a3036"),
     ader([-34, 5.5, 36.4], [[-22, 4, 36], [-4, 3, 34]], INA(0), BUS.rot), ader([-34, 4.5, 36.4], [[-29, 9, 37], [-31, 18, 36]], J3(3), BUS.blau));
   T["Adern Strom"] = ader([...INA(1).slice(0, 2), 23], [[9, 7.6, 30], [0, 9, 35], [-18, 11, 36], [-32, 14, 34]], J3(1), "#ff8c42");
-  T["Adern Strom"].add(ader([...INA(2).slice(0, 2), 23], [[9, 10.2, 29], [3, 9.4, 34]], [-8, 10, 26], "#ff8c42").children[0]);
+
   // SPS30: 41 × 41 × 12, Stecker an der Seite zur Trennwand
   T.SPS30 = G(quader(40.6, 40.6, 11, "#d5dade", [-44, -49, 14.3]), quader(40.6, 40.6, 1.2, "#6cc24a", [-44, -49, 20.4]), [-34, -54].map((x, k) => [12.5, 15.5].map((z) => quader(k ? 8 : 13, .4, 1.4, "#20262c", [x - (k ? 0 : 2), -69.35, z]))), quader(14, 20, .3, "#20262c", [-57, -58.5, 21]), quader(11, 11, .3, "#ffffff", [-57.5, -60, 21.15]),
     text(24, 8, (x) => { x.fillStyle = "#2f6d17"; x.font = "800 4.6px Arial"; x.textAlign = "center"; x.fillText("SPS30", 12, 6); }, [-36, -49, 21.1]),
@@ -218,12 +218,23 @@ export function eigeneTeile(THREE, farben) {
   const usbBuchse = () => G(quader(14, 12, 1.4, "#22282e", [0, 0, .7]), quader(9, 7.4, 3.2, "#c3cad0", [0, -5, 3]), quader(7.4, .3, 1.8, "#20262c", [0, -8.75, 3]), [-3.5, 3.5].map((x) => quader(3, 3, .15, "#d9b44a", [x, 3.8, 1.45])),
     text(14, 12, (x) => { x.fillStyle = "#fff"; x.textAlign = "center"; x.font = "800 3px Arial"; x.fillText("+", 1.2, 3.6); x.fillText("\u2212", 12.8, 3.6); }, [0, 0, 1.5]));
   T["USB-Buchse"] = usbBuchse();
-  const mantel = (z0) => G(rohr([[0, 15, z0], [0, 34, z0], [6, 48, z0]], 2, "#2a3036"), [[-1, BUS.rot], [1, BUS.blau]].map(([v, c]) => [rohr([[v * .8, 16, z0], [v * 2.4, 11, z0], [v * 3.5, 7, 2.6], [v * 3.5, 4.4, 1.9]], .8, c), M(new THREE.SphereGeometry(1.3, 24, 16), "#c8ced4", [v * 3.5, 3.9, 1.7])]));
-  T["USB-Kabel"] = mantel(2.6);
-  T["Kabelende"] = G(rohr([[-60, 0, 2.2], [-20, 0, 2.2], [-6, 0, 2.2]], 2, "#2a3036"), [[1, BUS.rot], [-1, BUS.blau]].map(([v, c]) => [rohr([[-7, v * .8, 2.2], [0, v * 2.5, 2.2], [9, v * 5, 2.2]], .8, c), rohr([[9, v * 5, 2.2], [11, v * 5, 2.2], [13, v * 5, 2.2]], .5, "#c8ced4")]));
-  T["Steckhülsen"] = G([[1, BUS.rot], [-1, BUS.blau]].map(([v, c]) => [rohr([[20, v * 5, 2.2], [22, v * 5, 2.2], [24, v * 5, 2.2]], .5, "#c8ced4"), rohr([[24, v * 5, 2.2], [32, v * 5, 2.2], [40, v * 5, 2.2]], .8, c), quader(13, 2.5, 2.5, "#20262c", [46, v * 5, 2.2])]));
-  T["Y-Kabel"] = G([1, -1].map((v) => [rohr([[0, 0, 2], [10, v * 1.3, 2.4], [24, v * 1.3, 2]], .8, "#ff8c42"), quader(9, 2.4, 2.4, "#20262c", [28, v * 1.3, 2])]), rohr([[-22, 0, 2], [-10, 0, 2.6], [0, 0, 2]], .8, "#ff8c42"), quader(9, 2.4, 2.4, "#20262c", [-26, 0, 2]), quader(5, 2.4, 2.2, "#20262c", [0, 0, 2]));
-  T["Schrumpfschlauch"] = G([0, 6, 12].map((y, i) => M(new THREE.CylinderGeometry(2.4 - i * .5, 2.4 - i * .5, 26, 32, 1, true), "#20262c", [0, y, 2.4], [0, 0, Math.PI / 2])));
+  const schlauch = (r, l, p) => M(new THREE.CylinderGeometry(r, r, l, 40, 1, true), "#3b444c", p);
+  const LOT = (p, s = [1, 1, 1]) => { const m = M(new THREE.SphereGeometry(1.3, 24, 16), "#c8ced4", p); m.scale.set(...s); return m; };
+  T["USB-Kabel"] = G(rohr([[0, 15, 2.6], [0, 40, 2.6], [0, 64, 2.6]], 2, "#2a3036"), [[-1, BUS.rot], [1, BUS.blau]].map(([v, c]) => rohr([[v * .8, 16, 2.6], [v * 2.4, 11, 2.6], [v * 3.5, 7, 2.6], [v * 3.5, 4.4, 1.9]], .8, c)));
+  T["USB-Lot"] = G([-3.5, 3.5].map((x) => LOT([x, 3.9, 1.7])));
+  T["Schlauch dick"] = G(schlauch(4.6, 20, [0, 40, 2.6]));
+  { const m = M(new THREE.CylinderGeometry(2.5, 7.8, 24, 48, 1, true), "#3b444c", [0, 10, 2.3]); const q = m.geometry.attributes.position; for (let i = 0; i < q.count; i++) q.setZ(i, q.getZ(i) * (.42 + .62 * (q.getY(i) + 12) / 24)); m.geometry.computeVertexNormals(); T["Schlauch USB fertig"] = G(m); }
+  // Offenes Kabelende: zwei Adern, Steckkabel-Hälften, dünner Schrumpfschlauch
+  const ZWEI = [[1, BUS.rot], [-1, BUS.blau]];
+  T["Kabelende"] = G(rohr([[-40, 0, 2.2], [-20, 0, 2.2], [-6, 0, 2.2]], 2, "#2a3036"), ZWEI.map(([v, c]) => [rohr([[-7, v * .8, 2.2], [-2, v * 3.4, 2.2], [4, v * 5, 2.2], [14, v * 5, 2.2], [24, v * 5, 2.2]], .8, c), rohr([[24, v * 5, 2.2], [27, v * 5, 2.2], [30, v * 5, 2.2]], .45, "#c8ced4")]));
+  T["Steckhälften"] = G(ZWEI.map(([v, c]) => [rohr([[25, v * 5, 2.8], [28, v * 5, 2.8], [31, v * 5, 2.5]], .45, "#c8ced4"), rohr([[31, v * 5, 2.4], [38, v * 5, 2.2], [46, v * 5, 2.2]], .8, c), quader(13, 2.5, 2.5, "#20262c", [52, v * 5, 2.2])]));
+  T["Kabel-Lot"] = G(ZWEI.map(([v]) => LOT([27.5, v * 5, 2.5], [2.3, .85, .85])));
+  T["Schläuche dünn"] = G(ZWEI.map(([v]) => { const m = schlauch(1.7, 13, [11, v * 5, 2.2]); m.rotation.z = Math.PI / 2; return m; }));
+  T["Steckkabel ganz"] = G(ZWEI.flatMap(([w, c]) => [-1, 1].map((v) => [rohr([[v * 6, w * 5, 2], [v * 15, w * 5, 2.6], [v * 25, w * 5, 2]], .8, c), rohr([[v * 2.5, w * 5, 2], [v * 4, w * 5, 2], [v * 6, w * 5, 2]], .45, "#c8ced4"), quader(13, 2.5, 2.5, "#20262c", [v * 31, w * 5, 2])])));
+  // Fertig gelötetes Kabel, liegt gerade: Buchse links (-Y), offenes Ende rechts
+  T["Kabel gerade"] = G(rohr([[0, -176, 12.5], [0, -120, 12.5], [0, -66, 12.5]], 2, "#2a3036"), ZWEI.map(([v, c]) => [rohr([[v * .8, -67, 12.5], [v * 3, -62, 12.5], [v * 4, -50, 12.5]], .8, c), rohr([[v * 4, -50, 12.5], [v * 4, -47, 12.5], [v * 4, -44, 12.5]], .45, "#c8ced4")]),
+    quader(15, 15, 6, "#2a3036", [0, -182, 12.5]), quader(9, 3, 3.2, "#c3cad0", [0, -190.5, 12.5]));
+  T["Schrumpfschlauch"] = G([[4.6, 20, 0], [1.7, 13, 10], [1.7, 13, 16]].map(([r, l, y]) => { const m = schlauch(r, l, [0, y, r]); m.rotation.z = Math.PI / 2; return m; }));
   // Steckkabel für die Teileliste
   const lose = (farb) => G(farb.flatMap((c, i) => [rohr([[0, i * 2.6, 2], [14, i * 2.6, 3], [28, i * 2.6, 2]], .8, c), quader(9, 2.4, 2.4, "#20262c", [-4, i * 2.6, 2]), quader(9, 2.4, 2.4, "#20262c", [32, i * 2.6, 2])]));
   T["Steckkabel"] = lose([BUS.blau, BUS.weiss, BUS.gruen, BUS.rot]);

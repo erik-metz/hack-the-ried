@@ -53,8 +53,14 @@ export const SZENEN = {
   ...Object.fromEntries(["SHT41", "SGP41", "LTR390"].map((n) => [`leiste-${n}`, { groesse: [640, 560], da: [{ teil: `${n} lose`, dreh: [180, 0, 0] }], neu: [{ teil: `${n} Leiste`, um: [0, 0, 11] }], blick: [-.6, -.9, .9], rand: 1.15 }])),
   "leiste-RAK": { groesse: [1100, 900], da: ["RAK lose"], neu: [{ teil: "RAK Leisten", um: [0, 0, 16] }], blick: [.5, -.8, .9], rand: 1.15, strich: [[[-35.4, 17.8, 24], [-35.4, 17.8, 10]], [[-35.4, 38.1, 24], [-35.4, 38.1, 10]]], text: [{ t: "BOOT-Seite", an: [-35.4, 9, 11], dx: 130, dy: 70, bg: "#ffd23f" }] },
   "ina-bruecke": { groesse: [1000, 800], da: [{ teil: "INA226 offen", dreh: [180, 0, 0] }], neu: [{ teil: "INA226 Brücke unten" }], ohneRand: true, blick: [.25, -.8, 1.3], rand: 1.3, text: [{ t: "A0 + VCC", an: [2.6, -8.7, 9.5], dx: -60, dy: 170, bg: "#ffd23f" }] },
-  "usb-loeten": { groesse: [1000, 900], da: ["USB-Buchse"], neu: ["USB-Kabel"], ohneRand: true, blick: [.3, -.55, 1], rahmen: [[-14, -12, 0], [14, 34, 6]], rand: 1.05, text: [{ t: "Plus", an: [-3.5, 7, 3], dx: -190, dy: 0, bg: "#ff8a8f" }, { t: "Minus", an: [3.5, 7, 3], dx: 190, dy: 0, bg: "#9dbdff" }] },
-  "kabelende": { groesse: [1100, 700], da: ["Kabelende"], neu: ["Steckhülsen"], blick: [-.2, -.8, 1], rand: 1.1, pfeile: [[[38, -12, 2], [20, -12, 2]]] },
+  "usb-1": { groesse: [700, 800], da: ["USB-Kabel"], neu: ["Schlauch dick"], blick: [.3, -.55, 1], rahmen: [[-14, -12, 0], [14, 56, 6]], pfeile: [[[13, 10, 3], [13, 27, 3]]] },
+  "usb-2": { groesse: [700, 800], da: ["USB-Buchse", "USB-Kabel", "Schlauch dick"], neu: ["USB-Lot"], blick: [.3, -.55, 1], rahmen: [[-14, -12, 0], [14, 56, 6]], text: [{ t: "Plus", an: [-3.5, 7, 3], dx: -150, dy: 0, bg: "#ff8a8f" }, { t: "Minus", an: [3.5, 7, 3], dx: 160, dy: 0, bg: "#9dbdff" }] },
+  "usb-3": { groesse: [700, 800], da: ["USB-Buchse", "USB-Kabel", "USB-Lot"], neu: ["Schlauch USB fertig"], blick: [.3, -.55, 1], rahmen: [[-14, -12, 0], [14, 56, 6]], pfeile: [[[13, 46, 3], [13, 29, 3]]] },
+  "kabel-kappe": { groesse: [1500, 800], da: ["Kabel gerade"], neu: ["Kabelkappe", "Kabelhülse"].map((teil, i) => ({ teil, um: [0, -34 + i * 18, 0] })), blick: [1, -.3, .7], rand: 1.06, pfeile: [[[18, -52, 12.5], [18, -76, 12.5]]] },
+  "ende-1": { groesse: [1000, 420], da: ["Steckkabel ganz"], blick: [-.2, -.8, 1], rand: 1.1, strich: [[[0, 12, 2], [0, -12, 2]]] },
+  "ende-2": { groesse: [1000, 420], da: ["Kabelende"], neu: ["Schläuche dünn"], blick: [-.2, -.8, 1], rahmen: [[-20, -12, 0], [60, 12, 6]], pfeile: [[[40, 0, 2], [26, 0, 2]]] },
+  "ende-3": { groesse: [1000, 420], da: ["Kabelende", "Schläuche dünn", "Steckhälften", { teil: "Kolben schräg", um: [27.5, 5, 1.5] }], neu: ["Kabel-Lot"], blick: [-.2, -.8, 1], rahmen: [[-20, -12, 0], [60, 12, 6]] },
+  "ende-4": { groesse: [1000, 420], da: ["Kabelende", "Steckhälften", "Kabel-Lot"], neu: [{ teil: "Schläuche dünn", um: [16.5, 0, 0] }], blick: [-.2, -.8, 1], rahmen: [[-20, -12, 0], [60, 12, 6]], pfeile: [[[6, 0, 2], [20, 0, 2]]] },
   "rak-plan": { groesse: [1100, 1000], da: ["RAK"], blick: [0, 0, 1], hoch: [0, 1, 0], rahmen: [[-63, 1, 0], [-16, 45, 30]], rand: 1.02,
     // Aufdruck nach Schaltplan RAK3212: innen J3, außen J5, vom USB aus gezählt. Grau = bleibt frei.
     text: [["5V", "5V", "GND", "GND", "GND", "BOOT", "GND", "3V3", "3V3"].map((t, i) => ({ t, an: [-37.9, 17.8 + i * 2.54, 20], dx: -78, gross: 25, ...(t === "BOOT" ? { bg: "#e2e8f0", fg: "#94a3b8" } : { bg: { "5V": "#ff8c42", GND: "#9dbdff", "3V3": "#ff8a8f" }[t] }) })),
@@ -82,7 +88,9 @@ export const SZENEN = {
   "klick-SHT41": klick("SHT41"), "klick-SGP41": klick("SGP41"), "klick-BME688": klick("BME688"), "klick-SCD41": klick("SCD41"), "klick-INA226": klick("INA226"), "klick-RAK": klick("RAK"),
   "klick-mikrofon": { groesse: [800, 640], da: ["Mikrofon Halter"], neu: [{ teil: "Mikrofon", um: [20, 0, 0] }], blick: [.8, -.9, .55], rand: 1.15 },
   "sps-kapton": { groesse: [1000, 900], da: ["SPS30"], neu: ["SPS30 Kapton"], ohneRand: true, blick: [.75, .8, .7], rand: 1.25, text: [{ t: "Kapton", an: [-23.4, -49, 14], dx: -60, dy: 190, bg: "#ffd23f" }, { t: "Stecker frei", an: [-35.5, -28, 16], dx: 170, dy: 190 }] },
-  "sps-2": { groesse: [1000, 900], da: ["Halter SPS30"], neu: [0, 1].map((i) => ({ teil: `SPS30 Clip ${i}`, um: [20, 0, 0] })).concat([2, 3].map((i) => ({ teil: `SPS30 Clip ${i}`, um: [-20, 0, 0] }))), blick: [-.3, -.8, .9], pfeile: [[[-104, -49, 14], [-86, -49, 14]], [[16, -49, 14], [-2, -49, 14]]] },
+  // Die Schwalbenschwanz-Nuten sind an den Stirnseiten offen (sps_base in holder-trials/build.py): Clips gleiten längs in Y hinein.
+  "sps-2": { groesse: [1200, 1000], da: ["Halter SPS30"], neu: [[0, -1], [3, -1], [1, 1], [2, 1]].map(([i, v]) => ({ teil: `SPS30 Clip ${i}`, um: [0, v * 19, 0] })), blick: [-.75, -.6, .9], rand: 1.34,
+    pfeile: [-21, -67].flatMap((x) => [[[x, -101, 9], [x, -84, 9]], [[x, 3, 9], [x, -14, 9]]]) },
   // Niete in die Halter
   ...Object.fromEntries(["SPS30", ...UNTEN, ...OBEN].map((n) => [`niet-${n}`, { groesse: [640, 560], da: [`Halter ${n}`, ...(n === "SPS30" ? ["SPS30 Clip*"] : [])], neu: [{ teil: `Niet ${n}*`, um: [0, 0, 14] }], blick: [-.45, -.8, .8], rand: 1.12 }])),
   "niet-mikrofon": { groesse: [640, 560], da: ["Mikrofon Halter"], neu: [{ teil: "Niet Mikrofon*", um: [14, 0, 0] }], blick: [.8, -.9, .55], rand: 1.15 },
@@ -138,6 +146,6 @@ Object.assign(SZENEN, {
   "teil-schraube": einzeln("Schraube Tisch", { blick: [-.5, -.8, .5] }), "teil-mutter": einzeln("Mutter Tisch", { blick: [-.5, -.8, .6] }),
   "teil-glas": einzeln("Glas Tisch"), "teil-sieb": einzeln("Sieb Tisch"), "teil-membran": einzeln("Membran Tisch"),
   "teil-nbuchse": einzeln([{ teil: "N-Buchse" }, { teil: "Antennenkabel lose" }, { teil: "N-Dichtring", um: [0, 8, 0] }, { teil: "N-Mutter", um: [0, 34, 0] }], { blick: [-.5, -.7, .8] }),
-  "teil-steckkabel": einzeln("Steckkabel"), "teil-ykabel": einzeln("Y-Kabel"), "teil-usbbuchse": einzeln("USB-Buchse", { blick: [-.5, -.8, .9] }), "teil-leitung": einzeln("Leitung"), "teil-schrumpf": einzeln("Schrumpfschlauch"), "teil-spskabel": einzeln("Kabel SPS30"), "teil-kapton": einzeln("Kapton Rolle"), "teil-butyl": einzeln("Butyl Rolle"), "teil-kabel": einzeln("Kabel Tisch"), "teil-silicagel": einzeln("Silicagel"),
+  "teil-steckkabel": einzeln("Steckkabel"), "teil-usbbuchse": einzeln("USB-Buchse", { blick: [-.5, -.8, .9] }), "teil-leitung": einzeln("Leitung"), "teil-schrumpf": einzeln("Schrumpfschlauch"), "teil-spskabel": einzeln("Kabel SPS30"), "teil-kapton": einzeln("Kapton Rolle"), "teil-butyl": einzeln("Butyl Rolle"), "teil-kabel": einzeln("Kabel Tisch"), "teil-silicagel": einzeln("Silicagel"),
   "teil-antenne": einzeln("Antenne", { blick: [-.4, .2, 1], hoch: [1, .55, 0] }),
 });
