@@ -5,6 +5,63 @@ from datetime import UTC, datetime, timedelta
 from google.transit import gtfs_realtime_pb2
 from prediction import store_position
 from publications import acquire
+from reconstruction import installed, store_reports
+
+
+MAX_DELAY_SECONDS = 6 * 3600
+
+
+def stop_reports(update, stops):
+    """Delays per planned stop as {sequence: [arrival, departure, skipped]}.
+
+    GTFS-RT only lists stops where the delay changes: an omitted stop inherits the
+    delay of the stop before it. Stops before the first listed one stay unreported.
+    """
+    items = {}
+    for item in update.stop_time_update:
+        matches = [
+            s["sequence"]
+            for s in stops
+            if (item.HasField("stop_sequence") and s["sequence"] == item.stop_sequence)
+            or (not item.HasField("stop_sequence") and s["stop_id"] == item.stop_id)
+        ]
+        if len(matches) == 1:
+            items[matches[0]] = item
+
+    def reported(item, stop, field):
+        if not item.HasField(field):
+            return None
+        event = getattr(item, field)
+        if event.HasField("delay"):
+            delay = event.delay
+        elif event.HasField("time"):
+            delay = int(event.time - stop[field])
+        else:
+            return None
+        return delay if abs(delay) <= MAX_DELAY_SECONDS else None
+
+    result = {}
+    current = None
+    for stop in sorted(stops, key=lambda s: s["sequence"]):
+        item = items.get(stop["sequence"])
+        skipped = False
+        arrival = departure = current
+        if item is not None:
+            if item.schedule_relationship == 1:  # SKIPPED
+                skipped = True
+            elif item.schedule_relationship == 2:  # NO_DATA does not imply on-time.
+                arrival = departure = current = None
+            else:
+                arrival = reported(item, stop, "arrival")
+                departure = reported(item, stop, "departure")
+                if arrival is None:
+                    arrival = current if current is not None else departure
+                if departure is None:
+                    departure = arrival
+                current = departure
+        if skipped or departure is not None:
+            result[stop["sequence"]] = [arrival, departure, skipped]
+    return result
 
 
 def reported_delay(update, metadata, timestamp):
@@ -12,37 +69,28 @@ def reported_delay(update, metadata, timestamp):
     if update.HasField("delay"):
         return update.delay, "trip"
     stops = metadata.get("stop_times", [])
-    candidates = []
-    for item in update.stop_time_update:
-        if item.schedule_relationship != 0:  # SKIPPED/NO_DATA do not imply on-time.
+    reports = stop_reports(update, stops)
+    last = None
+    for stop in sorted(stops, key=lambda s: s["sequence"]):
+        _, delay, skipped = reports.get(stop["sequence"], (None, None, True))
+        if skipped or delay is None:
             continue
-        matches = [
-            s
-            for s in stops
-            if (item.HasField("stop_sequence") and s["sequence"] == item.stop_sequence)
-            or (not item.HasField("stop_sequence") and s["stop_id"] == item.stop_id)
-        ]
-        if len(matches) != 1:
-            continue
-        stop = matches[0]
-        for field in ["departure", "arrival"]:
-            if not item.HasField(field):
-                continue
-            event = getattr(item, field)
-            delay = (
-                event.delay
-                if event.HasField("delay")
-                else int(event.time - stop[field])
-                if event.HasField("time")
-                else None
-            )
-            if delay is not None:
-                candidates.append((stop[field], delay))
-                break
-    future = sorted((t, d) for t, d in candidates if t + d >= timestamp)
-    if future:
-        return future[0][1], "next_reported_stop_approximation"
-    return (0, "schedule_only")
+        last = delay
+        if stop["departure"] + delay >= timestamp:
+            break
+    if last is None:
+        return 0, "schedule_only"
+    return last, "next_reported_stop_approximation"
+
+
+def is_cancelled(update, metadata, reports):
+    """Cancelled as a trip, or because every single planned stop is skipped."""
+    if update.trip.schedule_relationship in (3, 6):  # CANCELED / DELETED
+        return True
+    stops = metadata.get("stop_times", [])
+    return bool(stops) and all(
+        reports.get(s["sequence"], (None, None, False))[2] for s in stops
+    )
 
 
 async def import_realtime(conn, client, source):
@@ -55,6 +103,15 @@ async def import_realtime(conn, client, source):
     timestamp = datetime.fromtimestamp(feed.header.timestamp, UTC)
     if timestamp < now - timedelta(minutes=5) or timestamp > now + timedelta(minutes=1):
         raise ValueError("GTFS-RT feed is stale or in the future")
+    # A national feed holds tens of thousands of trips; only look up regional ones.
+    schedule_sources = source.get("schedule_sources") or [source["schedule_source"]]
+    cursor = await conn.execute(
+        "SELECT trip_id,service_date,source_id FROM movement_schedules WHERE source_id=ANY(%s)",
+        (schedule_sources,),
+    )
+    known = {(trip_id, day): key for trip_id, day, key in await cursor.fetchall()}
+    keep_reports = source.get("reconstruct") and await installed(conn)
+    validity = timedelta(seconds=max(180, 2.5 * source.get("interval_seconds", 30)))
     async with conn.transaction():
         for entity in feed.entity:
             if entity.is_deleted:
@@ -67,15 +124,19 @@ async def import_realtime(conn, client, source):
             day = (
                 datetime.strptime(trip.start_date, "%Y%m%d").replace(tzinfo=UTC).date()
             )
+            schedule_source = known.get((trip.trip_id, day))
+            if not schedule_source:
+                continue
             cursor = await conn.execute(
                 "SELECT kind,metadata FROM movement_schedules WHERE source_id=%s AND trip_id=%s AND service_date=%s",
-                (source["schedule_source"], trip.trip_id, day),
+                (schedule_source, trip.trip_id, day),
             )
             schedule = await cursor.fetchone()
             if not schedule:
                 continue
             if update:
-                cancelled = trip.schedule_relationship in (3, 6)  # CANCELED / DELETED
+                reports = stop_reports(update, schedule[1].get("stop_times", []))
+                cancelled = is_cancelled(update, schedule[1], reports)
                 delay, delay_basis = reported_delay(
                     update, schedule[1], timestamp.timestamp()
                 )
@@ -86,23 +147,27 @@ async def import_realtime(conn, client, source):
                     valid_until=EXCLUDED.valid_until,cancelled=EXCLUDED.cancelled,delay_seconds=EXCLUDED.delay_seconds,
                     payload_sha256=EXCLUDED.payload_sha256,delay_basis=EXCLUDED.delay_basis WHERE EXCLUDED.observed_at >= movement_trip_updates.observed_at""",
                     (
-                        source["schedule_source"],
+                        schedule_source,
                         trip.trip_id,
                         day,
                         timestamp,
                         timestamp + timedelta(hours=36)
                         if cancelled
-                        else timestamp + timedelta(minutes=3),
+                        else timestamp + validity,
                         cancelled,
                         delay,
                         digest,
                         delay_basis,
                     ),
                 )
+                if keep_reports:
+                    await store_reports(
+                        conn, schedule_source, trip.trip_id, day, reports, cancelled, timestamp
+                    )
                 if cancelled and applied.rowcount:
                     await conn.execute(
                         "DELETE FROM movement_latest WHERE entity_id=%s",
-                        (f"{source['schedule_source']}:{day}:{trip.trip_id}",),
+                        (f"{schedule_source}:{day}:{trip.trip_id}",),
                     )
             if (
                 vehicle
@@ -123,7 +188,7 @@ async def import_realtime(conn, client, source):
                 await store_position(
                     conn,
                     timestamp=observed,
-                    entity_id=f"{source['schedule_source']}:{day}:{trip.trip_id}",
+                    entity_id=f"{schedule_source}:{day}:{trip.trip_id}",
                     kind=schedule[0],
                     lat=lat,
                     lon=lon,

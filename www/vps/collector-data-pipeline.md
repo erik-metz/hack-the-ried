@@ -18,7 +18,9 @@ The frontend and Nginx cache public reads, including five-second sensor inventor
 |---|---|---|
 | [VRN timetable](https://opendata.vrn.de/datasets/vrn-und-rnn-gtfs-sollfahrplandaten-aktuell) | Daily | Regional schedules and provider shapes where present; this feed excludes rail |
 | [VRN realtime](https://opendata.vrn.de/datasets/vrn-und-rnn-gtfs-realtime-echtzeitfahrplandaten) | 30 seconds | Reported trip/stop updates; not assumed to be vehicle GPS |
-| [GTFS.de regional rail](https://gtfs.de/de/feeds/de_rv/) | Daily | Regional rail timetable derived from DELFI, bounded to trips touching the Ried area |
+| [GTFS.de regional rail](https://gtfs.de/de/feeds/de_rv/) | Three hours | Regional rail timetable derived from DELFI, bounded to trips touching the Ried area; CC BY 4.0 |
+| [GTFS.de long-distance rail](https://gtfs.de/de/feeds/de_fv/) | Three hours | ICE/IC stopping in or passing through the Ried area; CC BY 4.0 |
+| [GTFS.de realtime](https://www.gtfs.de/de/realtime/) | Two minutes | Reported delays and cancellations per stop for both timetables, no GPS; CC BY-SA 4.0. See [corrected history](mobility-barrier-flow.md#corrected-history-after-each-train-run) |
 | [ZAKB calendar](https://www.zakb.de/abfallkalender) | Daily | Address-specific collection dates; representative OSM address per street, not full household coverage |
 | [BNetzA register](https://www.bundesnetzagentur.de/DE/Fachthemen/ElektrizitaetundGas/E-Mobilitaet/DownloadundKontakt.html) | Daily check | Charger inventory/capacity; occupancy remains unknown |
 | [Hessen municipal statistics](https://statistik.hessen.de/publikationen/hessiche-gemeindestatistik) | Daily check | Published population, housing, finance, economy, agriculture/land-use and social tables, retaining their original reporting periods and units |

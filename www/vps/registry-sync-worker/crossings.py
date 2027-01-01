@@ -8,7 +8,9 @@ from itertools import pairwise
 from psycopg.types.json import Jsonb
 from rail_geometry import load_geometry
 
-MODEL_VERSION = "rail-barrier-window-v2"
+# v3: trains are routed on every parallel track instead of only the nearest one.
+MODEL_VERSION = "rail-barrier-window-v3"
+WARNING_SECONDS, CLOSURE_LEAD_SECONDS, CLEARANCE_SECONDS = 120, 60, 30
 BARRIERS = {"yes", "full", "half", "double_half"}
 _PASSAGES = OrderedDict()
 
@@ -136,9 +138,9 @@ def estimate(site, routes, timestamp):
             supported.extend(t + route["delay"] for t in passages)
     if not supported:
         return None
-    if any(t - 60 <= timestamp <= t + 30 for t in supported):
+    if any(t - CLOSURE_LEAD_SECONDS <= timestamp <= t + CLEARANCE_SECONDS for t in supported):
         return 2
-    if any(t - 120 <= timestamp < t - 60 for t in supported):
+    if any(t - WARNING_SECONDS <= timestamp < t - CLOSURE_LEAD_SECONDS for t in supported):
         return 1
     return 0
 
@@ -213,9 +215,9 @@ async def persist_crossings(conn, now):
             "valid_until": (now + timedelta(seconds=30)).isoformat(),
             "payload_sha256": inventory[1],
             "schedule_payloads": sorted({r["digest"] for r in supported}),
-            "closure_lead_seconds": 60,
-            "clearance_seconds": 30,
-            "warning_seconds": 120,
+            "closure_lead_seconds": CLOSURE_LEAD_SECONDS,
+            "clearance_seconds": CLEARANCE_SECONDS,
+            "warning_seconds": WARNING_SECONDS,
             "train_inputs": [
                 {
                     "source_id": r["source"],
@@ -226,7 +228,7 @@ async def persist_crossings(conn, now):
                 }
                 for r in supported
                 if any(
-                    t + r["delay"] - 120 <= now.timestamp() <= t + r["delay"] + 30
+                    t + r["delay"] - WARNING_SECONDS <= now.timestamp() <= t + r["delay"] + CLEARANCE_SECONDS
                     for t in route_passages(r, site)
                 )
             ],

@@ -136,7 +136,13 @@ async def movement_telemetry(entity_id: str, request: Request, pool=Depends(get_
             ORDER BY d.metric,d.unit,CASE WHEN r.observed_at+INTERVAL '30 seconds'>NOW() THEN 0 ELSE 1 END,
                 CASE WHEN d.basis='observed' THEN 0 ELSE 1 END,r.observed_at DESC""", (entity_id,))
         latest = await cursor.fetchall()
+        corrected_until = None
         if entity_id.startswith('crossing:'):
+            # Hours recalculated with reported train delays replace the live estimates.
+            corrected_until = (await (await conn.execute("""SELECT max(r.observed_at) AS until
+                FROM measurement_definitions d JOIN latest_readings r ON r.measurement_id=d.id
+                WHERE d.entity_id=%s AND d.metric='crossing_state' AND d.source_id='rail-barrier-reconstruction'""",
+                (entity_id,))).fetchone())['until']
             # Keep both sides of every state change, missing sample and collection gap.
             cursor = await conn.execute("""WITH samples AS (
                 SELECT r.observed_at AS bucket,r.value,d.metric,d.unit,
@@ -146,19 +152,32 @@ async def movement_telemetry(entity_id: str, request: Request, pool=Depends(get_
                 WHERE d.entity_id=%s AND d.metric='crossing_state' AND d.source_id='rail-barrier-model'
                     AND r.observed_at BETWEEN %s AND %s
                 WINDOW w AS (ORDER BY r.observed_at)
+            ), corrected AS (
+                SELECT r.observed_at AS bucket,r.value,d.metric,d.unit,LEAD(r.observed_at) OVER (ORDER BY r.observed_at) AS following_time
+                FROM measurement_definitions d JOIN readings r ON r.measurement_id=d.id
+                WHERE d.entity_id=%s AND d.metric='crossing_state' AND d.source_id='rail-barrier-reconstruction'
+                    AND r.observed_at BETWEEN %s AND %s
             ) SELECT metric,unit,bucket,value AS avg_value FROM samples
                 WHERE value IS DISTINCT FROM previous OR value IS DISTINCT FROM following
                     OR previous_time IS NULL OR following_time IS NULL
                     OR bucket-previous_time>INTERVAL '30 seconds' OR following_time-bucket>INTERVAL '30 seconds'
                 UNION ALL SELECT 'crossing_state','state',following_time-INTERVAL '1 microsecond',NULL FROM samples
                 WHERE following_time-bucket>INTERVAL '30 seconds'
-                ORDER BY bucket DESC LIMIT 10000""", (entity_id,start,end))
+                UNION ALL SELECT metric,unit,bucket,value FROM corrected
+                UNION ALL SELECT metric,unit,following_time-INTERVAL '1 microsecond',value FROM corrected
+                WHERE following_time IS NOT NULL
+                ORDER BY bucket DESC LIMIT 10000""",
+                (entity_id,max(start,corrected_until+timedelta(microseconds=1)) if corrected_until else start,end,
+                 entity_id,start,end))
         else:
             cursor = await conn.execute("""WITH samples AS (
                 SELECT DISTINCT ON (d.metric,d.unit,r.observed_at) d.metric,d.unit,r.observed_at,r.value
                 FROM measurement_definitions d JOIN readings r ON r.measurement_id=d.id
                 WHERE d.entity_id=%s AND d.metric IN ('speed','delay','latitude','longitude','altitude_baro','altitude_geom','vertical_rate')
                     AND r.quality='valid' AND r.observed_at BETWEEN %s AND %s
+                    -- After the run, the corrected series (or a cancellation) replaces the prediction.
+                    AND (d.basis<>'schedule_prediction' OR NOT EXISTS (SELECT 1 FROM entities e
+                        WHERE e.id=d.entity_id AND e.metadata ? 'reconstruction'))
                 ORDER BY d.metric,d.unit,r.observed_at,CASE WHEN d.basis='observed' THEN 0 ELSE 1 END
             ) SELECT metric,unit,date_bin(INTERVAL '5 minutes',observed_at,TIMESTAMPTZ '2000-01-01') AS bucket,
                 AVG(value) AS avg_value FROM samples GROUP BY metric,unit,bucket ORDER BY bucket DESC LIMIT 5000""", (entity_id,start,end))
@@ -180,6 +199,7 @@ async def movement_telemetry(entity_id: str, request: Request, pool=Depends(get_
     return cached_response({'readings': readings, 'history': history, 'start': start, 'end': end,
         'historyMode': 'states' if entity_id.startswith('crossing:') else 'averages',
         'historyUnavailable': False, 'historyTruncated': len(history)>=10000,
+        'correctedUntil': corrected_until,
         'basis': 'model' if entity_id.startswith('crossing:') else (latest[0]['basis'] if latest else 'unknown')}, request, 5)
 
 
