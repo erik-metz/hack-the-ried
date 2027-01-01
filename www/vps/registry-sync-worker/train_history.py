@@ -112,6 +112,15 @@ async def compress(conn, start, end):
         AND range_end>%s AND range_end<=%s ORDER BY range_start""", (start, end))).fetchall()
     for (chunk,) in rows:
         await conn.execute("SELECT compress_chunk(%s::regclass,if_not_compressed=>TRUE)", (chunk,))
+        # Compression leaves the emptied rows and indexes behind, about 20 times the
+        # compressed size. The name is quoted by format() above.
+        try:
+            await conn.execute("SET lock_timeout='30s'")
+            await conn.execute(f"VACUUM (FULL) {chunk}")
+        except psycopg.errors.LockNotAvailable:
+            LOG.warning("Space of %s not released, it was in use", chunk)
+        finally:
+            await conn.execute("RESET lock_timeout")
         LOG.info("Compressed %s", chunk)
 
 

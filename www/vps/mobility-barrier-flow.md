@@ -150,6 +150,8 @@ python train_history.py runs /data/2026-10.jsonl.gz
 python train_history.py barriers
 ```
 
+One month takes about one hour and 2 GB of temporary disk space. Afterwards its weekly
+chunks are compressed and emptied with `VACUUM FULL`; about 0.1 GB of readings remain.
 Import months in order. Both steps skip finished work, so they can be repeated after an
 interruption. Progress and known gaps are in `measurement_migration_state`, name
 `train-history`. The plans remain in `movement_runs` for a later recalculation.
