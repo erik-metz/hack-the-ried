@@ -150,7 +150,8 @@ class GbifStorageTests(DatabaseCase):
         client = AsyncMock()
         body = json.dumps(bundle()['pages'][0]['data']).encode()
         client.get.return_value = httpx.Response(200,content=body,request=httpx.Request('GET','https://api.gbif.org'))
-        sample = await acquire(client,Settings(db={}),self.conn,NOW)
+        # The database stamps the receipt with the real time, so the query year must match it.
+        sample = await acquire(client,Settings(db={}),self.conn)
         self.assertEqual(await self.scalar('SELECT COUNT(*) FROM collected_payloads'),1)
         await persist(self.conn,sample,normalize(sample))
         client.get.reset_mock()
@@ -158,7 +159,7 @@ class GbifStorageTests(DatabaseCase):
         client.get.assert_not_called()
         await self.conn.execute('DELETE FROM collection_attempts')
         client.get.return_value=httpx.Response(200,content=b'broken json',request=httpx.Request('GET','https://api.gbif.org'))
-        with self.assertRaises(ValueError): await acquire(client,Settings(db={}),self.conn,NOW)
+        with self.assertRaises(ValueError): await acquire(client,Settings(db={}),self.conn)
         self.assertEqual(await self.scalar("SELECT COUNT(*) FROM collection_attempts WHERE status='failed'"),1)
         self.assertEqual(await self.scalar('SELECT COUNT(*) FROM collected_payloads'),2)
 
