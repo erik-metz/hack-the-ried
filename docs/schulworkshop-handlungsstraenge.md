@@ -1,13 +1,13 @@
 # Tagesworkshop an der Schule: Was machen die, die keinen Sensor bauen?
 
-Stand: 1. Januar 2027, zweite Fassung nach Rückmeldung. **Ideen zum Auswählen, noch nicht erprobt.**
+Stand: 1. Januar 2027, dritte Fassung nach Rückmeldung. **Ideen zum Auswählen, noch nicht erprobt.**
 Für eine normale Klasse: 20–30 Jugendliche, etwa 16 Jahre, ein ganzer Schultag.
 
 Die Boxen bleiben nicht an der Schule. Standortsuche ist deshalb kein Thema.
 
 ## 1. Der Tag in einem Satz
 
-**Morgens fünf graue Kisten, nachmittags eine Show:** mit fünf lackierten Einzelstücken, eigenem Film, eigenem Sound und Spielen, bei denen die Sensoren live mitmachen.
+**Nach einer Stunde die erste Messung, morgens noch graue Kisten, nachmittags eine Show:** mit fünf lackierten Einzelstücken, eigenem Film, eigenem Sound und Spielen, bei denen die Sensoren live mitmachen.
 
 | Crew | Macht | Am Ende gibt es |
 | --- | --- | --- |
@@ -21,7 +21,48 @@ Die Boxen bleiben nicht an der Schule. Standortsuche ist deshalb kein Thema.
 
 **Meine Empfehlung für das erste Mal:** Bau, Lack, Film und Show. Ab etwa 25 Personen kommt Sound dazu. Merch und Waffeln sind die Extras.
 
-## 2. Die Crews
+## 2. Der Start: nach einer Stunde die erste echte Messung
+
+Bevor es Crews, Lack und Gehäuse gibt, misst die ganze Klasse schon live. Nötig sind nur ein RAK3112, ein CO₂-Sensor, vier Steckkabel und ein Laptop. **Die Frage: Müssen wir lüften?**
+
+Die Klasse teilt sich in **fünf gemischte Gruppen** mit 4–6 Personen. Jede Gruppe hat ein eigenes Set. So gibt es fünf Messpunkte im Raum: Fenster, Tür, Mitte, hinten, Lehrerpult.
+
+| Zeit | Was passiert |
+| --- | --- |
+| 8:00–8:10 | Begrüßung. Alle schreiben einen Tipp auf: Wie viel CO₂ ist gerade im Raum? |
+| 8:10–8:25 | **Theorie in 15 Minuten:** Was ist CO₂? Wie misst der Sensor? Was macht der kleine Computer? Was ist Firmware? Immer mit dem Teil in der Hand. |
+| 8:25–8:45 | Vier Kabel stecken, zu zweit prüfen, Programm aufspielen |
+| 8:45–8:55 | Alle Sensoren liegen zuerst nebeneinander. Zeigen sie das Gleiche? Dann verteilen und messen. Fünf Werte an die Tafel. |
+| 8:55–9:05 | **Fenster auf!** Welche Gruppe sieht den Wert zuerst fallen? Wer lag mit dem Tipp am nächsten? |
+
+**So wird gesteckt** (Farben wie in der Aufbauanleitung, immer den Aufdruck lesen):
+
+| CO₂-Sensor SCD41 | RAK3112 |
+| --- | --- |
+| VCC | 3V3 |
+| GND | GND |
+| SDA | GPIO14 |
+| SCL | GPIO13 |
+
+Erst stecken und prüfen, dann die kleine Antenne anklicken, zuletzt USB an den Laptop. Beim Umstecken immer USB ab.
+
+**Was die Zahl bedeutet:** Das Umweltbundesamt nennt bis 1000 ppm unbedenklich, 1000–2000 ppm auffällig und über 2000 ppm inakzeptabel. Ab 1000 ppm heißt es also: lüften. ([Quelle](https://www.umweltbundesamt.de/richtig-lueften-in-schulen)) CO₂ zeigt verbrauchte Luft an, aber keine Viren oder Schadstoffe. Die Sensoren können etwas voneinander abweichen.
+
+**Passt das zur Technik?** Nach dem Programmcode ja: Die Firmware v15 läuft auch, wenn nur der CO₂-Sensor dransteckt. Sie zeigt etwa alle fünf Sekunden einen Wert am Laptop. Ohne TTN-Schlüssel funkt sie nicht, misst aber trotzdem. TTN kommt erst später am Tag. Mit echten Teilen haben wir diesen Start noch nicht ausprobiert.
+
+**Vorher vorbereiten:** An fünf RAKs und fünf CO₂-Sensoren sind die Stiftleisten schon angelötet. Die Firmware ist auf fünf Laptops vorab einmal kompiliert. Ein sechstes Set liegt als Reserve bereit.
+
+**Warum das gut ist:**
+
+- Alle haben nach einer Stunde ein Erfolgserlebnis, auch wer später nicht baut.
+- Jede Gruppe hat ein Gerät programmiert. Beim Bauen ist damit schon ein Teil geschafft.
+- Dieselben Teile wandern später in die Boxen. Nichts ist nur Übung.
+- Geht später am Gehäuse etwas schief, gab es trotzdem eine echte Messung.
+- Ein Set misst bis zur Pause weiter. Dann sieht man die Kurve einer ganzen Stunde Unterricht.
+
+**Statt einer ganzen Stunde Theorie:** lieber diese 15 Minuten und danach sofort messen. Die restliche Theorie kommt dann, wenn jemand fragt. Der Start taugt auch als Kern für die andere Schule mit nur zwei Stunden.
+
+## 3. Die Crews
 
 ### Lack-Werkstatt: „Pimp die Box“
 
@@ -71,13 +112,13 @@ Der Deckel ist etwa 17 × 20 cm groß, fast glatt und wird erst ganz zum Schluss
 3. **Block 3:** Um 13:00 Uhr ist Drehschluss. Schneiden, Text, Sound, den Gezeigten vorspielen.
 
 **Mitbringen:** zwei Schul- oder Projekthandys, Stativ, Ansteckmikro, Licht, Laptop oder Tablet mit Schnitt-App.
-**Betreuung:** eine Person. Regeln für Aufnahmen stehen in Abschnitt 5.
+**Betreuung:** eine Person. Regeln für Aufnahmen stehen in Abschnitt 6.
 
 ### Show-Crew: „Schlag den Sensor“
 
 **Für:** Leute, die gern zocken, quatschen, wetten und Quatsch erfinden. **Größe:** 3–5.
 
-Die Crew bekommt eine **fertige Demo-Box am Laptop**. Sie findet heraus, was der Sensor kann, und baut daraus Spiele für die ganze Klasse. Der aktuelle Firmware-Stand zeigt Messwerte über USB direkt am Laptop an. Man muss also nicht auf den Funk warten.
+Die Crew bekommt eine **fertige Demo-Box am Laptop**. Gibt es keine, reicht das Reserve-Set vom Start für alle CO₂-Spiele. Sie findet heraus, was der Sensor kann, und baut daraus Spiele für die ganze Klasse. Der aktuelle Firmware-Stand zeigt Messwerte über USB direkt am Laptop an. Man muss also nicht auf den Funk warten.
 
 **Ideen für Spiele:**
 
@@ -137,7 +178,7 @@ Eine zweite Demo-Box ist nötig, wenn die Show-Crew gleichzeitig arbeitet.
 - **Escape-Koffer:** Eine kleine Rätselkiste, die nur aufgeht, wenn man Messwerte richtig liest. Die Klasse spielt sie am Ende.
 - **Mini-Game:** In Scratch ein Spiel bauen, in dem man Staubteilchen ausweicht.
 
-## 3. Wie alles zusammenhängt
+## 4. Wie alles zusammenhängt
 
 - **Lack** macht aus jeder Box ein Einzelstück. Die **Bau-Crew** ist der Kunde und schraubt den Deckel am Ende vor allen auf.
 - **Sound** liefert die Musik für **Film** und **Show**.
@@ -156,7 +197,7 @@ Eine zweite Demo-Box ist nötig, wenn die Show-Crew gleichzeitig arbeitet.
 
 Funkt eine neue Box noch nicht, läuft die Show mit der Demo-Box. Auf die Bühne muss nur, wer will. Licht, Ton, Punkte und Requisiten brauchen auch Leute.
 
-## 4. Einteilung und Tagesplan
+## 5. Einteilung und Tagesplan
 
 | Klasse | Bau | Lack | Film | Show | Sound |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -171,13 +212,13 @@ Merch oder Waffel-Labor ersetzen eine andere Crew oder kommen bei 30 Personen da
 
 | Zeit | Bau-Crew | Andere Crews |
 | --- | --- | --- |
-| 8:00–8:30 | **Alle:** Start mit einer Runde „CO₂-Battle“ an der Demo-Box. Crews treffen sich. | |
-| 8:30–10:00 | Üben und löten | Ideen, Entwürfe, erste Aufnahmen, erste Farbe |
+| 8:00–9:05 | **Alle:** Erste Messung in fünf Gruppen. Müssen wir lüften? | |
+| 9:05–10:00 | Üben und löten | Ideen, Entwürfe, erste Aufnahmen, erste Farbe |
 | 10:00–10:20 | **Pause** | |
 | 10:20–11:40 | Fertig löten, Gehäuse, Sensoren | Lackieren, drehen, Spiele testen, Beat bauen |
 | 11:40–12:00 | **Alle:** Werkstatt-Runde | |
 | 12:00–12:45 | **Mittagspause** | |
-| 12:45–14:00 | Kabel, Programm, Test | Finish, Schnitt, Showprobe |
+| 12:45–14:00 | Kabel, TTN, Test | Finish, Schnitt, Showprobe |
 | 14:00–14:20 | **Pause und Bühne aufbauen** | |
 | 14:20–15:00 | **Alle:** Abschluss-Show | |
 | 15:00–15:15 | **Alle:** Aufräumen | |
@@ -186,11 +227,11 @@ Die Zeiten passen für alle drei Klassengrößen. Die echten Pausen gibt die Sch
 
 **Erwachsene:** zwei beim Löten, eine beim Lack, eine bei Film und Sound, eine bei der Show. Das sind **fünf**. Merch oder Waffeln brauchen eine weitere Person.
 
-**Knackpunkt Bauzeit:** Es bleiben gut vier Stunden zum Bauen, mit Programm und TTN. Das ist nicht erprobt. Vorher einmal mit zwei Anfänger/innen und Stoppuhr bauen. Notfalls Muttern schon vorher einschmelzen und TTN nur an einer Box zusammen machen.
+**Knackpunkt Bauzeit:** Nach dem gemeinsamen Start bleiben rund dreieinhalb Stunden zum Bauen, mit TTN. Dafür sind RAK und CO₂-Sensor schon gelötet und das Programm ist einmal aufgespielt. Das ist nicht erprobt. Vorher einmal mit zwei Anfänger/innen und Stoppuhr bauen. Notfalls Muttern schon vorher einschmelzen und TTN nur an einer Box zusammen machen.
 
 **Sicherheit:** Die Schule prüft vorab Löten, Sprühen, Cutter und gegebenenfalls Küche und legt die Aufsicht fest.
 
-## 5. Filmen: kurz und klar
+## 6. Filmen: kurz und klar
 
 Arbeitsvorschlag, **keine Rechtsberatung**. Die Schule muss ihn bestätigen.
 
@@ -205,10 +246,10 @@ Arbeitsvorschlag, **keine Rechtsberatung**. Die Schule muss ihn bestätigen.
 
 **Bestätigen müssen:** Schulleitung (Kanal, Freigabe, Schulname), Datenschutzbeauftragte Person der Schule oder Schulamt (Einwilligungstext, Speicherort, Löschfrist). Unsere eigene Datenschutzerklärung nennt noch keine Filmaufnahmen und müsste vorher ergänzt werden.
 
-## 6. Was du entscheiden müsstest
+## 7. Was du entscheiden müsstest
 
 1. Welche Crews gefallen dir? Mein Vorschlag: Bau, Lack, Film, Show, dazu Sound ab etwa 25 Personen.
-2. Gibt es eine fertige Box als Demo-Box für die Show?
+2. Haben wir sechs RAKs, sechs CO₂-Sensoren und fünf Laptops für den Start? Gibt es dazu eine fertige Demo-Box?
 3. Können wir 5–8 Übungsdeckel drucken und den Lack an einem davon testen?
 4. Wer aus dem Team kann was: sprayen, schneiden, Musik, moderieren? Kennst du jemanden aus dem KAMÜ, der einen Crew-Platz betreut?
 5. Zehn Leute bauen fünf Boxen. Wer darf sie mitnehmen: Los, Duo teilt sich eine, oder geht eine an den Publikumspreis?
