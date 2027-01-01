@@ -1,13 +1,14 @@
 # Tagesworkshop an der Schule: Bauen, Lackieren, Filmen
 
-Stand: 1. Januar 2027, vierte Fassung: auf das Wesentliche gekürzt. **Noch nicht erprobt.**
+Stand: 1. Januar 2027, fünfte Fassung: kurz gehalten, mit einer Theoriestunde für alle. **Noch nicht erprobt.**
 Für eine normale Klasse: 20–30 Jugendliche, etwa 16 Jahre, ein ganzer Schultag.
 
 ## 1. Kurzfassung
 
 1. **Alle zusammen:** Nach einer guten Stunde steht die erste CO₂-Messung. Müssen wir lüften?
-2. **Dann drei Gruppen:** Sensor bauen, Gehäuse lackieren, Film drehen.
-3. **Alle zusammen:** Boxen enthüllen, Film schauen, fertig.
+2. **Alle zusammen:** eine Schulstunde Theorie. Wie misst der Sensor, was ist ein Datenbus, wie kommt der Wert auf die Karte?
+3. **Dann drei Gruppen:** Sensor bauen, Gehäuse lackieren, Film drehen.
+4. **Alle zusammen:** Boxen enthüllen, Film schauen, fertig.
 
 Mehr Gruppen gibt es nicht. Jede weitere bräuchte eigenes Material, Vorbereitung und eine erwachsene Person. Lackieren und Filmen kosten wenig und liefern etwas, das wir wirklich brauchen: schöne Boxen und Werbung für das Projekt.
 
@@ -28,10 +29,10 @@ Die Klasse teilt sich in **fünf gemischte Gruppen** mit 4–6 Personen. Jede Gr
 | Zeit | Was passiert |
 | --- | --- |
 | 8:00–8:10 | Begrüßung. Alle schreiben einen Tipp auf: Wie viel CO₂ ist gerade im Raum? |
-| 8:10–8:25 | **Theorie in 15 Minuten:** Was ist CO₂? Wie misst der Sensor? Was macht der kleine Computer? Was ist Firmware? Immer mit dem Teil in der Hand. |
-| 8:25–8:35 | Vier Kabel stecken, zu zweit prüfen |
-| 8:35–8:55 | **Der Laptop geht herum,** etwa vier Minuten je Gruppe: anstecken, Programm aufspielen, Wert ablesen, an die Tafel schreiben |
-| 8:55–9:05 | **Fenster auf!** Ein Set bleibt am Laptop, wenn möglich am Beamer. Alle sehen zu, wie der Wert fällt. Wer lag mit dem Tipp am nächsten? |
+| 8:10–8:15 | Nur das Nötigste: Das ist der Sensor, das ist der kleine Computer, so steckt man die Kabel. |
+| 8:15–8:25 | Vier Kabel stecken, zu zweit prüfen |
+| 8:25–8:45 | **Der Laptop geht herum,** etwa vier Minuten je Gruppe: anstecken, Programm aufspielen, Wert ablesen, an die Tafel schreiben |
+| 8:45–8:55 | **Fenster auf!** Ein Set bleibt am Laptop, wenn möglich am Beamer. Alle sehen zu, wie der Wert fällt. Wer lag mit dem Tipp am nächsten? |
 
 Während eine Gruppe dran ist, prüfen die anderen ihre Kabel oder geben Tipps für ihren Platz ab. Die fünf Werte entstehen nacheinander. Kleine Unterschiede können also auch an der Zeit liegen.
 
@@ -59,9 +60,36 @@ Erst stecken und prüfen, dann die kleine Antenne anklicken, zuletzt USB an den 
 - Dieselben Teile wandern später in die Boxen. Nichts ist nur Übung.
 - Geht später am Gehäuse etwas schief, gab es trotzdem eine echte Messung.
 
-**Statt einer ganzen Stunde Theorie:** lieber diese 15 Minuten und danach sofort messen. Die restliche Theorie kommt dann, wenn jemand fragt. Der Start taugt auch als Kern für die andere Schule mit nur zwei Stunden.
+## 3. Die Theoriestunde (45 Minuten, alle zusammen)
 
-## 3. Die zwei Gruppen neben dem Sensorbau
+Sie kommt **direkt nach der ersten Messung**. Dann haben alle den Sensor schon in der Hand gehabt und wollen wissen, warum das geht. Das CO₂-Set vom Morgen bleibt als Vorführgerät am Laptop, am besten mit Beamer.
+
+| Zeit | Frage | Erklärung in einem Satz | Zum Mitmachen |
+| --- | --- | --- | --- |
+| 10 min | **Wie misst ein Sensor Temperatur und Feuchte?** | Feuchte: Eine dünne Kunststoffschicht nimmt Wasser aus der Luft auf, dadurch ändert sich ihre elektrische Kapazität. Temperatur: Ein Bauteil im Chip ändert seine Spannung, wenn es wärmer wird. | Sanft in Richtung Sensor hauchen. Erst tippen: Was steigt schneller, Temperatur oder Feuchte? |
+| 5 min | **Und CO₂?** | CO₂ schluckt bestimmtes Infrarotlicht, erwärmt sich im Takt und macht dabei winzige Druckwellen. Der Sensor hört das CO₂ sozusagen. | Kurve vom Lüften noch einmal ansehen |
+| 10 min | **Was ist ein Datenbus?** | Viele Sensoren teilen sich dieselben zwei Leitungen: SDA für Daten, SCL für den Takt. Jeder Sensor hat eine Adresse und antwortet nur, wenn er gerufen wird. | **Menschen-Bus,** siehe unten |
+| 15 min | **Wie kommt der Wert auf die Karte?** | Box → Funk (LoRa) → Gateway → Internet → The Things Network → unser Server mit Datenbank → Website | **Wert weitergeben,** siehe unten |
+| 5 min | **Fragen und Quiz** | Drei Fragen, Abstimmen mit Aufstehen | Zum Beispiel: Warum sendet die Box kein Video? |
+
+**Menschen-Bus:** Fünf Leute sind Sensoren und bekommen eine Karte mit Name, Adresse und Messwert, etwa „SHT41, 0x44, 21,5 °C“. Eine Person ist der RAK und ruft nur Adressen: „0x62, dein Wert?“ Nur diese Person antwortet. Danach bekommen zwei Leute dieselbe Adresse und reden gleichzeitig. So merkt jeder, warum Adressen eindeutig sein müssen.
+Danach am Laptop: RESET drücken. Der RAK sucht den Bus ab und zeigt `0x62 (SCD41)`.
+
+**Wert weitergeben:** Sieben Leute stellen sich als Kette auf: Sensor, RAK, Gateway, The Things Network, Server, Datenbank, Website. Ein Zettel mit dem CO₂-Wert vom Morgen wandert durch. Jede Station sagt einen Satz: messen, klein verpacken und funken, weiterleiten, auspacken, prüfen, speichern, anzeigen. Zum Schluss öffnen wir die echte [Karte](https://www.hack-the-ried.de/karte).
+
+**Typische Fragen:**
+
+- *Warum kein WLAN?* LoRa reicht viel weiter und braucht wenig Strom. Dafür passen nur sehr kleine Datenpakete hindurch. Wie weit genau, hängt von Gebäuden und Antenne ab.
+- *Warum nur alle fünf Minuten?* Die Funkzeit ist begrenzt, und alle teilen sich die Frequenz. Die Box fasst deshalb fünf Minuten zusammen.
+- *Kann jemand mithören?* Die Messwerte sind verschlüsselt. Darum bleiben die TTN-Schlüssel geheim.
+
+**Aufwand:** 12 Papierkarten und ein Bild der Kette an der Tafel. Keine Folien nötig. Es spricht jemand aus dem Team, die Lehrkraft kann Physik ergänzen.
+
+**Alternative:** Die Lehrkraft macht die Theoriestunde schon in der Woche davor. Dann bleiben am Workshoptag 45 Minuten mehr zum Bauen.
+
+**Für die andere Schule mit zwei Stunden:** Erste Messung (55 Minuten) und Theoriestunde (45 Minuten) passen zusammen genau in so einen Termin.
+
+## 4. Die zwei Gruppen neben dem Sensorbau
 
 ### Lack-Werkstatt: „Pimp die Box“
 
@@ -104,16 +132,17 @@ Der Deckel ist etwa 17 × 20 cm groß, fast glatt und wird erst ganz zum Schluss
 **Mitbringen:** ein Handy oder Tablet je Team mit Schnitt-App. Ein Ansteckmikro ist gut, aber kein Muss. Der Laptop wird für den Film nicht gebraucht.
 **Betreuung:** eine Person.
 
-## 4. Tagesplan
+## 5. Tagesplan
 
 | Zeit | Sensor bauen | Lack-Werkstatt | Film |
 | --- | --- | --- | --- |
-| 8:00–9:05 | **Alle:** erste Messung | | |
-| 9:05–10:00 | Üben und löten | Entwurf, Schablone, Probe | Idee, erste Bilder |
-| 10:00–10:20 | **Pause** | | |
-| 10:20–12:00 | Löten, nacheinander TTN am Laptop, Gehäuse, Sensoren | Lackieren in Schichten | Drehen, Interviews |
+| 8:00–8:55 | **Alle:** erste Messung | | |
+| 8:55–9:40 | **Alle:** Theoriestunde | | |
+| 9:40–10:00 | **Pause** | | |
+| 10:00–11:00 (Block 1) | Üben und löten | Entwurf, Schablone, Probe | Idee, erste Bilder |
+| 11:00–12:00 (Block 2) | Löten, nacheinander TTN am Laptop, Gehäuse, Sensoren | Lackieren in Schichten | Drehen, Interviews |
 | 12:00–12:45 | **Mittagspause** | | |
-| 12:45–14:15 | Kabel, Test, Deckel drauf | Details, Name, Schriftzug | Schneiden, zeigen, ändern |
+| 12:45–14:15 (Block 3) | Kabel, Test, Deckel drauf | Details, Name, Schriftzug | Schneiden, zeigen, ändern |
 | 14:15–14:30 | **Pause** | | |
 | 14:30–14:55 | **Alle:** Boxen enthüllen, jedes Duo sagt zwei Sätze, Film schauen, Applaus für die schönste Box | | |
 | 14:55–15:15 | **Alle:** aufräumen | | |
@@ -123,13 +152,13 @@ Der Plan gilt für 20, 25 und 30 Personen. Die echten Pausen gibt die Schule vor
 **Wählen:** Jede Person nennt vorher zwei Wünsche. Sind zu viele in einer Gruppe, entscheidet das Los.
 **Wechseln:** nach dem Mittagessen, eins zu eins. An jeder Box bleibt eine Person vom Morgen. Wer neu lötet oder sprüht, wird eingewiesen.
 
-**Ein Laptop reicht auch beim Bauen.** Ab 10:20 Uhr kommen die Duos nacheinander für TTN an den Laptop. Jede Box bekommt eigene Schlüssel, und das Programm wird damit noch einmal kompiliert und aufgespielt. Das passiert, bevor der RAK ins Gehäuse kommt. Die anderen löten so lange weiter. Wie lange das je Box dauert, vorher stoppen.
+**Ein Laptop reicht auch beim Bauen.** Ab 11:00 Uhr kommen die Duos nacheinander für TTN an den Laptop. Jede Box bekommt eigene Schlüssel, und das Programm wird damit noch einmal kompiliert und aufgespielt. Das passiert, bevor der RAK ins Gehäuse kommt. Die anderen löten so lange weiter. Wie lange das je Box dauert, vorher stoppen.
 
-**Knackpunkt Bauzeit:** Nach dem Start bleiben gut vier Stunden. Ob das reicht, zeigt nur ein Testbau mit Stoppuhr. Wird eine Box nicht fertig, gibt es trotzdem die Messung vom Morgen und einen lackierten Deckel.
+**Knackpunkt Bauzeit:** Nach Messung und Theorie bleiben rund dreieinhalb Stunden. Das ist knapp. Liegt die Theorie in der Woche davor, sind es gut vier. Ob das reicht, zeigt nur ein Testbau mit Stoppuhr. Wird eine Box nicht fertig, gibt es trotzdem die Messung vom Morgen und einen lackierten Deckel.
 
 **Sicherheit:** Die Schule prüft vorab Löten, Sprühen und Cutter und legt die Aufsicht fest.
 
-## 5. Filmen: kurz und klar
+## 6. Filmen: kurz und klar
 
 Arbeitsvorschlag, **keine Rechtsberatung**. Die Schule muss ihn bestätigen.
 
@@ -144,7 +173,7 @@ Arbeitsvorschlag, **keine Rechtsberatung**. Die Schule muss ihn bestätigen.
 
 **Bestätigen müssen:** Schulleitung (Kanal, Freigabe, Schulname), Datenschutzbeauftragte Person der Schule oder Schulamt (Einwilligungstext, Speicherort, Löschfrist). Unsere eigene Datenschutzerklärung nennt noch keine Filmaufnahmen und müsste vorher ergänzt werden.
 
-## 6. Offene Fragen
+## 7. Offene Fragen
 
 **An dich**
 
@@ -156,6 +185,6 @@ Arbeitsvorschlag, **keine Rechtsberatung**. Die Schule muss ihn bestätigen.
 **An die Schule**
 
 1. Wo darf gesprüht und gelötet werden?
-2. Welche Lehrkräfte sind den ganzen Tag dabei?
+2. Welche Lehrkräfte sind den ganzen Tag dabei? Kann jemand die Theoriestunde vorher im Unterricht machen?
 3. Wer gibt den Film frei, und gibt es ein eigenes Einwilligungsformular?
 4. Gibt es Allergien oder anderes, das wir wissen müssen?
