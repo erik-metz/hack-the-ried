@@ -14,21 +14,21 @@ const Z3 = [...Z2, "N-Buchse", "N-Dichtring", "N-Mutter", "Antennenkabel lose"];
 const ohneLose = (z) => z.filter((n) => n !== "Antennenkabel lose");
 const Z4 = [...Z3, "Membran", "Quarzdichtung außen", "Quarzglas", "Quarzdichtung innen", "Quarz-Schraubring"];
 const Z5 = [...Z4, "LTR390"];
-const bau = (n) => [`Halter ${n}`, n, `Niet ${n} a`, `Niet ${n} b`];
-const SPS = ["Halter SPS30", "SPS30", "SPS30 Kapton", "SPS30 Clip*"];
-const Z6 = [...Z5, ...SPS, "Niet SPS30*"];
-const Z7 = [...Z6, ...bau("BME688"), ...bau("SCD41"), ...bau("SGP41")];
-const Z8 = [...Z7, ...bau("RAK"), ...bau("INA226"), ...bau("SHT41")];
-const Z9 = [...Z8, "Mikrofon Halter", "Mikrofon", "Niet Mikrofon*"];
-const Z10 = [...Z9, "Busplatine"];
+// Reihenfolge: erst Halter mit Nieten ins Gehäuse, dann die Platinen hinein (so drückt niemand auf eine Platine)
+const mitNiet = (n) => [`Halter ${n}`, `Niet ${n} a`, `Niet ${n} b`];
+const UNTEN = ["BME688", "SCD41", "SGP41"], OBEN = ["RAK", "INA226", "SHT41"];
+const Z6 = [...Z5, "Halter SPS30", "SPS30 Clip*", "Niet SPS30*", ...UNTEN.flatMap(mitNiet)];
+const Z7 = [...Z6, ...OBEN.flatMap(mitNiet)];
+const Z8 = [...Z7, "Mikrofon Halter", "Niet Mikrofon*"];
+const Z9 = [...Z8, "Busplatine"];
+const Z9a = [...Z9, "SPS30", "SPS30 Kapton"], Z9b = [...Z9a, ...UNTEN], Z9c = [...Z9b, ...OBEN];
+const Z10 = [...Z9c, "Mikrofon"];
 const ADERN = ["RAK", "SHT41", "INA226", "LTR390", "SCD41", "SGP41", "BME688", "SPS30", "Mikrofon", "Strom"].map((n) => `Adern ${n}`);
 const Z11 = [...ohneLose(Z10), ...ADERN, "Antennenkabel", "Stromkabel", "Kabelhülse", "Kabelkappe"];
 const ZU = ["Gehaeuse", "Siebring*", "Sieb +58", "Sieb -58", "N-Buchse", "N-Dichtring", "N-Mutter", "Membran", "Quarzdichtung außen", "Quarzglas", "Kabelkappe", "Stromkabel", "Deckel", "Schraube 0*", "Schraube 1*"];
 
-const einbau = (da, namen, hoehe = 48, extra = {}) => ({
-  groesse: Q, rahmen: [[-84, -100, 0], [84, 104, 70]],
-  da, neu: namen.flatMap((n) => [{ teil: `Halter ${n}`, um: [0, 0, hoehe] }, { teil: n === "SPS30" ? "SPS30*" : n, um: [0, 0, hoehe] }, { teil: `Niet ${n}*`, um: [0, 0, hoehe + 26] }]), blick: TISCH, ...extra,
-});
+const hoch = (teile, z) => teile.map((teil) => ({ teil, um: [0, 0, z] }));
+const einbau = (da, neu, z, extra = {}) => ({ groesse: Q, rahmen: [[-84, -100, 0], [84, 104, 64]], da, neu: hoch(neu, z), blick: TISCH, ...extra });
 const NIET = { SPS30: [[-74, -49], [-14, -49]], BME688: [[-1.75, -30.5], [29.8, -30.5]], SCD41: [[45.2, -31], [71.8, -31]], SGP41: [[27, -64], [53, -64]], RAK: [[-48, -2.5], [-48, 50.5]], INA226: [[-17, 14], [17, 14]], SHT41: [[-13, 45], [13, 45]] };
 const nietStriche = (namen, h) => namen.flatMap((n) => NIET[n].map(([x, y]) => [[x, y, h + 30], [x, y, 9]]));
 
@@ -39,7 +39,6 @@ const kabel = (n, extra = {}) => ({ groesse: [1000, 1000], ohneRand: true, // Ri
 export const SZENEN = {
   // Titel und Überblick
   titel: { da: [...ZU, "Antenne"], hoch: [0, 1, 0], blick: [-.55, .3, 1], rahmen: [[-84, -100, 0], [84, 200, 54]], groesse: [1100, 1200] },
-  "box-zu": { groesse: [1000, 1000], da: ZU, hoch: [0, 1, 0], blick: [-.55, .3, 1], rahmen: [[-84, -104, 0], [84, 110, 54]] },
   innen: { groesse: Q, rahmen: KISTE, da: Z11, blick: TISCH },
 
   // Löten üben
@@ -53,10 +52,13 @@ export const SZENEN = {
   ...Object.fromEntries(["INA226", "BME688", "SCD41"].map((n) => [`leiste-${n}`, { groesse: [640, 560], da: [`${n} lose`], neu: [{ teil: `${n} Leiste`, um: [0, 0, 11] }], blick: [-.6, -.9, .9], rand: 1.15 }])),
   ...Object.fromEntries(["SHT41", "SGP41", "LTR390"].map((n) => [`leiste-${n}`, { groesse: [640, 560], da: [{ teil: `${n} lose`, dreh: [180, 0, 0] }], neu: [{ teil: `${n} Leiste`, um: [0, 0, 11] }], blick: [-.6, -.9, .9], rand: 1.15 }])),
   "leiste-RAK": { groesse: [1100, 900], da: ["RAK lose"], neu: [{ teil: "RAK Leisten", um: [0, 0, 16] }], blick: [.5, -.8, .9], rand: 1.15, strich: [[[-35.4, 17.8, 24], [-35.4, 17.8, 10]], [[-35.4, 38.1, 24], [-35.4, 38.1, 10]]], text: [{ t: "BOOT-Seite", an: [-35.4, 9, 11], dx: 130, dy: 70, bg: "#ffd23f" }] },
-  "ina-bruecke": { groesse: [1000, 800], da: [{ teil: "INA226 Brücke", dreh: [180, 0, 0] }], blick: [.3, -.8, 1], rand: 1.25, text: [{ t: "IN\u2212 + VBS", an: [9, 2 * 2.54, 11.5], dx: 20, dy: -190, bg: "#ffd23f" }] },
-  "rak-plan": { groesse: [1000, 1000], da: ["RAK"], blick: [0, 0, 1], hoch: [0, 1, 0], rahmen: [[-63, 1, 0], [-19, 45, 30]], rand: 1.02,
-    text: [...Array.from({ length: 9 }, (_, i) => [{ t: String(i + 1), an: [-37.9, 17.8 + i * 2.54, 20], dx: -62, gross: 25, rund: true, bg: [1, 2].includes(i + 1) ? "#ff8c42" : [8].includes(i + 1) ? "#ff8a8f" : [3, 4, 5, 7].includes(i + 1) ? "#9dbdff" : "#e2e8f0", fg: [6, 9].includes(i + 1) ? "#94a3b8" : "#12171c" }, { t: String(i + 1), an: [-35.4, 17.8 + i * 2.54, 20], dx: 62, gross: 25, rund: true, bg: { 4: "#ffd23f", 5: "#ffb27d", 6: "#c9b0ee", 7: "#7fd6a6", 8: "#fff" }[i + 1] ?? "#e2e8f0", fg: i > 2 && i < 8 ? "#12171c" : "#94a3b8" }]).flat(),
-      { t: "innen", an: [-40.4, 43.4, 20], gross: 28 }, { t: "außen", an: [-32.6, 43.4, 20], gross: 28 }] },
+  "ina-bruecke": { groesse: [1000, 800], da: [{ teil: "INA226 offen", dreh: [180, 0, 0] }], neu: [{ teil: "INA226 Brücke unten" }], ohneRand: true, blick: [.25, -.8, 1.3], rand: 1.3, text: [{ t: "A0 + VCC", an: [2.6, -8.7, 9.5], dx: -60, dy: 170, bg: "#ffd23f" }] },
+  "usb-loeten": { groesse: [1000, 900], da: ["USB-Buchse"], neu: ["USB-Kabel"], ohneRand: true, blick: [.3, -.55, 1], rahmen: [[-14, -12, 0], [14, 34, 6]], rand: 1.05, text: [{ t: "Plus", an: [-3.5, 7, 3], dx: -190, dy: 0, bg: "#ff8a8f" }, { t: "Minus", an: [3.5, 7, 3], dx: 190, dy: 0, bg: "#9dbdff" }] },
+  "kabelende": { groesse: [1100, 700], da: ["Kabelende"], neu: ["Steckhülsen"], blick: [-.2, -.8, 1], rand: 1.1, pfeile: [[[38, -12, 2], [20, -12, 2]]] },
+  "rak-plan": { groesse: [1100, 1000], da: ["RAK"], blick: [0, 0, 1], hoch: [0, 1, 0], rahmen: [[-63, 1, 0], [-16, 45, 30]], rand: 1.02,
+    // Aufdruck nach Schaltplan RAK3212: innen J3, außen J5, vom USB aus gezählt. Grau = bleibt frei.
+    text: [["5V", "5V", "GND", "GND", "GND", "BOOT", "GND", "3V3", "3V3"].map((t, i) => ({ t, an: [-37.9, 17.8 + i * 2.54, 20], dx: -78, gross: 25, ...(t === "BOOT" ? { bg: "#e2e8f0", fg: "#94a3b8" } : { bg: { "5V": "#ff8c42", GND: "#9dbdff", "3V3": "#ff8a8f" }[t] }) })),
+      [1, 2, 9, 10, 11, 12, 13, 14, 17].map((n, i) => ({ t: `GPIO${n}`, an: [-35.4, 17.8 + i * 2.54, 20], dx: 105, gross: 25, ...({ 10: { bg: "#ffd23f" }, 11: { bg: "#ffb27d" }, 12: { bg: "#c9b0ee" }, 13: { bg: "#7fd6a6" }, 14: { bg: "#fff" } }[n] ?? { bg: "#e2e8f0", fg: "#94a3b8" }) }))].flat() },
   "rak-usb": { groesse: [1200, 900], da: ["RAK"], neu: ["Testantenne", "USB-Stecker"], blick: [.12, -.8, 1], rahmen: [[-62, -40, 8], [-14, 50, 20]], rand: 1.02, text: [{ t: "1", an: [-18, 36, 10], rund: true, dx: 90, dy: 0, gross: 44, bg: "#ff7a00" }, { t: "2", an: [-48, -14, 15], rund: true, dx: 130, dy: 0, gross: 44, bg: "#ff7a00" }] },
   "leiste-mikrofon": { groesse: [640, 560], da: ["Mikrofon Tisch"], blick: [-.6, -.9, .9], rand: 1.5 },
   "leiste-unten": { groesse: [1000, 800], da: [{ teil: "INA226 Tisch", dreh: [180, 0, 0] }], neu: [{ teil: "Kolben schräg", um: [9.9, 1.8, 7.4] }], ohneRand: true, blick: [.3, -1, .8], rahmen: [[-12, -11, -1], [14, 11, 20]] },
@@ -80,15 +82,20 @@ export const SZENEN = {
   "klick-SHT41": klick("SHT41"), "klick-SGP41": klick("SGP41"), "klick-BME688": klick("BME688"), "klick-SCD41": klick("SCD41"), "klick-INA226": klick("INA226"), "klick-RAK": klick("RAK"),
   "klick-mikrofon": { groesse: [800, 640], da: ["Mikrofon Halter"], neu: [{ teil: "Mikrofon", um: [20, 0, 0] }], blick: [.8, -.9, .55], rand: 1.15 },
   "sps-kapton": { groesse: [1000, 900], da: ["SPS30"], neu: ["SPS30 Kapton"], ohneRand: true, blick: [.75, .8, .7], rand: 1.25, text: [{ t: "Kapton", an: [-23.4, -49, 14], dx: -60, dy: 190, bg: "#ffd23f" }, { t: "Stecker frei", an: [-35.5, -28, 16], dx: 170, dy: 190 }] },
-  "sps-1": { groesse: [1000, 900], da: ["Halter SPS30"], neu: [{ teil: "SPS30", um: [0, 0, 24] }, { teil: "SPS30 Kapton", um: [0, 0, 24] }], blick: [-.45, -.8, .8], pfeile: [[[-84, -70, 34], [-84, -70, 16]]] },
-  "sps-2": { groesse: [1000, 900], da: ["Halter SPS30", "SPS30", "SPS30 Kapton"], neu: [0, 1].map((i) => ({ teil: `SPS30 Clip ${i}`, um: [20, 0, 0] })).concat([2, 3].map((i) => ({ teil: `SPS30 Clip ${i}`, um: [-20, 0, 0] }))), blick: [-.3, -.8, .9], pfeile: [[[-104, -49, 14], [-86, -49, 14]], [[16, -49, 14], [-2, -49, 14]]] },
+  "sps-2": { groesse: [1000, 900], da: ["Halter SPS30"], neu: [0, 1].map((i) => ({ teil: `SPS30 Clip ${i}`, um: [20, 0, 0] })).concat([2, 3].map((i) => ({ teil: `SPS30 Clip ${i}`, um: [-20, 0, 0] }))), blick: [-.3, -.8, .9], pfeile: [[[-104, -49, 14], [-86, -49, 14]], [[16, -49, 14], [-2, -49, 14]]] },
+  // Niete in die Halter
+  ...Object.fromEntries(["SPS30", ...UNTEN, ...OBEN].map((n) => [`niet-${n}`, { groesse: [640, 560], da: [`Halter ${n}`, ...(n === "SPS30" ? ["SPS30 Clip*"] : [])], neu: [{ teil: `Niet ${n}*`, um: [0, 0, 14] }], blick: [-.45, -.8, .8], rand: 1.12 }])),
+  "niet-mikrofon": { groesse: [640, 560], da: ["Mikrofon Halter"], neu: [{ teil: "Niet Mikrofon*", um: [14, 0, 0] }], blick: [.8, -.9, .55], rand: 1.15 },
 
   // Einbau ins Gehäuse
-  "einbau-1": einbau(Z5, ["SPS30"], 50, { strich: nietStriche(["SPS30"], 50) }),
-  "einbau-2": einbau(Z6, ["BME688", "SCD41", "SGP41"], 50, { strich: nietStriche(["BME688", "SCD41", "SGP41"], 50) }),
-  "einbau-3": einbau(Z7, ["RAK", "INA226", "SHT41"], 50, { strich: nietStriche(["RAK", "INA226", "SHT41"], 50) }),
-  "einbau-4": { da: Z8, neu: [{ teil: "Mikrofon Halter", um: [34, 0, 0] }, { teil: "Mikrofon", um: [34, 0, 0] }, { teil: "Niet Mikrofon*", um: [58, 0, 0] }], blick: [.8, -.55, 1], rahmen: [[-84, 0, 0], [10, 84, 50]], strich: [[[-20, 68.5, 20], [-77, 68.5, 20]], [[-20, 41.5, 20], [-77, 41.5, 20]]] },
-  "einbau-5": { da: Z9, neu: [{ teil: "Busplatine", um: [0, 0, 44] }], blick: TISCH, rahmen: [[-20, -30, 0], [84, 84, 56]], strich: [[[28.5, -6, 46], [28.5, -6, 6]], [[61.5, -6, 46], [61.5, -6, 6]], [[61.5, 18, 46], [61.5, 18, 6]]] },
+  "einbau-1": einbau(Z5, ["Halter SPS30", "SPS30 Clip*", "Niet SPS30*", ...UNTEN.flatMap(mitNiet)], 44, { strich: nietStriche(["SPS30", ...UNTEN], 20) }),
+  "einbau-2": einbau(Z6, OBEN.flatMap(mitNiet), 44, { strich: nietStriche(OBEN, 20) }),
+  "einbau-4": { da: Z7, neu: [{ teil: "Mikrofon Halter", um: [34, 0, 0] }, { teil: "Niet Mikrofon*", um: [34, 0, 0] }], blick: [.8, -.55, 1], rahmen: [[-84, 0, 0], [10, 84, 50]], strich: [[[-44, 68.5, 20], [-77, 68.5, 20]], [[-44, 41.5, 20], [-77, 41.5, 20]]] },
+  "einbau-5": { da: Z8, neu: [{ teil: "Busplatine", um: [0, 0, 44] }], blick: TISCH, rahmen: [[-20, -30, 0], [84, 84, 56]], strich: [[[28.5, -6, 46], [28.5, -6, 6]], [[61.5, -6, 46], [61.5, -6, 6]], [[61.5, 18, 46], [61.5, 18, 6]]] },
+  "einbau-sps": { da: Z9, neu: hoch(["SPS30", "SPS30 Kapton"], 46), blick: TISCH, rahmen: [[-84, -100, 0], [20, 0, 64]] },
+  "einbau-unten": { da: Z9a, neu: hoch(UNTEN, 40), blick: TISCH, rahmen: [[-20, -90, 0], [84, 0, 60]] },
+  "einbau-oben": { da: Z9b, neu: hoch(OBEN, 40), blick: TISCH, rahmen: [[-84, -14, 0], [30, 84, 60]] },
+  "einbau-mikrofon": { da: Z9c, neu: [{ teil: "Mikrofon", um: [30, 0, 0] }], blick: [.8, -.55, 1], rahmen: [[-84, 0, 0], [10, 84, 50]], pfeile: [[[-24, 38, 20], [-48, 38, 20]]] },
   "einbau-plan": { groesse: [1200, 1200], da: Z10, blick: [0, 0, 1], hoch: [0, 1, 0], rahmen: [[-84, -100, 0], [84, 108, 50]], rand: 1.02,
     text: [["RAK3112", -48, 24], ["SHT41", 0, 57], ["INA226", 0, 31], ["Bus", 45, 24], ["LTR390", 50, 50], ["Mikrofon", -62, 75], ["SPS30", -44, -49], ["BME688", 14, -46], ["SCD41", 58, -49], ["SGP41", 40, -78]].map(([t, x, y]) => ({ t, an: [x, y, 50], gross: 30 })) },
 
@@ -131,6 +138,6 @@ Object.assign(SZENEN, {
   "teil-schraube": einzeln("Schraube Tisch", { blick: [-.5, -.8, .5] }), "teil-mutter": einzeln("Mutter Tisch", { blick: [-.5, -.8, .6] }),
   "teil-glas": einzeln("Glas Tisch"), "teil-sieb": einzeln("Sieb Tisch"), "teil-membran": einzeln("Membran Tisch"),
   "teil-nbuchse": einzeln([{ teil: "N-Buchse" }, { teil: "Antennenkabel lose" }, { teil: "N-Dichtring", um: [0, 8, 0] }, { teil: "N-Mutter", um: [0, 34, 0] }], { blick: [-.5, -.7, .8] }),
-  "teil-steckkabel": einzeln("Steckkabel"), "teil-spskabel": einzeln("Kabel SPS30"), "teil-kapton": einzeln("Kapton Rolle"), "teil-butyl": einzeln("Butyl Rolle"), "teil-kabel": einzeln("Kabel Tisch"), "teil-silicagel": einzeln("Silicagel"),
+  "teil-steckkabel": einzeln("Steckkabel"), "teil-ykabel": einzeln("Y-Kabel"), "teil-usbbuchse": einzeln("USB-Buchse", { blick: [-.5, -.8, .9] }), "teil-leitung": einzeln("Leitung"), "teil-schrumpf": einzeln("Schrumpfschlauch"), "teil-spskabel": einzeln("Kabel SPS30"), "teil-kapton": einzeln("Kapton Rolle"), "teil-butyl": einzeln("Butyl Rolle"), "teil-kabel": einzeln("Kabel Tisch"), "teil-silicagel": einzeln("Silicagel"),
   "teil-antenne": einzeln("Antenne", { blick: [-.4, .2, 1], hoch: [1, .55, 0] }),
 });

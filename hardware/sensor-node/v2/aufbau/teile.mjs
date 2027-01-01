@@ -76,7 +76,10 @@ export function eigeneTeile(THREE, farben) {
     const ex = new THREE.Vector3(0, -Math.sin(k), Math.cos(k)), ez = new THREE.Vector3(0, -Math.cos(k), -Math.sin(k)), ey = ez.clone().cross(ex);
     m.makeBasis(ex, ey, ez); g.applyMatrix4(m); a.add(g); a.position.set(50, 66.1, 28.1); T.LTR390 = G(a);
   }
-  T["INA226 Brücke"] = G(platine(P.INA226), M(new THREE.CapsuleGeometry(.95, R, 6, 16), "#c8ced4", [9, -2 * R, -.55]));
+  // Rückseite wie auf dem Foto: Adress-Pads A0, VCC, A1 am Rand neben VCC, Lötpunkt über A0 + VCC
+  { const teile = [["A0", 3.3], ["VCC", 1.85], ["A1", .4]].map(([t, x]) => [quader(1, 1.5, .1, "#d3dae0", [x, 8.7, -.05]),
+      text(3, 1.4, (c) => { c.fillStyle = "#fff"; c.font = "700 1.15px Arial"; c.textAlign = "left"; c.textBaseline = "middle"; c.fillText(t, .05, .75); }, [x, 6, -.12], [Math.PI, 0, Math.PI / 2])]);
+    T["INA226 offen"] = G(platine(P.INA226), teile); }
   const mikro = () => G(zyl(6.4, 6.4, 1.6, "#22282e", [0, 0, .8]), quader(2.8, 3.8, 1, "#c9a227", [0, -2, 2.1]), quader(3, 1.4, .8, "#c9b79a", [0, 1.8, 2]),
     [-1, 1].map((s) => { const l = leiste(3); l.position.set(s * 3.81, 0, 1.6); return l; }));
   { const g = mikro(); T["Mikrofon Tisch"] = setz(mikro(), [0, 0, 0]); g.rotation.y = Math.PI / 2; const a = new THREE.Group(); a.add(g); a.position.set(-75.2, 55, 20); T.Mikrofon = G(a); }
@@ -149,6 +152,7 @@ export function eigeneTeile(THREE, farben) {
   T.Stromkabel = G(rohr([[0, -160, 12.5], [0, -110, 12.5], [0, -62, 12.5], [-3, -42, 26], [-25, -20, 35], [-50, -15, 36], [-55, -5, 36], [-46, 3, 36], [-34, 5, 36]], 2, "#2a3036"),
     ader([-34, 5.5, 36.4], [[-22, 4, 36], [-4, 3, 34]], INA(0), BUS.rot), ader([-34, 4.5, 36.4], [[-29, 9, 37], [-31, 18, 36]], J3(3), BUS.blau));
   T["Adern Strom"] = ader([...INA(1).slice(0, 2), 23], [[9, 7.6, 30], [0, 9, 35], [-18, 11, 36], [-32, 14, 34]], J3(1), "#ff8c42");
+  T["Adern Strom"].add(ader([...INA(2).slice(0, 2), 23], [[9, 10.2, 29], [3, 9.4, 34]], [-8, 10, 26], "#ff8c42").children[0]);
   // SPS30: 41 × 41 × 12, Stecker an der Seite zur Trennwand
   T.SPS30 = G(quader(40.6, 40.6, 11, "#d5dade", [-44, -49, 14.3]), quader(40.6, 40.6, 1.2, "#6cc24a", [-44, -49, 20.4]), [-34, -54].map((x, k) => [12.5, 15.5].map((z) => quader(k ? 8 : 13, .4, 1.4, "#20262c", [x - (k ? 0 : 2), -69.35, z]))), quader(14, 20, .3, "#20262c", [-57, -58.5, 21]), quader(11, 11, .3, "#ffffff", [-57.5, -60, 21.15]),
     text(24, 8, (x) => { x.fillStyle = "#2f6d17"; x.font = "800 4.6px Arial"; x.textAlign = "center"; x.fillText("SPS30", 12, 6); }, [-36, -49, 21.1]),
@@ -166,7 +170,9 @@ export function eigeneTeile(THREE, farben) {
   const buchse = (p, r) => { const g = G(quader(13, 20, 7.5, "#2a3036", [0, 0, 0]), quader(9, 6, 3.2, "#c3cad0", [0, -12, 0])); g.position.set(...p); if (r) g.rotation.set(...r); return G(g); };
   T["USB-C"] = buchse([0, -168, 12.5]);
   T["USB-Stecker"] = G(buchse([-48, -13, 11.6], [0, 0, Math.PI]), rohr([[-48, -22, 11.6], [-48, -44, 11.6]], 2, "#2a3036"));
-  T["Kabel Tisch"] = G(rohr([[0, -6, 2], [0, 14, 2], [14, 26, 2], [30, 14, 2], [14, 2, 2], [-4, 16, 2], [4, 38, 2], [22, 46, 2]], 2, "#2a3036"), buchse([0, -14, 3]));
+  T["Kabel Tisch"] = G(rohr([[0, -6, 2], [0, 14, 2], [14, 26, 2], [30, 14, 2], [14, 2, 2], [-4, 16, 2], [4, 38, 2], [22, 46, 2]], 2, "#2a3036"), quader(15, 15, 6, "#2a3036", [0, -12, 3]), quader(9, 3, 3.2, "#c3cad0", [0, -20.5, 3]), quader(7.4, .3, 1.8, "#20262c", [0, -22, 3]));
+
+  T["Leitung"] = G(rohr([[0, -6, 2], [0, 14, 2], [14, 26, 2], [30, 14, 2], [14, 2, 2], [-4, 16, 2], [4, 38, 2], [22, 46, 2]], 2, "#2a3036"), [[-.9, BUS.rot], [.9, BUS.blau]].map(([v, c]) => rohr([[v, -5, 2], [v * 1.6, -14, 2]], .7, c)));
 
   // Silicagel-Beutel
   T.Silicagel = G(quader(26, 20, 5, "#f4f7f9", [45, 44, 10]), text(26, 20, (x) => { x.fillStyle = "#2878b8"; x.font = "700 4px Arial"; x.textAlign = "center"; x.fillText("SILICA", 13, 9); x.fillText("GEL", 13, 14); }, [45, 44, 12.6]));
@@ -208,9 +214,20 @@ export function eigeneTeile(THREE, farben) {
     return ader([-35.5 + o, -27.5, 15.5], [[-38 + o, -22, 20], [-50 + o, -17, 32], [-55 + o, -12, 36], ...(rak ? [[-53 + o, -2, 38], [-46 + o, 8 + i, 38]] : [[-50 + o, -3 + o, 38], [-20, -1 + o, 39], [18, 0 + o, 37]])], ziel, c); }));
   T["Adern Mikrofon"] = G([["#ffd23f", 4], ["#ff8c42", 5], ["#9b6dd6", 6]].map(([c, i], k) => ader([-64, 49.7 + k * 1.3, 20], [[-58, 49 + k * 1.3, 27], [-46, 44 + k * 1.3, 35]], J5(i), c)),
     buendel([[-64, 59, 20], [-56, 60, 27], [-30, 62, 36], [10, 62, 36], [30, 40, 33], [44, 6, 17]], [0, .6, .8], [BUS.rot, BUS.rot, BUS.blau], 1.3));
+  // USB-C-Buchse zum Selbstanlöten und die beiden Kabelenden
+  const usbBuchse = () => G(quader(14, 12, 1.4, "#22282e", [0, 0, .7]), quader(9, 7.4, 3.2, "#c3cad0", [0, -5, 3]), quader(7.4, .3, 1.8, "#20262c", [0, -8.75, 3]), [-3.5, 3.5].map((x) => quader(3, 3, .15, "#d9b44a", [x, 3.8, 1.45])),
+    text(14, 12, (x) => { x.fillStyle = "#fff"; x.textAlign = "center"; x.font = "800 3px Arial"; x.fillText("+", 1.2, 3.6); x.fillText("\u2212", 12.8, 3.6); }, [0, 0, 1.5]));
+  T["USB-Buchse"] = usbBuchse();
+  const mantel = (z0) => G(rohr([[0, 15, z0], [0, 34, z0], [6, 48, z0]], 2, "#2a3036"), [[-1, BUS.rot], [1, BUS.blau]].map(([v, c]) => [rohr([[v * .8, 16, z0], [v * 2.4, 11, z0], [v * 3.5, 7, 2.6], [v * 3.5, 4.4, 1.9]], .8, c), M(new THREE.SphereGeometry(1.3, 24, 16), "#c8ced4", [v * 3.5, 3.9, 1.7])]));
+  T["USB-Kabel"] = mantel(2.6);
+  T["Kabelende"] = G(rohr([[-60, 0, 2.2], [-20, 0, 2.2], [-6, 0, 2.2]], 2, "#2a3036"), [[1, BUS.rot], [-1, BUS.blau]].map(([v, c]) => [rohr([[-7, v * .8, 2.2], [0, v * 2.5, 2.2], [9, v * 5, 2.2]], .8, c), rohr([[9, v * 5, 2.2], [11, v * 5, 2.2], [13, v * 5, 2.2]], .5, "#c8ced4")]));
+  T["Steckhülsen"] = G([[1, BUS.rot], [-1, BUS.blau]].map(([v, c]) => [rohr([[20, v * 5, 2.2], [22, v * 5, 2.2], [24, v * 5, 2.2]], .5, "#c8ced4"), rohr([[24, v * 5, 2.2], [32, v * 5, 2.2], [40, v * 5, 2.2]], .8, c), quader(13, 2.5, 2.5, "#20262c", [46, v * 5, 2.2])]));
+  T["Y-Kabel"] = G([1, -1].map((v) => [rohr([[0, 0, 2], [10, v * 1.3, 2.4], [24, v * 1.3, 2]], .8, "#ff8c42"), quader(9, 2.4, 2.4, "#20262c", [28, v * 1.3, 2])]), rohr([[-22, 0, 2], [-10, 0, 2.6], [0, 0, 2]], .8, "#ff8c42"), quader(9, 2.4, 2.4, "#20262c", [-26, 0, 2]), quader(5, 2.4, 2.2, "#20262c", [0, 0, 2]));
+  T["Schrumpfschlauch"] = G([0, 6, 12].map((y, i) => M(new THREE.CylinderGeometry(2.4 - i * .5, 2.4 - i * .5, 26, 32, 1, true), "#20262c", [0, y, 2.4], [0, 0, Math.PI / 2])));
   // Steckkabel für die Teileliste
   const lose = (farb) => G(farb.flatMap((c, i) => [rohr([[0, i * 2.6, 2], [14, i * 2.6, 3], [28, i * 2.6, 2]], .8, c), quader(9, 2.4, 2.4, "#20262c", [-4, i * 2.6, 2]), quader(9, 2.4, 2.4, "#20262c", [32, i * 2.6, 2])]));
   T["Steckkabel"] = lose([BUS.blau, BUS.weiss, BUS.gruen, BUS.rot]);
   { const f = ["#ff8c42", BUS.weiss, BUS.gruen, BUS.blau, BUS.blau]; T["Kabel SPS30"] = G(f.flatMap((c, i) => [rohr([[0, (i - 2) * 1.5, 2], [14, (i - 2) * 1.9, 3], [28, (i - 2) * 2.6, 2]], .7, c), quader(9, 2.4, 2.4, "#20262c", [32, (i - 2) * 2.6, 2])]), quader(6, 9, 4, "#f4f4f4", [-2.5, 0, 2])); }
+  { const b = M(new THREE.SphereGeometry(1.35, 32, 20), "#c8ced4"), k = new THREE.Box3().setFromObject(T["INA226 offen"]).getCenter(new THREE.Vector3()); b.scale.z = .7; b.position.set(2.6, 2 * k.y - 8.7, 2 * k.z + .1); T["INA226 Brücke unten"] = G(b); }
   return T;
 }

@@ -7,10 +7,10 @@ Termin eine Box komplett nach der Anleitung bauen und die Zeiten stoppen.
 
 Zielgruppe: etwa 16 Jahre, 5 Boxen, am besten zu zweit an einer Box.
 
-| Etappe | 2 Stunden | Ganzer Tag (Bau etwa 5 Stunden) |
+| Etappe | 2 Stunden | Ganzer Tag (Bau etwa 5½ Stunden) |
 | --- | --- | --- |
 | Teile prüfen, Sicherheit | 10 min | 20 min |
-| Löten | 20 min: Übung und eine Leiste (SHT41) | 75 min: Übung, Busplatine, alle Platinen |
+| Löten | 20 min: Übung und eine Leiste (SHT41) | 100 min: Übung, Busplatine, alle Platinen, Stromkabel |
 | Programm und TTN | 20 min, parallel zu den Sensoren | 40 min |
 | Gehäuse | vorbereitet | 35 min |
 | Sensoren einsetzen | 20 min, parallel zum Programm | 35 min |
@@ -19,9 +19,18 @@ Zielgruppe: etwa 16 Jahre, 5 Boxen, am besten zu zweit an einer Box.
 | Schließen, Aufräumen | 15 min | 25 min |
 
 Für 2 Stunden muss vorher fertig sein: Muttern, Siebe, N-Buchse, Membran und Fenster im
-Gehäuse, Busplatine, alle Stiftleisten außer SHT41, Kapton am SPS30, TTN-Zugang.
+Gehäuse, Busplatine, alle Stiftleisten außer SHT41, Adressbrücke am INA226, Stromkabel mit
+USB-C-Buchse, Y-Kabel, Kapton am SPS30, TTN-Zugang.
 Jede Person spielt das Programm auf ihre Box selbst auf. Zu zweit: eine Person klickt,
 die andere liest die Werte vor.
+
+**Lackieren:** Der Schriftzug wird in der Lack-Werkstatt ausgemalt, nicht mehr beim Bau. Der
+Deckel kommt erst ganz trocken auf die Box. Dichtfläche und Schraublöcher vorher abkleben,
+nie in der Nähe der Sensoren sprühen.
+
+**Reihenfolge beim Einsetzen:** Niete in die leeren Halter, Halter ins Gehäuse, erst dann die
+Platinen. So drückt niemand mit Kraft auf eine Platine. Beim SPS30 kommen die vier Clips
+zuerst seitlich in die Grundplatte, der Sensor ganz zum Schluss von oben.
 
 ## Vorher prüfen
 
@@ -32,21 +41,29 @@ die andere liest die Werte vor.
 - **TTN:** Decoder `rak3112/v15/payload-formatter.js` ist installiert. Zugang nur für die
   Anwendung des Workshops. Schlüssel nie in Git, Fotos oder Videos.
 - **RAK-Stifte:** Pin 1 liegt laut Schaltplan auf der USB-Seite. Einmal nachmessen: RAK mit
-  kleiner Antenne an USB, zwischen „innen 1“ und „innen 3“ müssen 5 V liegen, zwischen
-  „innen 8“ und „innen 3“ 3,3 V.
+  kleiner Antenne an USB, zwischen 5V und GND müssen 5 V liegen, zwischen
+  3V3 und GND 3,3 V (Namen wie im Bild „Stifte am RAK finden“).
+- **USB-C-Buchse:** Eine Ausführung mit zwei 5,1-kΩ-Widerständen an CC1 und CC2 kaufen. Ohne sie
+  liefert ein Netzteil mit USB-C-Ausgang keinen Strom. Prüfen, ob Kappe und Hülse vom offenen
+  Kabelende her aufs Kabel passen, denn über die Buchse gehen sie nicht mehr.
+- **INA226, VBS:** An einer Platine ohne Strom messen, ob IN− und VBS schon verbunden sind. Wenn
+  ja, reicht ein normales Steckkabel von IN− zum RAK. Wenn nein, das Y-Kabel verwenden, sonst
+  misst der INA226 keine Spannung.
 - **RAK-Halter:** Nur die Fassung mit „USB“ auf der Platte verwenden. Die ältere hat keinen
   Platz für die Lötstellen. Zuerst einen drucken und mit einem gelöteten RAK testen.
 
 ## Stromweg
 
 ```text
-USB-C-Kabel +  -> INA226 IN+ -> IN- -> RAK innen 1 (5 V) -> RAK innen 2 -> SPS30 VDD
-USB-C-Kabel -  -> RAK innen 3 (GND)
-RAK innen 8 (3,3 V) -> Bus rot -> alle anderen Sensoren
+USB-C-Kabel +  -> INA226 IN+ -> IN- -> RAK 5V (1. Stift) -> RAK 5V (2. Stift) -> SPS30 VDD
+                                 VBS -> mit am selben Y-Kabel
+USB-C-Kabel -  -> RAK GND
+RAK 3V3 -> Bus rot -> alle anderen Sensoren
 ```
 
-- So läuft der ganze Strom durch den INA226. IN− und VBS sind mit Zinn verbunden, damit er
+- So läuft der ganze Strom durch den INA226. Das Y-Kabel verbindet IN− und VBS, damit er
   auch die Spannung misst.
+- Der Lötpunkt auf der Rückseite des INA226 (A0 und VCC, am Rand) stellt nur seine Adresse ein.
 - SDA und SCL gibt es am RAK nur einmal. Der SPS30 bekommt sie deshalb vom Bus.
 - Die 5-V-Stifte sind am RAK direkt mit seiner USB-Buchse verbunden, ohne Schutzdiode.
   **Nie USB am RAK und das Boxkabel zugleich anschließen.**
