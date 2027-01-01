@@ -120,6 +120,18 @@ def trajectory(stops, shape, epoch):
     return output
 
 
+def leg_via(names, minutes, through_legs):
+    """Waypoints of the configured leg between two stop names, or None."""
+    for leg in through_legs:
+        if not 0 < minutes <= leg["max_minutes"]:
+            continue
+        if names == leg["between"]:
+            return leg["via"]
+        if names == leg["between"][::-1]:
+            return [[lat, lon, 1 - f] for lat, lon, f in reversed(leg["via"])]
+    return None
+
+
 def through_vias(stops, times, through_legs):
     """Waypoints for trains crossing the region between two stops outside it.
 
@@ -137,15 +149,8 @@ def through_vias(stops, times, through_legs):
             minutes = (
                 seconds(right["arrival_time"]) - seconds(left["departure_time"])
             ) / 60
-            for leg in through_legs:
-                if not 0 < minutes <= leg["max_minutes"]:
-                    continue
-                if names == leg["between"]:
-                    via = leg["via"]
-                elif names == leg["between"][::-1]:
-                    via = [[lat, lon, 1 - f] for lat, lon, f in reversed(leg["via"])]
-                else:
-                    continue
+            via = leg_via(names, minutes, through_legs)
+            if via:
                 vias[trip_id, left["stop_sequence"]] = via
     return vias
 

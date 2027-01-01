@@ -86,7 +86,7 @@ Corrected values are separate series and never overwrite the live estimates:
 | Values | `source_id` | `basis` | Marker |
 |---|---|---|---|
 | Positions, speed, delay | timetable source | `model` | dimension `reconstruction=reported-stop-times` |
-| `crossing_state` | `rail-barrier-reconstruction` | `model` | `model_version=reported-stop-times-v1` |
+| `crossing_state` | `rail-barrier-reconstruction` | `model` | `model_version=reported-stop-times-v2` |
 
 `provenance.status` is `reported`, `partly_reported`, `schedule_only` or `no_train`.
 The entity metadata of a finished run contains `reconstruction`, including
@@ -106,3 +106,50 @@ verify them. The barrier near Worms has no result, because the OSM extract cover
 **Deployment:** apply `api/v1/migrations/20261231_movement_runs.sql` with `psql`, then
 update the registry sync worker, API and frontend. Without the table, the worker
 skips the correction and everything else keeps running.
+
+## Imported history before the realtime feed
+
+`train_history.py` calculates positions and barrier states from November 2025 with the
+same model. Its input are planned and last known times per stop from Deutsche Bahn,
+published monthly as [deutsche-bahn-data](https://huggingface.co/datasets/piebro/deutsche-bahn-data)
+(CC BY 4.0). These results are additional series as well:
+
+| Values | `source_id` | Entity |
+|---|---|---|
+| Positions, speed, delay | `deutsche-bahn-data` (dimension `reconstruction=reported-stop-times`) | `movement:deutsche-bahn-data:<service day>:<ride ID>` |
+| `crossing_state` | `rail-barrier-history` | `crossing:osm-node-…` |
+
+- The ride IDs differ from the GTFS trip IDs. Since October 2026 the same train can
+  therefore exist twice: as the former live estimate and as an imported run. Select one
+  `source_id` instead of adding both.
+- A stop counts as reported only if the change feed contained a time for it. Otherwise
+  the delay of the nearest reported stop applies, and the status is `partly_reported`.
+- Diverted trains have added stops. Their cancelled stops are not treated as passed.
+- An hour with less than 70 % of the nationwide stops of the quietest usual day type was
+  not collected. All
+  barriers are then unknown (`status=data_gap`), never open. Trains stored for the
+  neighbouring hours can be incomplete.
+- Track geometry, barriers and through legs are today's state, also for past months.
+- The telemetry endpoint only returns the last 24 hours. Use the data export, MCP or SQL
+  for this history. Published monthly archives need `--refresh` to include it.
+
+**Import:** download both monthly files completely (and those of the
+following month, if published), then on any computer:
+
+```sh
+python ops/prepare_train_history.py --month 2026-10 \
+    --processed data-2026-10.parquet data-2026-11.parquet \
+    --change change-2026-10.parquet change-2026-11.parquet \
+    --gtfs rv.zip fv.zip --out 2026-10.jsonl.gz
+```
+
+Copy the result into the worker's `/data` volume and run inside the worker container:
+
+```sh
+python train_history.py runs /data/2026-10.jsonl.gz
+python train_history.py barriers
+```
+
+Import months in order. Both steps skip finished work, so they can be repeated after an
+interruption. Progress and known gaps are in `measurement_migration_state`, name
+`train-history`. The plans remain in `movement_runs` for a later recalculation.

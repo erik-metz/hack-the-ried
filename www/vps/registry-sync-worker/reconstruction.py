@@ -26,11 +26,14 @@ from psycopg.types.json import Jsonb
 from rail_geometry import distance, load_geometry
 
 LOG = logging.getLogger(__name__)
-MODEL_VERSION = "reported-stop-times-v1"
+# v2: regional trains are limited to their own top speed instead of the one of an ICE.
+MODEL_VERSION = "reported-stop-times-v2"
 DIMENSION = {"reconstruction": "reported-stop-times"}
 CROSSING_SOURCE = "rail-barrier-reconstruction"
 ACCELERATION = 0.6  # m/s², assumed for starting and braking
-MAX_SPEED = 70  # m/s, only rejects impossible combinations of rounded times
+# m/s along a straight line, only corrects impossible combinations of rounded times.
+MAX_SPEED, MAX_SPEED_LONG_DISTANCE = 42, 70
+LONG_DISTANCE = ("ICE", "IC", "EC", "TGV", "RJ", "NJ", "EN", "FLX")
 STEP_METERS = 100
 SETTLE = timedelta(minutes=20)  # the feed still completes passed stops for a while
 SNAPSHOT_AHEAD = timedelta(hours=3)
@@ -129,8 +132,9 @@ def actual_stops(plan, reports):
     # Reported minutes are rounded. Keep halts and running times physically ordered.
     halts = [a for a in anchors if a["stopped"]]
     halts[0]["actual"][0] = halts[0]["actual"][1]
+    top_speed = MAX_SPEED_LONG_DISTANCE if plan["line"].startswith(LONG_DISTANCE) else MAX_SPEED
     for left, right in pairwise(halts):
-        travel = max(1, distance((left["lat"], left["lon"]), (right["lat"], right["lon"])) / MAX_SPEED)
+        travel = max(1, distance((left["lat"], left["lon"]), (right["lat"], right["lon"])) / top_speed)
         right["actual"][0] = max(right["actual"][0], left["actual"][1] + travel)
         right["actual"][1] = max(right["actual"])
     halts[-1]["actual"][1] = halts[-1]["actual"][0]
@@ -278,6 +282,35 @@ def barrier_changes(passages, start, end):
     return result
 
 
+def site_passages(segments, sites):
+    """Passage times of one run per barrier; skips barriers away from its track."""
+    result = {}
+    for segment in segments:
+        lats = [p[1] for p in segment]
+        lons = [p[2] for p in segment]
+        south, north = min(lats) - 0.001, max(lats) + 0.001
+        west, east = min(lons) - 0.001, max(lons) + 0.001
+        for site in sites:
+            if south <= site["latitude"] <= north and west <= site["longitude"] <= east:
+                times = passage_times(segment, site)
+                if times:
+                    result.setdefault(site["id"], []).extend(times)
+    return result
+
+
+def barrier_window(site_id, runs, start, end):
+    """(changes, status) for one barrier; `runs` are (site_passages, status) pairs."""
+    passages = []
+    statuses = set()
+    for by_site, status in runs:
+        times = by_site.get(site_id, [])
+        passages.extend(times)
+        if any(start - CLEARANCE_SECONDS <= t <= end + WARNING_SECONDS for t in times):
+            statuses.add(status)
+    status = statuses.pop() if len(statuses) == 1 else "partly_reported" if statuses else "no_train"
+    return barrier_changes(passages, start, end) if passages else None, status
+
+
 async def installed(conn):
     row = await (await conn.execute(
         """SELECT to_regclass('movement_runs') IS NOT NULL AND to_regprocedure(
@@ -345,33 +378,39 @@ async def write_positions(conn, source, entity, rows, status):
         )
 
 
-async def reconstruct_runs(conn, now, geometry, limit=100):
+async def store_run(conn, source, day, trip, plan, anchors, status, geometry, extra=None):
+    """Store the entity and calculated positions of a finished run; returns its end."""
+    entity = f"movement:{source}:{day}:{trip}"
+    await conn.execute(
+        """INSERT INTO entities(id,name,entity_type,metadata) VALUES(%s,%s,'service_trip',%s)
+        ON CONFLICT(id) DO UPDATE SET metadata=entities.metadata||%s,updated_at=NOW()""",
+        (entity, entity.removeprefix("movement:"),
+         Jsonb({"legacy_movement_id": entity.removeprefix("movement:"), "kind": "train",
+                "line": plan["line"], "destination": plan["destination"], "trip_id": trip,
+                **(extra or {}), "reconstruction": status}),
+         Jsonb({"reconstruction": status})),
+    )
+    if not anchors:
+        return None
+    points, _ = actual_trajectory(anchors, geometry)
+    rows = samples(points, plan["bbox"])
+    if rows:
+        await write_positions(conn, source, entity, rows, status)
+    return datetime.fromtimestamp(anchors[-1]["actual"][0], UTC)
+
+
+async def reconstruct_runs(conn, sources, now, geometry, limit=100):
     cursor = await conn.execute(
         """SELECT source_id,service_date,run_key,trip_id,plan,reports,cancelled FROM movement_runs
-        WHERE reconstructed_at IS NULL AND ends_at<%s ORDER BY ends_at""", (now - SETTLE,),
+        WHERE source_id=ANY(%s) AND reconstructed_at IS NULL AND ends_at<%s ORDER BY ends_at""",
+        (sources, now - SETTLE),
     )
     done = 0
     for source, day, key, trip, plan, reports, cancelled in await cursor.fetchall():
         anchors, status = ([], "cancelled") if cancelled else actual_stops(plan, reports)
         if anchors and anchors[-1]["actual"][0] > (now - SETTLE).timestamp():
             continue  # still running with its reported delay
-        entity = f"movement:{source}:{day}:{trip}"
-        await conn.execute(
-            """INSERT INTO entities(id,name,entity_type,metadata) VALUES(%s,%s,'service_trip',%s)
-            ON CONFLICT(id) DO UPDATE SET metadata=entities.metadata||%s,updated_at=NOW()""",
-            (entity, entity.removeprefix("movement:"),
-             Jsonb({"legacy_movement_id": entity.removeprefix("movement:"), "kind": "train",
-                    "line": plan["line"], "destination": plan["destination"], "trip_id": trip,
-                    "reconstruction": status}),
-             Jsonb({"reconstruction": status})),
-        )
-        end = None
-        if anchors:
-            points, _ = actual_trajectory(anchors, geometry)
-            rows = samples(points, plan["bbox"])
-            if rows:
-                await write_positions(conn, source, entity, rows, status)
-            end = datetime.fromtimestamp(anchors[-1]["actual"][0], UTC)
+        end = await store_run(conn, source, day, trip, plan, anchors, status, geometry)
         await conn.execute(
             """UPDATE movement_runs SET reconstructed_at=%s,actual_ends_at=%s,cancelled=%s
             WHERE source_id=%s AND service_date=%s AND run_key=%s""",
@@ -383,7 +422,7 @@ async def reconstruct_runs(conn, now, geometry, limit=100):
     return done
 
 
-async def reconstruct_crossings(conn, now, geometry, limit=6):
+async def reconstruct_crossings(conn, sources, now, geometry, limit=6):
     """Recalculate barrier states for each past hour whose trains are all complete."""
     inventory = await (await conn.execute(
         """SELECT data FROM collected_datasets WHERE dataset='map/layers/crossings'
@@ -394,8 +433,9 @@ async def reconstruct_crossings(conn, now, geometry, limit=6):
     row = await (await conn.execute(
         """SELECT COALESCE((SELECT (state->>'until')::timestamptz FROM measurement_migration_state
             WHERE name=%s),
-            (SELECT date_trunc('hour',min(created_at))+INTERVAL '1 hour' FROM movement_runs))""",
-        (CROSSING_SOURCE,),
+            (SELECT date_trunc('hour',min(created_at))+INTERVAL '1 hour' FROM movement_runs
+            WHERE source_id=ANY(%s)))""",
+        (CROSSING_SOURCE, sources),
     )).fetchone()
     start = row[0]
     sites = barrier_sites(inventory[0].get("features", []))
@@ -404,41 +444,34 @@ async def reconstruct_crossings(conn, now, geometry, limit=6):
         end = start + WINDOW
         pending = await (await conn.execute(
             """SELECT EXISTS(SELECT 1 FROM movement_runs WHERE reconstructed_at IS NULL
-            AND starts_at<%s)""", (end + timedelta(minutes=5),),
+            AND source_id=ANY(%s) AND starts_at<%s)""", (sources, end + timedelta(minutes=5)),
         )).fetchone()
         if pending[0]:
             break
         margin = timedelta(seconds=NEIGHBOUR_SECONDS)
         cursor = await conn.execute(
-            """SELECT plan,reports FROM movement_runs WHERE NOT cancelled AND starts_at<%s
-            AND COALESCE(actual_ends_at,ends_at)>%s""", (end + margin, start - margin),
+            """SELECT plan,reports FROM movement_runs WHERE source_id=ANY(%s) AND NOT cancelled
+            AND starts_at<%s AND COALESCE(actual_ends_at,ends_at)>%s""",
+            (sources, end + margin, start - margin),
         )
         runs = []
         for plan, reports in await cursor.fetchall():
             anchors, status = actual_stops(plan, reports)
             if anchors:
-                runs.append((actual_trajectory(anchors, geometry)[1], status))
+                runs.append((site_passages(actual_trajectory(anchors, geometry)[1], sites), status))
         for site in sites:
-            passages = []
-            statuses = set()
-            for segments, status in runs:
-                times = [t for segment in segments for t in passage_times(segment, site)]
-                passages.extend(times)
-                if any(start.timestamp() - CLEARANCE_SECONDS <= t <= end.timestamp() + WARNING_SECONDS
-                       for t in times):
-                    statuses.add(status)
+            changes, status = barrier_window(site["id"], runs, start.timestamp(), end.timestamp())
             entity = "crossing:" + site["id"]
-            if not passages and not (await (await conn.execute(
+            if changes is None and not (await (await conn.execute(
                 "SELECT EXISTS(SELECT 1 FROM measurement_definitions WHERE entity_id=%s AND source_id=%s)",
                 (entity, CROSSING_SOURCE),
             )).fetchone())[0]:
                 continue  # no imported train ever uses this barrier
-            status = statuses.pop() if len(statuses) == 1 else "partly_reported" if statuses else "no_train"
             await conn.execute(
                 """INSERT INTO entities(id,name,entity_type,metadata) VALUES(%s,%s,'rail_crossing',%s)
                 ON CONFLICT(id) DO NOTHING""", (entity, site["name"], Jsonb(site)),
             )
-            for time, state in barrier_changes(passages, start.timestamp(), end.timestamp()):
+            for time, state in changes or barrier_changes([], start.timestamp(), end.timestamp()):
                 await conn.execute(
                     """SELECT write_measurement(%s,'crossing_state','state',%s,'model','{}'::jsonb,
                     to_timestamp(%s),%s,NOW(),%s,%s,NULL,NULL,'state')""",
@@ -467,7 +500,7 @@ async def reconstruction_tick(conn, sources, now=None):
         await snapshot_runs(conn, sources, now)
         geometry = await load_geometry(conn, now)
         # Without track geometry only straight lines would be stored: wait for it.
-        runs = await reconstruct_runs(conn, now, geometry) if geometry else 0
-        windows = await reconstruct_crossings(conn, now, geometry)
+        runs = await reconstruct_runs(conn, sources, now, geometry) if geometry else 0
+        windows = await reconstruct_crossings(conn, sources, now, geometry)
     await conn.commit()
     return {"runs": runs, "barrier_hours": windows}

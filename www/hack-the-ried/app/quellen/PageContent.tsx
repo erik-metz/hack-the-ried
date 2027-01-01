@@ -161,6 +161,7 @@ export default function SourcesPage({ snapshot }: { snapshot: SourcesSnapshot })
       <aside className="p-4 rounded-xl bg-slate-900/40 border border-slate-800/80 text-xs text-slate-400 leading-relaxed space-y-2">
         <p><strong className="text-slate-300">Aktualität der Daten:</strong> Abruf- und Verarbeitungszeiten belegen keine aktuelle Messung. Maßgeblich sind Quellenzeit und Gültigkeit der jeweiligen Datenveröffentlichung. „Status veraltet“ bezieht sich auf ausbleibende Abrufversuche.</p>
         <p><strong className="text-slate-300">Datenmengen:</strong> „Nicht gemeldet“ bedeutet unbekannt. Eine gemeldete 0 ist eine echte Nullmenge. Ältere Erfolgsmeldungen ohne belegten Abschluss werden ausdrücklich gekennzeichnet.</p>
+        <p>Einmalig importiert: Plan- und gemeldete Zugzeiten ab November 2025, Deutsche Bahn über den Datensatz <a href="https://huggingface.co/datasets/piebro/deutsche-bahn-data" target="_blank" rel="noopener noreferrer" className="underline hover:text-slate-300">deutsche-bahn-data</a> (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer" className="underline hover:text-slate-300">CC BY 4.0</a>). Zugpositionen und Schrankenzeiten sind daraus berechnet.</p>
         <p>Alle Schnittstellen unterliegen den Nutzungsbedingungen und Lizenzen der jeweiligen Urheber.</p>
       </aside>
     </main><SiteFooter />
