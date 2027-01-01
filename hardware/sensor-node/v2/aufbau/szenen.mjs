@@ -10,18 +10,19 @@ const nr = (i) => String(i + 1).padStart(2, "0");
 // Bauzustände: jeder baut auf dem vorigen auf
 const Z1 = ["Gehaeuse", "Mutter 0*", "Mutter 1*"];
 const Z2 = [...Z1, "Siebring*", "Sieb +58", "Sieb -58"];
-const Z3 = [...Z2, "N-Buchse", "N-Dichtring", "N-Mutter"];
+const Z3 = [...Z2, "N-Buchse", "N-Dichtring", "N-Mutter", "Antennenkabel lose"];
+const ohneLose = (z) => z.filter((n) => n !== "Antennenkabel lose");
 const Z4 = [...Z3, "Membran", "Quarzdichtung außen", "Quarzglas", "Quarzdichtung innen", "Quarz-Schraubring"];
 const Z5 = [...Z4, "LTR390"];
 const bau = (n) => [`Halter ${n}`, n, `Niet ${n} a`, `Niet ${n} b`];
-const SPS = ["Halter SPS30", "SPS30", "SPS30 Clip*"];
+const SPS = ["Halter SPS30", "SPS30", "SPS30 Kapton", "SPS30 Clip*"];
 const Z6 = [...Z5, ...SPS, "Niet SPS30*"];
 const Z7 = [...Z6, ...bau("BME688"), ...bau("SCD41"), ...bau("SGP41")];
 const Z8 = [...Z7, ...bau("RAK"), ...bau("INA226"), ...bau("SHT41")];
 const Z9 = [...Z8, "Mikrofon Halter", "Mikrofon", "Niet Mikrofon*"];
 const Z10 = [...Z9, "Busplatine"];
-const ADERN = ["RAK", "SHT41", "INA226", "LTR390", "SCD41", "SGP41", "BME688", "SPS30", "Mikrofon"].map((n) => `Adern ${n}`);
-const Z11 = [...Z10, ...ADERN, "Antennenkabel", "Stromkabel", "Kabelhülse", "Kabelkappe"];
+const ADERN = ["RAK", "SHT41", "INA226", "LTR390", "SCD41", "SGP41", "BME688", "SPS30", "Mikrofon", "Strom"].map((n) => `Adern ${n}`);
+const Z11 = [...ohneLose(Z10), ...ADERN, "Antennenkabel", "Stromkabel", "Kabelhülse", "Kabelkappe"];
 const ZU = ["Gehaeuse", "Siebring*", "Sieb +58", "Sieb -58", "N-Buchse", "N-Dichtring", "N-Mutter", "Membran", "Quarzdichtung außen", "Quarzglas", "Kabelkappe", "Stromkabel", "Deckel", "Schraube 0*", "Schraube 1*"];
 
 const einbau = (da, namen, hoehe = 48, extra = {}) => ({
@@ -33,7 +34,7 @@ const nietStriche = (namen, h) => namen.flatMap((n) => NIET[n].map(([x, y]) => [
 
 const klick = (n, extra = {}) => ({ groesse: [800, 640], da: [`Halter ${n}`], neu: [{ teil: n, um: [0, 0, 20] }], blick: [-.45, -.8, .8], rand: 1.12, ...extra });
 const kabel = (n, extra = {}) => ({ groesse: [1000, 1000], ohneRand: true, // Ringsum blass, damit die Aderfarben zählen
-  da: Z10.map((teil) => ({ teil, blass: ![n, "Busplatine", ...(n === "Mikrofon" ? ["RAK"] : [])].includes(teil) })), neu: [`Adern ${n}`], blick: [0, -.22, 1], rahmen: [[-84, -84, 0], [84, 84, 50]], rand: 1.03, ...extra });
+  da: ohneLose(Z10).map((teil) => ({ teil, blass: ![n, ...(n === "Strom" ? ["INA226"] : ["Busplatine"]), ...(["Mikrofon", "SPS30", "Strom"].includes(n) ? ["RAK"] : [])].includes(teil) })), neu: [`Adern ${n}`, ...(n === "Strom" ? ["Stromkabel"] : [])], blick: [0, -.22, 1], rahmen: [[-84, -84, 0], [84, 84, 50]], rand: 1.03, ...extra });
 
 export const SZENEN = {
   // Titel und Überblick
@@ -51,6 +52,13 @@ export const SZENEN = {
   // Stiftleisten
   ...Object.fromEntries(["INA226", "BME688", "SCD41"].map((n) => [`leiste-${n}`, { groesse: [640, 560], da: [`${n} lose`], neu: [{ teil: `${n} Leiste`, um: [0, 0, 11] }], blick: [-.6, -.9, .9], rand: 1.15 }])),
   ...Object.fromEntries(["SHT41", "SGP41", "LTR390"].map((n) => [`leiste-${n}`, { groesse: [640, 560], da: [{ teil: `${n} lose`, dreh: [180, 0, 0] }], neu: [{ teil: `${n} Leiste`, um: [0, 0, 11] }], blick: [-.6, -.9, .9], rand: 1.15 }])),
+  "leiste-RAK": { groesse: [1100, 900], da: ["RAK lose"], neu: [{ teil: "RAK Leisten", um: [0, 0, 16] }], blick: [.5, -.8, .9], rand: 1.15, strich: [[[-35.4, 17.8, 24], [-35.4, 17.8, 10]], [[-35.4, 38.1, 24], [-35.4, 38.1, 10]]], text: [{ t: "BOOT-Seite", an: [-35.4, 9, 11], dx: 130, dy: 70, bg: "#ffd23f" }] },
+  "rak-kuerzen": { groesse: [1100, 900], da: [{ teil: "RAK", dreh: [180, 0, 0] }], blick: [.5, -.8, .9], rand: 1.2, text: [{ t: "kurz!", an: [-35.4, 23, 18], dx: 110, dy: -190, bg: "#ffd23f" }] },
+  "ina-bruecke": { groesse: [1000, 800], da: [{ teil: "INA226 Brücke", dreh: [180, 0, 0] }], blick: [.3, -.8, 1], rand: 1.25, text: [{ t: "IN\u2212 + VBS", an: [9, 2 * 2.54, 11.5], dx: 20, dy: -190, bg: "#ffd23f" }] },
+  "rak-plan": { groesse: [1000, 1000], da: ["RAK"], blick: [0, 0, 1], hoch: [0, 1, 0], rahmen: [[-63, 1, 0], [-19, 45, 30]], rand: 1.02,
+    text: [...Array.from({ length: 9 }, (_, i) => [{ t: String(i + 1), an: [-37.9, 17.8 + i * 2.54, 20], dx: -62, gross: 25, rund: true, bg: [1, 2].includes(i + 1) ? "#ff8c42" : [8].includes(i + 1) ? "#ff8a8f" : [3, 4, 5, 7].includes(i + 1) ? "#9dbdff" : "#e2e8f0", fg: [6, 9].includes(i + 1) ? "#94a3b8" : "#12171c" }, { t: String(i + 1), an: [-35.4, 17.8 + i * 2.54, 20], dx: 62, gross: 25, rund: true, bg: { 4: "#ffd23f", 5: "#ffb27d", 6: "#c9b0ee", 7: "#7fd6a6", 8: "#fff" }[i + 1] ?? "#e2e8f0", fg: i > 2 && i < 8 ? "#12171c" : "#94a3b8" }]).flat(),
+      { t: "innen", an: [-40.4, 43.4, 20], gross: 28 }, { t: "außen", an: [-32.6, 43.4, 20], gross: 28 }] },
+  "rak-usb": { groesse: [1200, 900], da: ["RAK"], neu: ["Testantenne", "USB-Stecker"], blick: [.12, -.8, 1], rahmen: [[-62, -40, 8], [-14, 50, 20]], rand: 1.02, text: [{ t: "1", an: [-18, 36, 10], rund: true, dx: 90, dy: 0, gross: 44, bg: "#ff7a00" }, { t: "2", an: [-48, -14, 15], rund: true, dx: 130, dy: 0, gross: 44, bg: "#ff7a00" }] },
   "leiste-mikrofon": { groesse: [640, 560], da: ["Mikrofon Tisch"], blick: [-.6, -.9, .9], rand: 1.5 },
   "leiste-unten": { groesse: [1000, 800], da: [{ teil: "INA226 Tisch", dreh: [180, 0, 0] }], neu: [{ teil: "Kolben schräg", um: [9.9, 1.8, 7.4] }], ohneRand: true, blick: [.3, -1, .8], rahmen: [[-12, -11, -1], [14, 11, 20]] },
 
@@ -63,7 +71,7 @@ export const SZENEN = {
   muttern: { groesse: Q, da: ["Gehaeuse"], neu: SCHRAUBEN.map((_, i) => ({ teil: `Mutter ${nr(i)}`, um: [0, 0, 20] })), blick: TISCH, strich: SCHRAUBEN.map(([x, y]) => [[x, y, 64], [x, y, 50]]) },
   "mutter-nah": { groesse: [900, 1000], da: ["Gehaeuse"], neu: ["Mutter 07", { teil: "Kolben senkrecht", um: [0, 0, 0] }], ohneRand: true, blick: [.35, -.8, .8], rahmen: [[62, -56, 36], [88, -22, 76]] },
   sieb: { da: [...Z1], neu: [{ teil: "Siebring*", um: [0, -30, 0] }, { teil: "Sieb +58", um: [0, -62, 0] }, { teil: "Sieb -58", um: [0, -62, 0] }], blick: [-.35, -1, .55], rahmen: [[-84, -160, 0], [84, 40, 50]], pfeile: [[[-82, -140, 14.5], [-82, -100, 14.5]], [[82, -140, 14.5], [82, -100, 14.5]]] },
-  nbuchse: { da: Z2, neu: [{ teil: "N-Buchse", um: [0, -24, 0] }, { teil: "N-Dichtring", um: [0, 26, 0] }, { teil: "N-Mutter", um: [0, 40, 0] }], blick: [-.5, -.55, 1], rahmen: [[-84, 20, 0], [0, 132, 50]], strich: [[[-44.5, 79, 20], [-44.5, 124, 16]]] },
+  nbuchse: { da: Z2, neu: [{ teil: "N-Buchse", um: [0, -28, 0] }, { teil: "Antennenkabel lose", um: [0, -28, 0] }, { teil: "N-Dichtring", um: [0, -16, 0] }, { teil: "N-Mutter", um: [0, 34, 0] }], blick: [-.5, -.55, 1], rahmen: [[-84, 20, 0], [0, 132, 50]], strich: [[[-44.5, 79, 20], [-44.5, 124, 16]]] },
   membran: { da: [...Z3], neu: [{ teil: "Membran", um: [-34, 0, 0] }], blick: [-1, -.25, .5], rahmen: [[-118, -10, 0], [-60, 90, 50]], pfeile: [[[-112, 40, 20], [-90, 40, 20]]], strich: [[[-117, 55, 20], [-85, 55, 20]]] },
   "quarz-1": { da: [...Z3, "Membran"], neu: [{ teil: "Quarzdichtung außen", um: [0, -28, 0] }, { teil: "Quarzglas", um: [0, -38, 0] }, { teil: "Quarzdichtung innen", um: [0, -48, 0] }], blick: [-.55, -.75, 1], rahmen: [[8, 10, 0], [84, 84, 50]], strich: [[[50, 78, 22.5], [50, 24, 20]]] },
   "quarz-2": { da: [...Z3, "Membran", "Quarzdichtung außen", "Quarzglas", "Quarzdichtung innen"], neu: [{ teil: "Quarz-Schraubring", um: [0, -36, 0] }], blick: [-.55, -.75, 1], rahmen: [[8, 10, 0], [84, 84, 50]], strich: [[[50, 78, 22.5], [50, 40, 20]]], dreh: [{ um: [50, 22, 22], r: 120, flach: .55 }] },
@@ -72,8 +80,9 @@ export const SZENEN = {
   // Platinen in die Halter
   "klick-SHT41": klick("SHT41"), "klick-SGP41": klick("SGP41"), "klick-BME688": klick("BME688"), "klick-SCD41": klick("SCD41"), "klick-INA226": klick("INA226"), "klick-RAK": klick("RAK"),
   "klick-mikrofon": { groesse: [800, 640], da: ["Mikrofon Halter"], neu: [{ teil: "Mikrofon", um: [20, 0, 0] }], blick: [.8, -.9, .55], rand: 1.15 },
-  "sps-1": { groesse: [1000, 900], da: ["Halter SPS30"], neu: [{ teil: "SPS30", um: [0, 0, 24] }], blick: [-.45, -.8, .8], pfeile: [[[-84, -70, 34], [-84, -70, 16]]] },
-  "sps-2": { groesse: [1000, 900], da: ["Halter SPS30", "SPS30"], neu: [0, 1].map((i) => ({ teil: `SPS30 Clip ${i}`, um: [20, 0, 0] })).concat([2, 3].map((i) => ({ teil: `SPS30 Clip ${i}`, um: [-20, 0, 0] }))), blick: [-.3, -.8, .9], pfeile: [[[-104, -49, 14], [-86, -49, 14]], [[16, -49, 14], [-2, -49, 14]]] },
+  "sps-kapton": { groesse: [1000, 900], da: ["SPS30"], neu: ["SPS30 Kapton"], ohneRand: true, blick: [.75, .8, .7], rand: 1.25, text: [{ t: "Kapton", an: [-23.4, -49, 14], dx: -60, dy: 190, bg: "#ffd23f" }, { t: "Stecker frei", an: [-35.5, -28, 16], dx: 170, dy: 190 }] },
+  "sps-1": { groesse: [1000, 900], da: ["Halter SPS30"], neu: [{ teil: "SPS30", um: [0, 0, 24] }, { teil: "SPS30 Kapton", um: [0, 0, 24] }], blick: [-.45, -.8, .8], pfeile: [[[-84, -70, 34], [-84, -70, 16]]] },
+  "sps-2": { groesse: [1000, 900], da: ["Halter SPS30", "SPS30", "SPS30 Kapton"], neu: [0, 1].map((i) => ({ teil: `SPS30 Clip ${i}`, um: [20, 0, 0] })).concat([2, 3].map((i) => ({ teil: `SPS30 Clip ${i}`, um: [-20, 0, 0] }))), blick: [-.3, -.8, .9], pfeile: [[[-104, -49, 14], [-86, -49, 14]], [[16, -49, 14], [-2, -49, 14]]] },
 
   // Einbau ins Gehäuse
   "einbau-1": einbau(Z5, ["SPS30"], 50, { strich: nietStriche(["SPS30"], 50) }),
@@ -85,10 +94,10 @@ export const SZENEN = {
     text: [["RAK3112", -48, 24], ["SHT41", 0, 57], ["INA226", 0, 31], ["Bus", 45, 24], ["LTR390", 50, 50], ["Mikrofon", -62, 75], ["SPS30", -44, -49], ["BME688", 14, -46], ["SCD41", 58, -49], ["SGP41", 40, -78]].map(([t, x, y]) => ({ t, an: [x, y, 50], gross: 30 })) },
 
   // Verkabeln
-  ...Object.fromEntries(["RAK", "SHT41", "INA226", "LTR390", "SCD41", "SGP41", "BME688", "SPS30", "Mikrofon"].map((n) => [`kabel-${n}`, kabel(n)])),
+  ...Object.fromEntries(["RAK", "SHT41", "INA226", "LTR390", "SCD41", "SGP41", "BME688", "SPS30", "Mikrofon", "Strom"].map((n) => [`kabel-${n}`, kabel(n)])),
   "kabel-loecher": { da: Z10, neu: ["Adern BME688", "Adern SCD41", "Adern SGP41", "Adern SPS30"], ohneRand: true, blick: [0, -1, .9], rahmen: [[-84, -40, 0], [84, 30, 50]], text: [{ t: "links: SPS30 + Strom", an: [-55, -14, 38], dx: 60, dy: 190 }, { t: "rechts: BME688 · SCD41 · SGP41", an: [55, -14, 38], dx: -120, dy: 250 }] },
-  "kabel-antenne": { da: Z10, neu: ["Antennenkabel"], blick: [.1, -.45, 1], rahmen: [[-84, 14, 0], [-4, 84, 40]], text: [{ t: "Klick!", an: [-41.5, 40, 12], dx: 210, dy: 40, bg: "#ff7a00" }] },
-  strom: { da: [...Z10], neu: ["Stromkabel", { teil: "Kabelhülse", um: [0, -28, 0] }, { teil: "Kabelkappe", um: [0, -30, 0] }], blick: [-.25, -.75, 1], rahmen: [[-60, -140, 0], [60, 20, 50]], dreh: [{ um: [0, -119, 12.5], r: 90, flach: .6 }] },
+  "kabel-antenne": { da: ohneLose(Z10), neu: ["Antennenkabel"], blick: [.1, -.45, 1], rahmen: [[-84, 14, 0], [-4, 84, 40]], text: [{ t: "Klick!", an: [-41.5, 40, 12], dx: 210, dy: 40, bg: "#ff7a00" }] },
+  strom: { da: ohneLose(Z10), neu: ["Stromkabel", { teil: "Kabelhülse", um: [0, -28, 0] }, { teil: "Kabelkappe", um: [0, -30, 0] }], blick: [-.25, -.75, 1], rahmen: [[-60, -140, 0], [60, 20, 50]], dreh: [{ um: [0, -119, 12.5], r: 90, flach: .6 }] },
   "innen-fertig": { groesse: [1200, 1200], da: Z11, blick: [0, -.22, 1], rahmen: [[-84, -110, 0], [84, 108, 50]] },
 
   // Schließen
@@ -117,12 +126,12 @@ Object.assign(SZENEN, {
   "teil-dichtung": einzeln("Deckeldichtung"), "teil-niet": einzeln("Niet BME688 a", { blick: [-.5, -.8, .35] }),
   "teil-quarzdichtung": einzeln("Quarzdichtung Tisch"), "teil-huelse": einzeln("Kabelhülse", { blick: [-.9, -.8, .6] }), "teil-siebring": einzeln("Siebring +58", { blick: [-.6, -1, .5] }),
   ...Object.fromEntries(["SHT41", "SGP41", "BME688", "SCD41", "INA226", "LTR390"].map((n) => [`teil-${n}`, einzeln(`${n} lose`, { blick: [-.3, -.6, 1] })])),
-  "teil-mikrofon": einzeln("Mikrofon Tisch", { blick: [-.3, -.6, 1] }), "teil-RAK": einzeln("RAK", { blick: [-.3, -.6, 1] }), "teil-SPS30": einzeln("SPS30", { blick: [-.3, .7, 1] }),
+  "teil-mikrofon": einzeln("Mikrofon Tisch", { blick: [-.3, -.6, 1] }), "teil-RAK": einzeln("RAK lose", { blick: [-.3, -.6, 1] }), "teil-SPS30": einzeln("SPS30", { blick: [-.3, .7, 1] }),
   "teil-bus": einzeln("Lochraster"), "teil-busleisten": einzeln([1, 2, 3, 4].map((i) => ({ teil: `Busleiste ${i}`, um: [0, -i * 4, 0] }))),
   "teil-leiste": einzeln("INA226 Leiste", { blick: [-1, -.5, .6] }),
   "teil-schraube": einzeln("Schraube Tisch", { blick: [-.5, -.8, .5] }), "teil-mutter": einzeln("Mutter Tisch", { blick: [-.5, -.8, .6] }),
   "teil-glas": einzeln("Glas Tisch"), "teil-sieb": einzeln("Sieb Tisch"), "teil-membran": einzeln("Membran Tisch"),
-  "teil-nbuchse": einzeln([{ teil: "N-Buchse" }, { teil: "N-Dichtring", um: [0, 34, 0] }, { teil: "N-Mutter", um: [0, 44, 0] }], { blick: [-1, -.35, .5] }),
-  "teil-antennenkabel": einzeln("Antennenkabel", { blick: [-.3, -.6, 1] }), "teil-kabel": einzeln("Kabel Tisch"), "teil-silicagel": einzeln("Silicagel"),
+  "teil-nbuchse": einzeln([{ teil: "N-Buchse" }, { teil: "Antennenkabel lose" }, { teil: "N-Dichtring", um: [0, 8, 0] }, { teil: "N-Mutter", um: [0, 34, 0] }], { blick: [-.5, -.7, .8] }),
+  "teil-steckkabel": einzeln("Steckkabel"), "teil-spskabel": einzeln("Kabel SPS30"), "teil-kapton": einzeln("Kapton Rolle"), "teil-butyl": einzeln("Butyl Rolle"), "teil-kabel": einzeln("Kabel Tisch"), "teil-silicagel": einzeln("Silicagel"),
   "teil-antenne": einzeln("Antenne", { blick: [-.4, .2, 1], hoch: [1, .55, 0] }),
 });

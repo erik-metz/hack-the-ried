@@ -64,7 +64,7 @@ Alles ohne Stützen. Getestet auf einem Prusa MK3S.
 - **Trennwand:** oben geschlossen, die Deckeldichtung läuft darüber. 3 Deckelschrauben
   ziehen den Deckel auch auf die Trennwand. Kabel durch die 2 runden Löcher Ø 12
   stecken (ein Dupont-Stecker passt durch), dann die Löcher von beiden Seiten mit
-  Heißkleber oder Silikon füllen.
+  Heißkleber füllen. Kein Silikon: Seine Dämpfe können die Gassensoren stören.
 - **Halter:** auf die zwei Sockel legen, Niete von oben eindrücken.
 - **Busplatine** (Lochraster 33 × 24 mm): in die Tasche kleben.
 - **Quarzglas:** Dichtung, Glas, Dichtung in den Dom legen, Ring von innen handfest eindrehen.

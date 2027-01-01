@@ -4,6 +4,7 @@ Bebilderte Anleitung für den Sensorworkshop, im Stil einer Klemmbaustein-Anleit
 **Stand: Entwurf.** Gelb umrandete Hinweise („Noch offen“) sind noch nicht bestätigt.
 
 - Slideshow: `/sensor-bauen/aufbau` (noch nicht verlinkt, nicht für Suchmaschinen)
+- Für die Leitung: [`WORKSHOP.md`](WORKSHOP.md) mit Zeitplänen, Vorbereitung, Stromweg und Korrosionsschutz
 - PDF, A4 quer: [`HackTheRied-Sensorbox-Aufbauanleitung.pdf`](../../../../www/hack-the-ried/public/sensor-bauen/HackTheRied-Sensorbox-Aufbauanleitung.pdf)
 
 ## Woher die Bilder kommen

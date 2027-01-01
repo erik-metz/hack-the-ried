@@ -28,6 +28,7 @@ const BILDER: Record<IconName, ReactNode> = {
   usb: <><path d="M24 30h16v18a8 8 0 0 1-16 0z" fill={D} /><rect x="26" y="14" width="12" height="16" rx="2" fill={G} /><path d="M32 56v8M10 18l6 4M10 32h8M54 18l-6 4M54 32h-8" /></>,
   karte: <><path d="m4 14 18-6 20 6 18-6v42l-18 6-20-6-18 6z" fill="#dcefd8" /><path d="M22 8v42M42 14v42" /><path d="M32 46c-16-18-8-28 0-28s16 10 0 28z" fill={O} /><circle cx="32" cy="29" r="4" fill={W} /></>,
   schrauben: <><path d="M10 8h44v10H10z" fill={G} /><path d="M26 18h12v34l-6 8-6-8zM26 28l12-5M26 36l12-5M26 44l12-5" fill={G} /></>,
+  schloss: <><path d="M20 28V18a12 12 0 0 1 24 0v10" strokeWidth="5" /><rect x="12" y="28" width="40" height="30" rx="4" fill="#ffd23f" /><circle cx="32" cy="40" r="4" fill={D} /><path d="M32 42v8" strokeWidth="4" /></>,
   wasser: <path d="M32 4c-26 34-18 54 0 54s26-20 0-54z" fill="#8fd0f5" />,
 };
 

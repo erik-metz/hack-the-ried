@@ -47,6 +47,7 @@ for (const s of JSON.parse(json)) {
 Object.assign(TEILE, eigeneTeile(THREE, farben));
 for (const [name, g] of Object.entries(TEILE)) g.name = name;
 TEILE.RAK.add(...TEILE["RAK Extra"].children); delete TEILE["RAK Extra"];
+TEILE["RAK lose"] = TEILE.RAK.clone(true); TEILE.RAK.add(TEILE["RAK Leisten"].clone(true)); // mit eingelöteten Stiftleisten
 window.TEILE = TEILE;
 
 const renderer = new THREE.WebGLRenderer({ antialias: false, preserveDrawingBuffer: true });

@@ -3,7 +3,7 @@
 import farben from "./aufbauFarben.json";
 
 export type Ader = "rot" | "blau" | "weiss" | "gruen" | "orange" | "gelb" | "lila" | "frei";
-export type IconName = "brille" | "kolben" | "zinn" | "seitenschneider" | "abisolierer" | "inbus" | "kleber" | "multimeter" | "stift" | "schluessel" | "matte" | "lueften" | "heiss" | "antenne" | "hand" | "klick" | "auge" | "drehen" | "pause" | "team" | "laptop" | "usb" | "karte" | "schrauben" | "wasser";
+export type IconName = "brille" | "kolben" | "zinn" | "seitenschneider" | "abisolierer" | "inbus" | "kleber" | "multimeter" | "stift" | "schluessel" | "matte" | "lueften" | "heiss" | "antenne" | "hand" | "klick" | "auge" | "drehen" | "pause" | "team" | "laptop" | "usb" | "karte" | "schrauben" | "wasser" | "schloss";
 
 export interface Karte { bild?: string; icon?: IconName; titel: string; unter?: string; anzahl?: number; art?: "gut" | "schlecht"; pfeilNr?: number }
 export interface Hinweis { icon: IconName; text: string; art?: "achtung" | "offen" }
@@ -20,7 +20,8 @@ export interface Seite {
   spalten?: number;
   haken?: boolean;
   pins?: { links: string; rechts: string; reihen: [pin: string, ader: Ader, ziel: string][] };
-  neben?: string;
+  /** Befehl für das Terminal, steht groß unter den Karten. */
+  befehl?: string;
   hinweise?: Hinweis[];
 }
 
@@ -28,6 +29,7 @@ export type KapitelId = keyof typeof KAPITEL;
 export const KAPITEL = {
   start: { name: "Start", farbe: "#475569" },
   loeten: { name: "Löten", farbe: "#c2410c" },
+  programm: { name: "Programm", farbe: "#0369a1" },
   kiste: { name: "Gehäuse", farbe: "#0f766e" },
   sensoren: { name: "Sensoren", farbe: "#1d4ed8" },
   kabel: { name: "Kabel", farbe: "#7e22ce" },
@@ -61,14 +63,14 @@ export const SEITEN: Seite[] = [
     { icon: "pause", titel: "Warten", unter: "Abkühlen oder trocknen" },
     { icon: "team", titel: "Hilfe holen", unter: "Fragen ist immer gut" },
   ] },
-  { kapitel: "start", titel: "In sieben Etappen zur Box", spalten: 4, karten: [
-    { bild: "loet-2", titel: "1 · Löten" }, { bild: "muttern", titel: "2 · Gehäuse" }, { bild: "klick-INA226", titel: "3 · Sensoren" }, { bild: "innen-fertig", titel: "4 · Kabel" },
-    { icon: "laptop", titel: "5 · Test" }, { bild: "deckel", titel: "6 · Schließen" }, { bild: "antenne", titel: "7 · Aufhängen" },
+  { kapitel: "start", titel: "In acht Etappen zur Box", spalten: 4, karten: [
+    { bild: "loet-2", titel: "1 · Löten" }, { bild: "rak-usb", titel: "2 · Programm" }, { bild: "muttern", titel: "3 · Gehäuse" }, { bild: "klick-INA226", titel: "4 · Sensoren" },
+    { bild: "innen-fertig", titel: "5 · Kabel" }, { icon: "laptop", titel: "6 · Test" }, { bild: "deckel", titel: "7 · Schließen" }, { bild: "antenne", titel: "8 · Aufhängen" },
   ] },
   { kapitel: "start", titel: "Dein Arbeitsplatz", spalten: 4, karten: [
     { icon: "matte", titel: "Hitzefeste Unterlage" }, { icon: "brille", titel: "Schutzbrille" }, { icon: "kolben", titel: "Lötkolben" }, { icon: "zinn", titel: "Lötzinn" },
     { icon: "seitenschneider", titel: "Seitenschneider" }, { icon: "abisolierer", titel: "Abisolierzange" }, { icon: "inbus", titel: "Inbus 2,5 mm", unter: "für M3-Schrauben" }, { icon: "schluessel", titel: "Maulschlüssel", unter: "für die N-Mutter" },
-    { icon: "kleber", titel: "Heißkleber" }, { icon: "multimeter", titel: "Multimeter" }, { icon: "stift", titel: "Edding, fein" }, { icon: "laptop", titel: "Laptop + USB-C", unter: "für den Test" },
+    { icon: "kleber", titel: "Heißkleber" }, { icon: "multimeter", titel: "Multimeter" }, { icon: "stift", titel: "Edding, fein" }, { icon: "laptop", titel: "Laptop + USB-C", unter: "fürs Programm" },
   ] },
   { kapitel: "start", titel: "Sicher arbeiten", spalten: 4, karten: [
     { icon: "brille", titel: "Brille auf", art: "gut" }, { icon: "lueften", titel: "Fenster auf", art: "gut" }, { icon: "hand", titel: "Nach dem Löten: Hände waschen", art: "gut" }, { icon: "kolben", titel: "Kolben immer in den Ständer", art: "gut" },
@@ -90,8 +92,9 @@ export const SEITEN: Seite[] = [
   ], hinweise: [{ icon: "auge", text: "SHT41 und SGP41 sehen fast gleich aus. Lies den Aufdruck und lege sie getrennt." }] },
   { kapitel: "start", titel: "Teile prüfen: Kleinteile", haken: true, spalten: 5, karten: [
     { bild: "teil-schraube", titel: "Schraube M3 × 10", anzahl: 17 }, { bild: "teil-mutter", titel: "Mutter M3", unter: "zum Einschmelzen", anzahl: 17 }, { bild: "teil-glas", titel: "Quarzglas", unter: "Ø 20 × 2 mm", anzahl: 1 }, { bild: "teil-sieb", titel: "Siebgewebe", unter: "Ø 20 mm", anzahl: 2 }, { bild: "teil-membran", titel: "Membran", unter: "Ø 20 mm", anzahl: 1 },
-    { bild: "teil-nbuchse", titel: "N-Buchse", unter: "mit Dichtring + Mutter", anzahl: 1 }, { bild: "teil-antennenkabel", titel: "Antennenkabel", anzahl: 1 }, { bild: "teil-antenne", titel: "Antenne 868 MHz", anzahl: 1 }, { bild: "teil-kabel", titel: "Stromkabel", unter: "USB-C", anzahl: 1 }, { bild: "teil-silicagel", titel: "Silicagel", anzahl: 1 },
-    { bild: "teil-busleisten", titel: "Stiftleisten, farbig", unter: "je 10 Stifte", anzahl: 4 }, { bild: "teil-leiste", titel: "Stiftleisten", unter: "4 · 4 · 4 · 5 · 6 · 8 · 3 · 3 Stifte", anzahl: 8 },
+    { bild: "teil-nbuchse", titel: "N-Buchse", unter: "mit Kabel, Ring, Mutter", anzahl: 1 }, { bild: "teil-antenne", titel: "Antenne 868 MHz", anzahl: 1 }, { bild: "teil-kabel", titel: "Stromkabel", unter: "USB-C, 2 Adern", anzahl: 1 }, { bild: "teil-silicagel", titel: "Silicagel", anzahl: 1 },
+    { bild: "teil-busleisten", titel: "Stiftleisten, farbig", unter: "je 10 Stifte", anzahl: 4 }, { bild: "teil-leiste", titel: "Stiftleisten", unter: "3·3·4·4·4·5·6·8·9·9 Stifte", anzahl: 10 },
+    { bild: "teil-steckkabel", titel: "Steckkabel", unter: "Buchse auf Buchse", anzahl: 35 }, { bild: "teil-spskabel", titel: "SPS30-Kabel", unter: "5 Adern", anzahl: 1 }, { bild: "teil-kapton", titel: "Kapton-Band" }, { bild: "teil-butyl", titel: "Butylband" },
   ] },
   { kapitel: "start", titel: "So sehen sie in echt aus", bild: "/sensor-bauen/sensoren-und-rak3112.webp", bildText: "Foto der echten Sensorplatinen mit ihren Stiftleisten" },
 
@@ -111,13 +114,32 @@ export const SEITEN: Seite[] = [
   ], hinweise: [{ icon: "auge", text: "Lange Stifte und Bauteile schauen beide nach oben." }] },
   { kapitel: "loeten", schritt: true, titel: "Stifte auf die LEERE Seite", spalten: 3, karten: [
     { bild: "leiste-SHT41", titel: "SHT41", unter: "4 Stifte" }, { bild: "leiste-SGP41", titel: "SGP41", unter: "4 Stifte" }, { bild: "leiste-LTR390", titel: "LTR390", unter: "5 Stifte" },
-  ], hinweise: [{ icon: "auge", text: "Andersherum! Die Bauteile schauen nach unten, die langen Stifte nach oben.", art: "achtung" }, { icon: "team", text: "Gilt das auch für den SGP41?", art: "offen" }] },
-  { kapitel: "loeten", schritt: true, titel: "Umdrehen und festlöten", bild: "leiste-unten", bildText: "Platine umgedreht, der Lötkolben berührt den ersten Stift", hinweise: [{ icon: "kolben", text: "Erst einen Stift. Sitzt die Leiste gerade? Dann den Rest." }, { icon: "auge", text: "Alle 7 Platinen zeigen und prüfen lassen." }] },
+  ], hinweise: [{ icon: "auge", text: "Andersherum! Die Bauteile schauen nach unten, die langen Stifte nach oben.", art: "achtung" }] },
+  { kapitel: "loeten", schritt: true, titel: "RAK: zwei Reihen auf die BOOT-Seite", bild: "leiste-RAK", bildText: "Zwei Stiftleisten mit je 9 Stiften auf der BOOT-Seite des RAK3112", teile: [{ bild: "teil-leiste", titel: "9 Stifte", anzahl: 2 }], hinweise: [{ icon: "auge", text: "Lange Stifte nach oben. Die Seite mit RESET bleibt leer." }, { icon: "klick", text: "Die schwarze Steckbrücke bleibt drauf.", art: "achtung" }] },
+  { kapitel: "loeten", schritt: true, titel: "Umdrehen und festlöten", bild: "leiste-unten", bildText: "Platine umgedreht, der Lötkolben berührt den ersten Stift", hinweise: [{ icon: "kolben", text: "Erst einen Stift. Sitzt die Leiste gerade? Dann den Rest." }, { icon: "auge", text: "Alle 8 Platinen zeigen und prüfen lassen." }] },
+  { kapitel: "loeten", schritt: true, titel: "INA226: zwei Stifte verbinden", bild: "ina-bruecke", bildText: "Zinnbrücke zwischen IN− und VBS auf der Rückseite des INA226", hinweise: [{ icon: "kolben", text: "Hier ist die Brücke Absicht: IN− und VBS. Nur diese zwei!" }, { icon: "multimeter", text: "Alle anderen Nachbarn dürfen nicht piepen.", art: "achtung" }] },
+  { kapitel: "loeten", schritt: true, titel: "RAK: Stifte hinten kürzen", bild: "rak-kuerzen", bildText: "RAK3112 umgedreht, die kurzen Stiftenden schauen heraus", hinweise: [{ icon: "seitenschneider", text: "Hinten ganz kurz abknipsen. Brille auf!" }, { icon: "team", text: "Passt der RAK mit Lötstellen in den lila Halter?", art: "offen" }] },
+
+  { kapitel: "programm", schritt: true, titel: "RAK an den Laptop", bild: "rak-usb", bildText: "Zuerst kleine Antenne auf die LoRa-Buchse, dann USB-Kabel", hinweise: [{ icon: "antenne", text: "1. Kleine Antenne auf LoRa klicken. 2. Dann erst USB.", art: "achtung" }, { icon: "pause", text: "Jetzt ist die Zeit dafür: In der Box ist kein Platz mehr für den USB-Stecker." }] },
+  { kapitel: "programm", schritt: true, titel: "Sensor bei TTN anmelden", spalten: 3, karten: [
+    { icon: "team", titel: "1 · Anwendung öffnen", unter: "mit Lehrkraft oder Team" }, { icon: "laptop", titel: "2 · Register end device", unter: "von Hand eingeben" }, { icon: "antenne", titel: "3 · Europa 868 MHz", unter: "LoRaWAN 1.1.0, wie die Beispielbox" },
+    { icon: "stift", titel: "4 · JoinEUI", unter: "16 Nullen" }, { icon: "schloss", titel: "5 · Generate", unter: "DevEUI, AppKey, NwkKey" }, { icon: "karte", titel: "6 · Name der Box", unter: "zum Beispiel sensorbox-01" },
+  ], hinweise: [{ icon: "schloss", text: "Schlüssel sind geheim: nicht fotografieren, nicht filmen, nicht posten.", art: "achtung" }] },
+  { kapitel: "programm", schritt: true, titel: "Schlüssel ins Programm kopieren", spalten: 4, karten: [
+    { icon: "laptop", titel: "1 · Vorlage kopieren", unter: "device-profile.example.h" }, { icon: "stift", titel: "2 · Umbenennen", unter: "profiles/sensorbox-01.h" }, { icon: "schloss", titel: "3 · Vier Werte einfügen", unter: "JoinEUI, DevEUI, AppKey, NwkKey" }, { icon: "auge", titel: "4 · Speichern", unter: "Name genau wie bei TTN" },
+  ] },
+  { kapitel: "programm", schritt: true, titel: "Programm aufspielen", spalten: 3, karten: [
+    { icon: "usb", titel: "1 · Anschluss finden", unter: "arduino-cli board list" }, { icon: "laptop", titel: "2 · Befehl starten", unter: "mit deinem Namen und Anschluss" }, { icon: "pause", titel: "3 · Warten", unter: "Kabel nicht abziehen" },
+  ], befehl: "./hardware/sensor-node/rak3112/build.sh v15 sensorbox-01 --port ANSCHLUSS", hinweise: [{ icon: "team", text: "Klappt es nicht? BOOT halten, RESET drücken, BOOT loslassen. Neu starten." }] },
+  { kapitel: "programm", schritt: true, titel: "Spricht der RAK mit TTN?", spalten: 3, haken: true, karten: [
+    { icon: "auge", titel: "DevEUI stimmt", unter: "gleich wie bei TTN" }, { icon: "antenne", titel: "„Join erfolgreich“", unter: "steht im Textfenster" }, { icon: "usb", titel: "USB abziehen", unter: "dann die kleine Antenne" },
+  ], befehl: "arduino-cli monitor -p ANSCHLUSS -c baudrate=115200", hinweise: [{ icon: "auge", text: "Meldungen über fehlende Sensoren sind jetzt normal." }, { icon: "usb", text: "Nie USB am RAK und das Boxkabel zugleich anschließen!", art: "achtung" }] },
+
 
   { kapitel: "kiste", schritt: true, titel: "17 Muttern auf die Löcher setzen", bild: "muttern", bildText: "Einschmelzmuttern über den 17 Schraublöchern", teile: [{ bild: "teil-mutter", titel: "M3", anzahl: 17 }] },
   { kapitel: "kiste", schritt: true, titel: "Muttern einschmelzen", bild: "mutter-nah", bildText: "Lötkolben drückt die Mutter gerade in den Rand", hinweise: [{ icon: "heiss", text: "Gerade halten und langsam drücken, bis die Mutter bündig ist.", art: "achtung" }, { icon: "pause", text: "Abkühlen lassen." }] },
   { kapitel: "kiste", schritt: true, titel: "Siebe in die Lüftungslöcher", bild: "sieb", bildText: "Siebgewebe in den Siebring, Siebring von außen in die Wand", teile: [{ bild: "teil-siebring", titel: "Siebring", anzahl: 2 }, { bild: "teil-sieb", titel: "Sieb", anzahl: 2 }], hinweise: [{ icon: "klick", text: "Erst das Sieb in den Ring, dann den Ring von außen eindrücken." }] },
-  { kapitel: "kiste", schritt: true, titel: "N-Buchse für die Antenne", bild: "nbuchse", bildText: "Buchse von innen, Dichtring und Mutter von außen", teile: [{ bild: "teil-nbuchse", titel: "N-Buchse", anzahl: 1 }], hinweise: [{ icon: "schluessel", text: "Buchse von innen. Dichtring und Mutter von außen." }] },
+  { kapitel: "kiste", schritt: true, titel: "N-Buchse für die Antenne", bild: "nbuchse", bildText: "Buchse mit Kabel und rotem Dichtring von innen, Mutter von außen", teile: [{ bild: "teil-nbuchse", titel: "N-Buchse", anzahl: 1 }], hinweise: [{ icon: "schluessel", text: "Buchse von innen. Der rote Ring bleibt innen. Mutter von außen." }] },
   { kapitel: "kiste", schritt: true, titel: "Membran aufs Mikrofonloch", bild: "membran", bildText: "Membran außen auf die linke Seitenwand kleben", teile: [{ bild: "teil-membran", titel: "Membran", anzahl: 1 }], hinweise: [{ icon: "auge", text: "Außen, links. Mitte nicht berühren." }] },
   { kapitel: "kiste", schritt: true, titel: "Fenster: Dichtung, Glas, Dichtung", bild: "quarz-1", bildText: "Dichtung, Quarzglas und zweite Dichtung von innen in den Gewindedom legen", teile: [{ bild: "teil-quarzdichtung", titel: "Dichtung", anzahl: 2 }, { bild: "teil-glas", titel: "Quarzglas", anzahl: 1 }], hinweise: [{ icon: "hand", text: "Glas nur am Rand anfassen. Fett bremst UV-Licht." }] },
   { kapitel: "kiste", schritt: true, titel: "Fenster: Ring eindrehen", bild: "quarz-2", bildText: "Schraubring von innen eindrehen", teile: [{ bild: "teil-schraubring", titel: "Ring", anzahl: 1 }], hinweise: [{ icon: "drehen", text: "Handfest. Der Schlitz zeigt am Ende nach oben zum Deckel." }] },
@@ -128,6 +150,7 @@ export const SEITEN: Seite[] = [
     { bild: "klick-SCD41", titel: "SCD41", unter: f("Halter SCD41") }, { bild: "klick-INA226", titel: "INA226", unter: f("Halter INA226") }, { bild: "klick-RAK", titel: "RAK3112", unter: f("Halter RAK") },
   ], hinweise: [{ icon: "klick", text: "Stifte immer nach oben. Beide Rastnasen müssen halten." }] },
   { kapitel: "sensoren", schritt: true, titel: "Mikrofon in den Halter klicken", bild: "klick-mikrofon", bildText: "Mikrofonplatine in den runden Halter drücken", teile: [{ bild: "teil-mikrofon", titel: "Mikrofon", anzahl: 1 }, { bild: "teil-halter-mikrofon", titel: f("Mikrofon Halter"), anzahl: 1 }], hinweise: [{ icon: "klick", text: "Die Stifte zeigen vom Halter weg." }] },
+  { kapitel: "sensoren", schritt: true, titel: "Kapton auf das blanke Metall", bild: "sps-kapton", bildText: "Kapton-Band auf die Metallseiten des SPS30 kleben", teile: [{ bild: "teil-kapton", titel: "Kapton" , anzahl: 1 }], hinweise: [{ icon: "auge", text: "Das Metall ist mit GND verbunden. Kapton isoliert es." }, { icon: "lueften", text: "Luftschlitze und Stecker bleiben frei!", art: "achtung" }] },
   { kapitel: "sensoren", schritt: true, titel: "Feinstaubsensor auflegen", bild: "sps-1", bildText: "SPS30 von oben auf die Grundplatte legen", teile: [{ bild: "teil-SPS30", titel: "SPS30", anzahl: 1 }, halter("SPS30")] },
   { kapitel: "sensoren", schritt: true, titel: "Vier Clips einschieben", bild: "sps-2", bildText: "Vier Clips seitlich in die Grundplatte schieben", teile: [{ bild: "teil-clip", titel: "Clip", anzahl: 4 }], hinweise: [{ icon: "klick", text: "Von außen einschieben, bis sie oben greifen." }] },
   { kapitel: "sensoren", schritt: true, titel: "Unten links: SPS30", bild: "einbau-1", bildText: "SPS30 mit zwei Nieten in den unteren Raum setzen", teile: [niete(2)], hinweise: [{ icon: "auge", text: "Der Stecker zeigt zur Trennwand." }, { icon: "klick", text: "Halter auf die Sockel legen, Niete eindrücken." }] },
@@ -138,29 +161,31 @@ export const SEITEN: Seite[] = [
   { kapitel: "sensoren", titel: "Alles am richtigen Platz?", bild: "einbau-plan", bildText: "Lageplan aller Bauteile von oben", hinweise: [{ icon: "auge", text: "Vergleiche Name, Farbe und Richtung der Stifte." }] },
 
   { kapitel: "kabel", titel: "Vier Farben, vier Aufgaben", bild: "bus-3", bildText: "Busplatine mit blauer, weißer, grüner und roter Stiftreihe", pins: { links: "Farbe", rechts: "Aufgabe", reihen: [["rot", "rot", "3,3 V · Plus"], ["blau", "blau", "GND · Minus"], ["weiß", "weiss", "SDA · Daten"], ["grün", "gruen", "SCL · Takt"]] }, hinweise: [{ icon: "usb", text: "Beim Verkabeln ist kein Strom an der Box.", art: "achtung" }, { icon: "team", text: "Farbzuordnung bitte noch bestätigen.", art: "offen" }] },
-  kabelSeite("RAK3112", "RAK", [["3V3", "rot", BUS.plus], ["GND", "blau", BUS.minus], ["GPIO14", "weiss", BUS.sda], ["GPIO13", "gruen", BUS.scl]], [{ icon: "team", text: "Adern ans RAK löten oder stecken?", art: "offen" }]),
+  { kapitel: "kabel", titel: "Stifte am RAK zählen", bild: "rak-plan", bildText: "RAK3112 von oben, beide Stiftreihen von der USB-Seite aus nummeriert", pins: { links: "Stift", rechts: "Aufgabe", reihen: [["innen 1 · 2", "orange", "5 V"], ["innen 3 · 4 · 5 · 7", "blau", "GND"], ["innen 8", "rot", "3,3 V"], ["außen 4 · 5 · 6", "gelb", "Mikrofon"], ["außen 7", "gruen", "SCL"], ["außen 8", "weiss", "SDA"]] }, hinweise: [{ icon: "auge", text: "Stift 1 ist beim USB. Falsch gezählt kann den RAK zerstören!", art: "achtung" }] },
+  kabelSeite("RAK3112", "RAK", [["innen 8 · 3,3 V", "rot", BUS.plus], ["innen 5 · GND", "blau", BUS.minus], ["außen 8 · SDA", "weiss", BUS.sda], ["außen 7 · SCL", "gruen", BUS.scl]]),
   kabelSeite("SHT41", "SHT41", [["VIN", "rot", BUS.plus], ["GND", "blau", BUS.minus], ["SCL", "gruen", BUS.scl], ["SDA", "weiss", BUS.sda]]),
-  kabelSeite("INA226", "INA226", [["VCC", "rot", BUS.plus], ["GND", "blau", BUS.minus], ["SDA", "weiss", BUS.sda], ["SCL", "gruen", BUS.scl], ["ALE", "frei", "bleibt frei"], ["VBS · IN− · IN+", "frei", "kommt beim Strom"]]),
+  kabelSeite("INA226", "INA226", [["VCC", "rot", BUS.plus], ["GND", "blau", BUS.minus], ["SDA", "weiss", BUS.sda], ["SCL", "gruen", BUS.scl], ["ALE", "frei", "bleibt frei"], ["IN− · IN+", "frei", "kommt beim Strom"]]),
   kabelSeite("LTR390", "LTR390", [["VCC", "rot", BUS.plus], ["SDA", "weiss", BUS.sda], ["SCL", "gruen", BUS.scl], ["INT", "frei", "bleibt frei"], ["GND", "blau", BUS.minus]]),
   { kapitel: "kabel", titel: "Zwei Löcher in der Trennwand", bild: "kabel-loecher", bildText: "Kabelwege durch die beiden runden Löcher der Trennwand", hinweise: [{ icon: "auge", text: "Erst durchstecken, dann anschließen. Noch nicht kleben!" }] },
   kabelSeite("SCD41", "SCD41", [["GND", "blau", BUS.minus], ["VCC", "rot", BUS.plus], ["SCL", "gruen", BUS.scl], ["SDA", "weiss", BUS.sda]], [{ icon: "auge", text: "Hier steht GND außen. Aufdruck lesen!", art: "achtung" }]),
   kabelSeite("SGP41", "SGP41", [["VIN", "rot", BUS.plus], ["GND", "blau", BUS.minus], ["SCL", "gruen", BUS.scl], ["SDA", "weiss", BUS.sda]]),
   kabelSeite("BME688", "BME688", [["VCC", "rot", BUS.plus], ["GND", "blau", BUS.minus], ["SCL", "gruen", BUS.scl], ["SDA", "weiss", BUS.sda], ["SDO", "frei", "bleibt frei"], ["CS", "frei", "bleibt frei"]]),
-  kabelSeite("SPS30", "SPS30", [["1 · VDD", "orange", "5 V, nicht Bus rot!"], ["2 · SDA", "weiss", BUS.sda], ["3 · SCL", "gruen", BUS.scl], ["4 · SEL", "blau", BUS.minus], ["5 · GND", "blau", BUS.minus]], [{ icon: "usb", text: "Der SPS30 braucht 5 V. Alle anderen Sensoren bekommen 3,3 V.", art: "achtung" }], "Busplatine / 5 V"),
-  kabelSeite("Mikrofon", "Mikrofon", [["SD", "gelb", "RAK GPIO10"], ["SCK", "orange", "RAK GPIO11"], ["WS", "lila", "RAK GPIO12"], ["L/R", "rot", BUS.plus], ["VDD", "rot", BUS.plus], ["GND", "blau", BUS.minus]], undefined, "RAK / Busplatine"),
-  { kapitel: "kabel", schritt: true, titel: "Antennenkabel aufs RAK klicken", bild: "kabel-antenne", bildText: "Antennenkabel von der N-Buchse zur LoRa-Buchse des RAK3112", teile: [{ bild: "teil-antennenkabel", titel: "Kabel", anzahl: 1 }], hinweise: [{ icon: "antenne", text: "Die Buchse heißt LoRa, nicht WiFi/BLE.", art: "achtung" }, { icon: "klick", text: "Senkrecht drücken." }] },
+  kabelSeite("SPS30", "SPS30", [["1 · VDD", "orange", "RAK innen 2 · 5 V"], ["2 · SDA", "weiss", BUS.sda], ["3 · SCL", "gruen", BUS.scl], ["4 · SEL", "blau", "RAK innen 7 · GND"], ["5 · GND", "blau", "RAK innen 4 · GND"]], [{ icon: "usb", text: "Der SPS30 braucht 5 V, direkt vom RAK. Nicht an Bus rot!", art: "achtung" }], "RAK / Busplatine"),
+  kabelSeite("Mikrofon", "Mikrofon", [["SD", "gelb", "RAK außen 4"], ["SCK", "orange", "RAK außen 5"], ["WS", "lila", "RAK außen 6"], ["L/R", "rot", BUS.plus], ["VDD", "rot", BUS.plus], ["GND", "blau", BUS.minus]], undefined, "RAK / Busplatine"),
+  { kapitel: "kabel", schritt: true, titel: "Antennenkabel aufs RAK klicken", bild: "kabel-antenne", bildText: "Antennenkabel von der N-Buchse zur LoRa-Buchse des RAK3112", hinweise: [{ icon: "antenne", text: "Die Buchse heißt LoRa, nicht WiFi/BLE.", art: "achtung" }, { icon: "klick", text: "Senkrecht drücken." }] },
   { kapitel: "kabel", schritt: true, titel: "Stromkabel durch die Kappe", bild: "strom", bildText: "Stromkabel durch Kappe und Dichthülse in das Gehäuse", teile: [{ bild: "teil-kappe", titel: "Kappe", anzahl: 1 }, { bild: "teil-huelse", titel: "Hülse", anzahl: 1 }, { bild: "teil-kabel", titel: "Kabel", anzahl: 1 }], hinweise: [{ icon: "drehen", text: "Kappe und Hülse aufs Kabel, durchstecken, Kappe handfest." }] },
-  { kapitel: "kabel", schritt: true, titel: "Strom anschließen", bild: "innen-fertig", bildText: "Fertig verkabelte Box von oben", pins: { links: "Stromkabel", rechts: "INA226 / Box", reihen: [["Plus 5 V", "rot", "INA226 IN+"], ["INA226 IN−", "orange", "5 V: RAK + SPS30"], ["INA226 VBS", "orange", "INA226 IN−"], ["Minus", "blau", BUS.minus]] }, hinweise: [{ icon: "multimeter", text: "Plus und Minus messen, bevor du anschließt.", art: "achtung" }, { icon: "team", text: "Vorschlag. Der 5-V-Anschluss am RAK ist noch zu klären.", art: "offen" }] },
+  { kapitel: "kabel", schritt: true, titel: "Strom anschließen", bild: "kabel-Strom", bildText: "Stromkabel über den INA226 zum RAK3112", pins: { links: "Von", rechts: "Nach", reihen: [["Kabel Plus", "rot", "INA226 IN+"], ["INA226 IN−", "orange", "RAK innen 1 · 5 V"], ["Kabel Minus", "blau", "RAK innen 3 · GND"]] }, hinweise: [{ icon: "multimeter", text: "Erst messen: Welche Ader ist Plus?", art: "achtung" }, { icon: "auge", text: "Der ganze Strom fließt durch den INA226. So misst er den Verbrauch." }] },
+  { kapitel: "kabel", titel: "So sieht es fertig aus", bild: "innen-fertig", bildText: "Fertig verkabelte Box von oben", hinweise: [{ icon: "auge", text: "Die Kabel dürfen anders liegen. Wichtig ist, wo sie stecken." }] },
 
   { kapitel: "test", titel: "Vor dem ersten Strom", haken: true, spalten: 4, karten: [
     { icon: "auge", titel: "Jedes Kabel verglichen" }, { icon: "multimeter", titel: "Rot und Blau piepen nicht" }, { bild: "antenne", titel: "Antenne dran", unter: "nur für den Test" }, { icon: "team", titel: "Workshop-Leitung hat geschaut" },
-  ] },
-  { kapitel: "test", schritt: true, titel: "Anstecken und testen", haken: true, spalten: 5, karten: [
-    { bild: "teil-SHT41", titel: "SHT41", unter: "0x44" }, { bild: "teil-INA226", titel: "INA226", unter: "0x40" }, { bild: "teil-LTR390", titel: "LTR390", unter: "0x53" }, { bild: "teil-SCD41", titel: "SCD41", unter: "0x62" }, { bild: "teil-SGP41", titel: "SGP41", unter: "0x59" },
-    { bild: "teil-BME688", titel: "BME688", unter: "0x76 oder 0x77" }, { bild: "teil-SPS30", titel: "SPS30", unter: "0x69" }, { bild: "teil-mikrofon", titel: "Mikrofon", unter: "Klatsch mal!" }, { icon: "antenne", titel: "Funk", unter: "Paket kommt an" },
-  ], hinweise: [{ icon: "laptop", text: "Alle neun da? Erst dann wird geklebt und geschlossen." }] },
+  ], hinweise: [{ icon: "usb", text: "Am RAK steckt kein USB-Kabel mehr.", art: "achtung" }] },
+  { kapitel: "test", schritt: true, titel: "Strom an: Kommen alle Werte bei TTN an?", haken: true, spalten: 4, karten: [
+    { bild: "teil-SHT41", titel: "SHT41", unter: "Temperatur, Feuchte" }, { bild: "teil-INA226", titel: "INA226", unter: "Spannung, Strom" }, { bild: "teil-LTR390", titel: "LTR390", unter: "Licht, UV" }, { bild: "teil-SCD41", titel: "SCD41", unter: "CO₂" },
+    { bild: "teil-SGP41", titel: "SGP41", unter: "VOC, NOx" }, { bild: "teil-BME688", titel: "BME688", unter: "Luftdruck, Gas" }, { bild: "teil-SPS30", titel: "SPS30", unter: "Feinstaub" }, { bild: "teil-mikrofon", titel: "Mikrofon", unter: "Lautstärke" },
+  ], hinweise: [{ icon: "pause", text: "Die Box sendet alle 5 Minuten." }, { icon: "laptop", text: "Alle acht da? Erst dann wird geklebt und geschlossen." }] },
 
-  { kapitel: "zu", schritt: true, titel: "Kabellöcher zukleben", bild: "kleber", bildText: "Beide Kabellöcher in der Trennwand mit Heißkleber füllen", hinweise: [{ icon: "kleber", text: "Von beiden Seiten ganz füllen. Keine Lücke." }, { icon: "usb", text: "Vorher: erst Strom ab, dann Antenne ab.", art: "achtung" }] },
+  { kapitel: "zu", schritt: true, titel: "Kabellöcher zukleben", bild: "kleber", bildText: "Beide Kabellöcher in der Trennwand mit Heißkleber füllen", hinweise: [{ icon: "kleber", text: "Von beiden Seiten ganz füllen. Nur Heißkleber: Dämpfe von Silikon und Lack stören die Gassensoren." }, { icon: "usb", text: "Vorher: erst Strom ab, dann Antenne ab.", art: "achtung" }] },
   { kapitel: "zu", schritt: true, titel: "Trockenbeutel hinein", bild: "silicagel", bildText: "Silicagel-Beutel in den oberen Raum legen", teile: [{ bild: "teil-silicagel", titel: "Silicagel", anzahl: 1 }] },
   { kapitel: "zu", schritt: true, titel: "Dichtung in die Nut", bild: "dichtung", bildText: "Deckeldichtung in die Nut am Rand und auf der Trennwand legen", teile: [{ bild: "teil-dichtung", titel: "Dichtung", anzahl: 1 }], hinweise: [{ icon: "auge", text: "Rundum in die Nut, auch um die drei Schraublöcher in der Mitte." }] },
   { kapitel: "zu", schritt: true, titel: "Deckel auflegen", bild: "deckel", bildText: "Deckel von oben aufsetzen", teile: [{ bild: "teil-deckel", titel: "Deckel", anzahl: 1 }], hinweise: [{ icon: "auge", text: "Kein Kabel eingeklemmt?" }] },
@@ -168,7 +193,7 @@ export const SEITEN: Seite[] = [
   { kapitel: "zu", schritt: true, titel: "Schriftzug ausmalen", bild: "box-zu", bildText: "Sensorbox mit vertieftem Schriftzug HackTheRied", hinweise: [{ icon: "stift", text: "Mit feinem Edding. Deckel und beide Seiten." }] },
 
   { kapitel: "draussen", schritt: true, titel: "Box befestigen", bild: "rueckseite", bildText: "Befestigungslaschen oben und unten mit Schraublöchern und Schlitzen für Kabelbinder", hinweise: [{ icon: "schrauben", text: "Wand: 2 Schrauben, 4–5 mm, oben und unten." }, { icon: "klick", text: "Rohr: 2 Kabelbinder durch die Schlitze." }, { icon: "wasser", text: "Kabel und Siebe nach unten, UV-Fenster zum Himmel." }] },
-  { kapitel: "draussen", schritt: true, titel: "Antenne aufschrauben", bild: "antenne", bildText: "Antenne oben auf die N-Buchse schrauben", teile: [{ bild: "teil-antenne", titel: "Antenne", anzahl: 1 }], hinweise: [{ icon: "antenne", text: "Erst Antenne, dann Strom!", art: "achtung" }] },
+  { kapitel: "draussen", schritt: true, titel: "Antenne aufschrauben", bild: "antenne", bildText: "Antenne oben auf die N-Buchse schrauben", teile: [{ bild: "teil-antenne", titel: "Antenne", anzahl: 1 }], hinweise: [{ icon: "antenne", text: "Erst Antenne, dann Strom!", art: "achtung" }, { icon: "wasser", text: "Butylband fest um die Verschraubung wickeln." }] },
   { kapitel: "draussen", titel: "Geschafft!", spalten: 3, karten: [
     { icon: "usb", titel: "Strom an" }, { icon: "antenne", titel: "Box funkt" }, { icon: "karte", titel: "Auf der Karte", unter: "hack-the-ried.de/karte" },
   ], hinweise: [{ icon: "team", text: "Neue Boxen schaltet das Team für die Karte frei." }] },

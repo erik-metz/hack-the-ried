@@ -16,7 +16,7 @@ export function eigeneTeile(THREE, farben) {
   const quader = (w, h, d, c, p, r) => M(new THREE.BoxGeometry(w, h, d), c, p, r);
   const zyl = (r1, r2, h, c, p, r = [Math.PI / 2, 0, 0], n = 48) => M(new THREE.CylinderGeometry(r1, r2, h, n), c, p, r); // Achse Z, r1 oben
   const dreh = (pts, c, p, r = [Math.PI / 2, 0, 0], n = 48) => M(new THREE.LatheGeometry(pts.map((q) => new THREE.Vector2(...q)), n), c, p, r);
-  const G = (...k) => { const g = new THREE.Group(); g.add(...k.flat()); return g; };
+  const G = (...k) => { const g = new THREE.Group(); g.add(...k.flat(Infinity)); return g; };
   const rohr = (pts, r, c) => M(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p)), false, "centripetal"), 80, r, 12), c);
   const text = (w, h, malen, p, r) => {
     const cv = document.createElement("canvas"); cv.width = w * 24; cv.height = h * 24; const x = cv.getContext("2d"); x.scale(24, 24); malen(x, w, h);
@@ -76,12 +76,26 @@ export function eigeneTeile(THREE, farben) {
     const ex = new THREE.Vector3(0, -Math.sin(k), Math.cos(k)), ez = new THREE.Vector3(0, -Math.cos(k), -Math.sin(k)), ey = ez.clone().cross(ex);
     m.makeBasis(ex, ey, ez); g.applyMatrix4(m); a.add(g); a.position.set(50, 66.1, 28.1); T.LTR390 = G(a);
   }
+  T["INA226 Brücke"] = G(platine(P.INA226), M(new THREE.CapsuleGeometry(.95, R, 6, 16), "#c8ced4", [9, -2 * R, -.55]));
   const mikro = () => G(zyl(6.4, 6.4, 1.6, "#22282e", [0, 0, .8]), quader(2.8, 3.8, 1, "#c9a227", [0, -2, 2.1]), quader(3, 1.4, .8, "#c9b79a", [0, 1.8, 2]),
     [-1, 1].map((s) => { const l = leiste(3); l.position.set(s * 3.81, 0, 1.6); return l; }));
   { const g = mikro(); T["Mikrofon Tisch"] = setz(mikro(), [0, 0, 0]); g.rotation.y = Math.PI / 2; const a = new THREE.Group(); a.add(g); a.position.set(-75.2, 55, 20); T.Mikrofon = G(a); }
 
-  // RAK3112: Abschirmblech und USB-C-Buchse auf die CAD-Platine setzen (Name wird in renderer.mjs ergänzt)
-  T["RAK Extra"] = G(quader(14, 20, .5, "#e3e8eb", [-47.5, 31, 11.8]), text(14, 20, (x) => { x.fillStyle = "#20262c"; x.textAlign = "center"; x.font = "800 3px Arial"; x.fillText("RAK", 7, 8); x.font = "700 2.2px Arial"; x.fillText("3112", 7, 11.5); }, [-47.5, 31, 12.1]), quader(9, 7.4, 3.2, "#c3cad0", [-48, 6.6, 11.5]));
+  // RAK3112 auf RAK3212, Lage nach dem Maßbild von RAKwireless. Ergänzt die CAD-Platine (renderer.mjs).
+  // USB zeigt nach unten, die BOOT-Seite ist dann rechts: außen J5 (Signale), innen J3 (Strom), Pin 1 am USB.
+  const J3 = (i) => [-37.9, 17.8 + (i - 1) * R, 20], J5 = (i) => [-35.4, 17.8 + (i - 1) * R, 20];
+  { const s = new THREE.Shape([[-55.3, 24.6], [-51.6, 24.6], [-51.6, 20.5], [-40.6, 20.5], [-40.6, 37.8], [-44.2, 37.8], [-44.2, 41.8], [-55.3, 41.8]].map((q) => new THREE.Vector2(...q)));
+    const mhf = (x, y) => G(quader(2.6, 2.6, .5, "#d9b44a", [x, y, 12]), zyl(1, 1, .7, "#d9b44a", [x, y, 12.5]));
+    const knopf = (x) => G(quader(4.4, 3.4, 1.6, "#dfe3e6", [x, 8.1, 10.6]), zyl(1.1, 1.1, .8, "#ffffff", [x, 8.1, 11.8]));
+    const pads = [-60.6, -58.1, -37.9, -35.4].map((x) => Array.from({ length: 9 }, (_, i) => zyl(.95, .95, .12, "#d9b44a", [x, 17.8 + i * R, 9.95])));
+    T["RAK Extra"] = G(M(new THREE.ExtrudeGeometry(s, { depth: .4, bevelEnabled: false }), "#e3e8eb", [0, 0, 11.8]), mhf(-41.9, 40), mhf(-53.9, 22.4), knopf(-37.5), knopf(-58.5), pads,
+      text(14.7, 21.3, (x) => { x.fillStyle = "#20262c"; x.textAlign = "center"; x.font = "800 3px Arial"; x.fillText("RAK", 7.2, 10); x.font = "700 2.2px Arial"; x.fillText("3112", 7.2, 13); x.font = "700 1.7px Arial"; x.fillText("LoRa \u25b6", 7.4, 2.4); }, [-47.95, 31.15, 12.25]),
+      text(9, 2.2, (x) => { x.fillStyle = "#fff"; x.textAlign = "center"; x.font = "700 1.8px Arial"; x.fillText("BOOT", 4.5, 1.7); }, [-37.6, 11.3, 10.05]),
+      text(9, 2.2, (x) => { x.fillStyle = "#fff"; x.textAlign = "center"; x.font = "700 1.8px Arial"; x.fillText("RESET", 4.5, 1.7); }, [-58.2, 11.3, 10.05]),
+      quader(9, 7.4, 3.2, "#c3cad0", [-48, 6.6, 11.5]), quader(2.5, 5, 7, "#20262c", [-41.4, 15, 13.3])); }
+  { const zwei = G([-37.9, -35.4].map((x) => { const l = leiste(9); l.position.set(x, 17.8 + 4 * R, 9.9); return l; })); T["RAK Leisten"] = G(zwei); }
+  // Kleine Antenne aus der RAK-Packung und USB-Stecker zum Aufspielen
+  T.Testantenne = G(rohr([[-41.9, 40, 13], [-39, 47, 15], [-29, 51, 12], [-20, 47, 10], [-18, 42, 9.6]], .7, "#20262c"), zyl(1.6, 1.6, 1.4, "#d9b44a", [-41.9, 40, 13.2]), quader(9, 34, .8, "#20262c", [-18, 26, 9.2]), text(30, 6, (x) => { x.fillStyle = "#fff"; x.textAlign = "center"; x.font = "800 4px Arial"; x.fillText("RAK", 15, 4.6); }, [-18, 26, 9.7], [0, 0, Math.PI / 2]));
 
   // Busplatine: 33 × 24, vier Reihen mit je 10 Stiften
   const reihen = [BUS.blau, BUS.weiss, BUS.gruen, BUS.rot];
@@ -89,7 +103,7 @@ export function eigeneTeile(THREE, farben) {
     if (unten) { x.fillStyle = "#c77b43"; for (let j = 0; j < 9; j++) x.fillRect(0, H / 2 + (j - 4) * R - 1, W, 2); }
     x.fillStyle = "#3b2a1c"; for (let i = 0; i < 12; i++) for (let j = 0; j < 9; j++) { x.beginPath(); x.arc(W / 2 + (i - 5.5) * R, H / 2 + (j - 4) * R, .55, 0, 7); x.fill(); }
   }, [0, 0, unten ? -.02 : 1.52], unten ? [Math.PI, 0, 0] : [0, 0, 0]);
-  const bus = (stifte = true, schienen = true) => {
+  const busBau = (stifte = true, schienen = true) => {
     const g = G(quader(33, 24, 1.5, "#c98d5a", [0, 0, .75]), lochraster(33, 24), lochraster(33, 24, true));
     reihen.forEach((c, j) => {
       const y = (1 - j) * R + (j < 2 ? 0 : 0);
@@ -98,10 +112,10 @@ export function eigeneTeile(THREE, farben) {
     });
     return g;
   };
-  T.Busplatine = setz(bus(), [45, 6, 4.4]);
-  T["Bus Tisch"] = setz(bus(true, false), [0, 0, 0]);
-  T["Bus gelötet"] = setz(bus(true, true), [0, 0, 0]);
-  T["Lochraster"] = setz(bus(false, false), [0, 0, 0]);
+  T.Busplatine = setz(busBau(), [45, 6, 4.4]);
+  T["Bus Tisch"] = setz(busBau(true, false), [0, 0, 0]);
+  T["Bus gelötet"] = setz(busBau(true, true), [0, 0, 0]);
+  T["Lochraster"] = setz(busBau(false, false), [0, 0, 0]);
   reihen.forEach((c, j) => { const l = leiste(10, c); l.rotation.z = Math.PI / 2; T[`Busleiste ${j + 1}`] = setz(l, [0, (1 - j) * R, 1.5]); });
 
   // Verschraubung
@@ -126,21 +140,32 @@ export function eigeneTeile(THREE, farben) {
   { const g = zyl(10, 10, .3, "#ffffff", [-84.1, 55, 20], [0, 0, Math.PI / 2]); T.Membran = G(g); T["Membran Tisch"] = setz(G(zyl(10, 10, .3, "#ffffff", [0, 0, .15])), [0, 0, 0]); }
 
   // Antenne, Antennenkabel, Stromkabel
-  T.Antennenkabel = G(rohr([[-44.5, 71, 20], [-44.5, 63, 20], [-38, 56, 20], [-34, 47, 18], [-37, 41, 15], [-41.5, 40, 12.5]], .9, "#8a5a2b"), zyl(1.6, 1.6, 1.6, "#d9b44a", [-41.5, 40, 12]));
+  T.Antennenkabel = G(rohr([[-44.5, 68, 20], [-44.5, 62, 20], [-38, 56, 21], [-34, 48, 20], [-37, 42, 17], [-41.9, 40, 14]], 1, "#b98a78"), zyl(1.6, 1.6, 1.6, "#d9b44a", [-41.9, 40, 13.2]));
+  T["Antennenkabel lose"] = G(rohr([[-44.5, 68, 20], [-44.5, 62, 20], [-38, 60, 24], [-24, 62, 27], [-10, 66, 27]], 1, "#b98a78"), zyl(1.6, 1.6, 1.6, "#d9b44a", [-9, 66.3, 27], [0, 0, Math.PI / 2]));
   T.Antenne = G(M(new THREE.CylinderGeometry(9, 9, 24, 48), "#b9c1c8", [-44.5, 116, 24]), M(new THREE.CylinderGeometry(7.5, 8, 230, 48), "#eef1f3", [-44.5, 243, 24]), M(new THREE.SphereGeometry(7.5, 32, 16), "#eef1f3", [-44.5, 358, 24]));
-  T.Stromkabel = G(rohr([[0, -160, 12.5], [0, -110, 12.5], [0, -62, 12.5], [-3, -42, 26], [-25, -20, 35], [-50, -15, 36], [-55, -5, 36], [-40, 1, 36], [-14, 1, 32], [4, 3, 29], [9, 5.5, 22]], 2, "#2a3036"));
+  const huelse = (p) => quader(2.5, 2.5, 8, "#20262c", [p[0], p[1], p[2] + 1]);
+  const ader = (von, weg, nach, c) => G(rohr([von, ...weg, [nach[0], nach[1], nach[2] + 9], [nach[0], nach[1], nach[2] + 3]], .8, c), huelse(nach));
+  const INA = (i) => [9, 14 + (i - 3.5) * R, 20];
+  T.Stromkabel = G(rohr([[0, -160, 12.5], [0, -110, 12.5], [0, -62, 12.5], [-3, -42, 26], [-25, -20, 35], [-50, -15, 36], [-55, -5, 36], [-46, 3, 36], [-34, 5, 36]], 2, "#2a3036"),
+    ader([-34, 5.5, 36.4], [[-22, 4, 36], [-4, 3, 34]], INA(0), BUS.rot), ader([-34, 4.5, 36.4], [[-29, 9, 37], [-31, 18, 36]], J3(3), BUS.blau));
+  T["Adern Strom"] = ader([...INA(1).slice(0, 2), 23], [[9, 7.6, 30], [0, 9, 35], [-18, 11, 36], [-32, 14, 34]], J3(1), "#ff8c42");
   // SPS30: 41 × 41 × 12, Stecker an der Seite zur Trennwand
-  T.SPS30 = G(quader(40.6, 40.6, 12.2, "#6cc24a", [-44, -49, 14.9]), quader(14, 20, .3, "#20262c", [-57, -58.5, 21]), quader(11, 11, .3, "#ffffff", [-57.5, -60, 21.15]),
+  T.SPS30 = G(quader(40.6, 40.6, 11, "#d5dade", [-44, -49, 14.3]), quader(40.6, 40.6, 1.2, "#6cc24a", [-44, -49, 20.4]), [-34, -54].map((x, k) => [12.5, 15.5].map((z) => quader(k ? 8 : 13, .4, 1.4, "#20262c", [x - (k ? 0 : 2), -69.35, z]))), quader(14, 20, .3, "#20262c", [-57, -58.5, 21]), quader(11, 11, .3, "#ffffff", [-57.5, -60, 21.15]),
     text(24, 8, (x) => { x.fillStyle = "#2f6d17"; x.font = "800 4.6px Arial"; x.textAlign = "center"; x.fillText("SPS30", 12, 6); }, [-36, -49, 21.1]),
     quader(11, 1.2, 5, "#f4f4f4", [-35.5, -28.4, 15.5]), Array.from({ length: 5 }, (_, i) => quader(.6, 1.6, .6, "#d9b44a", [-38.5 + i * 1.5, -28.2, 15.5])));
-  // N-Buchse: Flansch innen, Gewinde durch das Dach, Dichtring und Mutter außen
+  const kapton = mat("#e09a1a", { transparent: true, opacity: .8 });
+  T["SPS30 Kapton"] = G([-64.5, -23.5].map((x) => quader(.3, 38, 9.5, kapton, [x, -49, 14.3])), quader(21, .3, 9.5, kapton, [-53, -28.5, 14.3]));
+  const rolle = (c, innen) => G(dreh([[innen, 0], [20, 0], [20, 12], [innen, 12], [innen, 0]], c, [0, 0, 0]), dreh([[innen - 2, 0], [innen, 0], [innen, 12], [innen - 2, 12], [innen - 2, 0]], "#c9a779", [0, 0, 0]));
+  T["Kapton Rolle"] = rolle("#e09a1a", 15); T["Butyl Rolle"] = rolle("#2a3036", 11);
+  // N-Buchse: Flansch und roter Dichtring innen, Gewinde durch das Dach, Mutter außen
   const nachse = (teil, y0) => { const g = G(teil); const k = Math.PI / 36; g.rotation.x = -(Math.PI / 2) + k; const a = new THREE.Group(); a.add(g); a.position.set(-44.5, y0, 19 + (84 - 1.66 - y0) * -Math.tan(k)); return G(a); };
   const riefen = (r, z0, z1) => { const q = [[0, z0]]; for (let z = z0; z < z1; z += 1.5) q.push([r - .7, z], [r, z + .75]); q.push([r - .7, z1], [r - 2.2, z1], [r - 2.2, z1 - 6], [0, z1 - 6]); return q; };
-  T["N-Buchse"] = nachse(G(zyl(10.8, 10.8, 3.2, "#c8a135", [0, 0, 1.6]), zyl(5, 5, 6.5, "#c8a135", [0, 0, -3]), dreh(riefen(8, 3, 27), "#d2ab3d", [0, 0, 0]), zyl(1.4, 1.4, 6, "#d9b44a", [0, 0, 23])), 75.9);
-  T["N-Dichtring"] = nachse(dreh([[8.2, 0], [10.4, 0], [10.4, 1.6], [8.2, 1.6], [8.2, 0]], "#20262c", [0, 0, 0]), 82.6);
+  T["N-Buchse"] = nachse(G(zyl(10.8, 10.8, 3.2, "#c3cad0", [0, 0, 1.6]), zyl(5, 5, 6.5, "#c3cad0", [0, 0, -3]), dreh(riefen(8, 3, 28.6), "#d3d9de", [0, 0, 0]), zyl(1.4, 1.4, 6, "#d9b44a", [0, 0, 24])), 74.3);
+  T["N-Dichtring"] = nachse(dreh([[8.2, 0], [10.4, 0], [10.4, 1.6], [8.2, 1.6], [8.2, 0]], "#d03a2b", [0, 0, 0]), 77.5);
   T["N-Mutter"] = nachse(G(dreh([[8.1, 0], [11.5, 0], [11.5, 4], [8.1, 4], [8.1, 0]], "#d8dde1", [0, 0, 0], undefined, 6)), 84.3);
   const buchse = (p, r) => { const g = G(quader(13, 20, 7.5, "#2a3036", [0, 0, 0]), quader(9, 6, 3.2, "#c3cad0", [0, -12, 0])); g.position.set(...p); if (r) g.rotation.set(...r); return G(g); };
   T["USB-C"] = buchse([0, -168, 12.5]);
+  T["USB-Stecker"] = G(buchse([-48, -13, 11.6], [0, 0, Math.PI]), rohr([[-48, -22, 11.6], [-48, -44, 11.6]], 2, "#2a3036"));
   T["Kabel Tisch"] = G(rohr([[0, -6, 2], [0, 14, 2], [14, 26, 2], [30, 14, 2], [14, 2, 2], [-4, 16, 2], [4, 38, 2], [22, 46, 2]], 2, "#2a3036"), buchse([0, -14, 3]));
 
   // Silicagel-Beutel
@@ -172,12 +197,20 @@ export function eigeneTeile(THREE, farben) {
   T["Adern SHT41"] = buendel([[5, 45, 21], [6, 45, 27], [16, 43, 31], [30, 28, 27], [36, 10, 24], [37, 6, 17]]);
   T["Adern INA226"] = buendel([[9, 14, 21], [10, 14, 27], [20, 13, 29], [33, 9, 25], [39.5, 6, 17]]);
   T["Adern LTR390"] = buendel([[50, 52, 34], [50, 46, 34], [49, 36, 34], [47, 16, 28], [47, 6, 17]], [1, 0, 0]);
-  T["Adern RAK"] = buendel([[-36, 24, 12], [-34, 24, 24], [-20, 27, 34], [10, 30, 36], [32, 20, 32], [42, 6, 17]]);
+  const bus = (j, k) => [33.5 + k * R, 6 + (1 - j) * R, 16]; // Reihe j (blau, weiß, grün, rot), Stift k
+  const zumBus = (von, j, k, weg) => ader([von[0], von[1], von[2] + 4], [[von[0], von[1], von[2] + 10], ...weg], bus(j, k), reihen[j]);
+  T["Adern RAK"] = G([[J3(8), 3], [J3(5), 0], [J5(8), 1], [J5(7), 2]].map(([p, j], i) => G(huelse(p), zumBus(p, j, 3, [[-20, 29 - i * 1.6, 36], [8, 30 - i * 1.6, 37], [28, 18 - i * 1.6, 34]]))));
   T["Adern SCD41"] = buendel([[58, -22, 22], [58, -20, 30], [56, -12, 36], [55, 0, 34], [51, 6, 17]], [1, 0, 0], reihen, 1.3);
   T["Adern SGP41"] = buendel([[44.5, -64, 22], [48, -63, 30], [60, -50, 38], [56, -24, 37], [54, -12, 35], [53, 0, 31], [49, 6, 17]], [1, 0, .4], reihen, 1.2);
   T["Adern BME688"] = buendel([[6.5, -30.5, 22], [8, -31, 32], [28, -34, 38], [48, -24, 38], [53, -12, 37], [51, 0, 32], [45, 6, 17]], [0, .7, .7], reihen, 1.2);
-  T["Adern SPS30"] = buendel([[-35.5, -27.5, 15.5], [-38, -22, 20], [-50, -17, 32], [-55, -12, 36], [-52, -2, 37], [-20, 0, 38], [20, 0, 36], [34, 4, 28], [40, 6, 17]], [0, .7, .7], reihen, 1.2);
-  T["Adern Mikrofon"] = G(buendel([[-64, 51, 20], [-58, 51, 25], [-54, 46, 27], [-57, 38, 24], [-58.5, 30, 13]], [0, .6, .8], ["#ffd23f", "#ff8c42", "#9b6dd6"], 1.3),
+  const sps = [["#ff8c42", J3(2)], [BUS.weiss, bus(1, 1)], [BUS.gruen, bus(2, 1)], [BUS.blau, J3(7)], [BUS.blau, J3(4)]];
+  T["Adern SPS30"] = G(sps.map(([c, ziel], i) => { const o = (i - 2) * 1.5, rak = ziel[0] < 0;
+    return ader([-35.5 + o, -27.5, 15.5], [[-38 + o, -22, 20], [-50 + o, -17, 32], [-55 + o, -12, 36], ...(rak ? [[-53 + o, -2, 38], [-46 + o, 8 + i, 38]] : [[-50 + o, -3 + o, 38], [-20, -1 + o, 39], [18, 0 + o, 37]])], ziel, c); }));
+  T["Adern Mikrofon"] = G([["#ffd23f", 4], ["#ff8c42", 5], ["#9b6dd6", 6]].map(([c, i], k) => ader([-64, 49.7 + k * 1.3, 20], [[-58, 49 + k * 1.3, 27], [-46, 44 + k * 1.3, 35]], J5(i), c)),
     buendel([[-64, 59, 20], [-56, 60, 27], [-30, 62, 36], [10, 62, 36], [30, 40, 33], [44, 6, 17]], [0, .6, .8], [BUS.rot, BUS.rot, BUS.blau], 1.3));
+  // Steckkabel für die Teileliste
+  const lose = (farb) => G(farb.flatMap((c, i) => [rohr([[0, i * 2.6, 2], [14, i * 2.6, 3], [28, i * 2.6, 2]], .8, c), quader(9, 2.4, 2.4, "#20262c", [-4, i * 2.6, 2]), quader(9, 2.4, 2.4, "#20262c", [32, i * 2.6, 2])]));
+  T["Steckkabel"] = lose([BUS.blau, BUS.weiss, BUS.gruen, BUS.rot]);
+  { const f = ["#ff8c42", BUS.weiss, BUS.gruen, BUS.blau, BUS.blau]; T["Kabel SPS30"] = G(f.flatMap((c, i) => [rohr([[0, (i - 2) * 1.5, 2], [14, (i - 2) * 1.9, 3], [28, (i - 2) * 2.6, 2]], .7, c), quader(9, 2.4, 2.4, "#20262c", [32, (i - 2) * 2.6, 2])]), quader(6, 9, 4, "#f4f4f4", [-2.5, 0, 2])); }
   return T;
 }

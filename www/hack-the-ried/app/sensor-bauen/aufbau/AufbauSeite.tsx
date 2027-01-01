@@ -76,6 +76,7 @@ export default function AufbauSeite({ index, eager }: { index: number; eager?: b
         {s.pins && <div className="w-[46%] self-center"><Pinplan pins={s.pins} /></div>}
       </>}
     </div>
+    {s.befehl && <p className="rounded-[1cqw] bg-slate-900 px-[1.6cqw] py-[1.1cqw] font-mono text-[1.75cqw] font-semibold text-emerald-300">{s.befehl}</p>}
     {s.hinweise && <Hinweise hinweise={s.hinweise} />}
     <footer className="flex items-center justify-between text-[1.2cqw] text-slate-500"><span>HackTheRied Sensorbox · Entwurf</span><span>{index + 1} / {SEITEN.length}</span></footer>
   </div></div>;
